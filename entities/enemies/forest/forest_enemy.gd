@@ -1673,6 +1673,11 @@ func try_hit_player(reach: float, dmg := -1, from := Vector3.INF) -> bool:
 	return true
 
 
+## Đòn của con này có đẩy lùi + làm khựng Foxy không: chỉ quái lớn, tinh anh, miniboss, boss. Quái nhỏ / vừa đánh "đòn nhẹ" (PlayerHealth.light_next)
+func knocks_player() -> bool:
+	return size_class >= SizeClass.LARGE or is_in_group("boss") or is_in_group("miniboss")
+
+
 func hurt_player(amount: int) -> void:
 	if _player == null:
 		return
@@ -1681,12 +1686,16 @@ func hurt_player(amount: int) -> void:
 		ha = _player.get_node_or_null("Direction/HurtArea3D")
 	var dir := _player.global_position - global_position
 	dir.y = 0.0
+	var h := _player.get_node_or_null("Health")
+	var light := not knocks_player() and h != null and "light_next" in h
+	if light:
+		h.set("light_next", true)
 	if ha and ha.has_method("take_damage"):
 		ha.take_damage(dir.normalized() if dir.length() > 0.01 else forward(), float(amount))
-	else:
-		var h := _player.get_node_or_null("Health")
-		if h:
-			h.damage(amount, global_position)
+	elif h:
+		h.damage(amount, global_position)
+	if light:
+		h.set("light_next", false)
 
 
 # ---------- Nhận đòn ----------

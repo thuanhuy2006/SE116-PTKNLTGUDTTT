@@ -5,8 +5,8 @@ extends Area3D
 ##   - Chưa kích hoạt: viên đá xám mờ, vài đốm sáng lững lờ quanh đá (dễ nhận ra là vật đặc biệt).
 ##   - Đang là điểm hồi sinh: đá sáng xanh, ngọn lửa xanh trên đỉnh, đèn tỏa sáng.
 ##   - Đã kích hoạt trước đó (không phải điểm hiện tại): đá và lửa sáng dịu.
-## Foxy chạm vào: hiệu ứng kích hoạt (vòng sáng lan trên đất, cột sáng, tia lửa, đá nảy), hồi đầy máu,
-## HUD báo "Đã lưu điểm hồi sinh". Chạm lại trụ cũ thì nó thành điểm hồi sinh hiện tại.
+## Foxy tới trong 4,5 m (không bị vách che): hiệu ứng kích hoạt (vòng sáng lan trên đất, cột sáng, tia lửa, đá nảy), hồi đầy máu,
+## HUD báo "Đã lưu điểm hồi sinh". Lại gần trụ cũ thì nó thành điểm hồi sinh hiện tại.
 
 signal reached(checkpoint: Checkpoint)
 
@@ -29,12 +29,15 @@ var _halo: MeshInstance3D
 var _beam: MeshInstance3D
 var _t := 0.0
 var _pop := 0.0
+## Foxy đang đứng trong vùng, chờ kích hoạt
+var _waiting: Node3D
 
 
 func _ready() -> void:
 	add_to_group("checkpoint")
 	add_to_group("highlightable")
 	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
 	_build_fx()
 	_apply_look()
 
@@ -49,7 +52,43 @@ func can_highlight() -> bool:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if not body.is_in_group("player") or is_current():
+	if body.is_in_group("player") and not is_current():
+		_waiting = body
+
+
+func _on_body_exited(body: Node3D) -> void:
+	if body == _waiting:
+		_waiting = null
+
+
+## Vùng nhận rộng (bán kính 4,5 m – đi ngang qua là dính) nên phải nhìn thấy nhau mới tính: không kích hoạt xuyên vách. Đang mở màn tải thì
+## chờ, để người chơi thấy được hiệu ứng. Mỗi lần bước vào chỉ kích hoạt một lần.
+func _physics_process(_delta: float) -> void:
+	if _waiting == null:
+		return
+	if not is_instance_valid(_waiting) or is_current():
+		_waiting = null
+	elif not LoadingScreen.is_open() and _sees(_waiting):
+		activate(_waiting)
+
+
+func _sees(body: Node3D) -> bool:
+	var from := global_position + Vector3.UP * 2.2
+	var to := body.global_position + Vector3.UP * 1.0
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var skip: Array[RID] = [get_rid()]
+	for n in find_children("*", "StaticBody3D", true, false):
+		skip.append((n as StaticBody3D).get_rid())
+	if body is CollisionObject3D:
+		skip.append((body as CollisionObject3D).get_rid())
+	q.exclude = skip
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## Thành điểm hồi sinh hiện tại + hiệu ứng, hồi đầy máu, lưu (Level gọi thẳng cho checkpoint đầu tiên lúc vào màn)
+func activate(body: Node3D) -> void:
+	_waiting = null
+	if is_current():
 		return
 	var first := not activated
 	activated = true

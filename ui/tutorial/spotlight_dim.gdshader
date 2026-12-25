@@ -5,12 +5,16 @@ render_mode unshaded;
 // viền vòng nhịp sáng + một gợn sóng lan ra. `hole.z` = 0 → tối đều (máy tính).
 uniform vec2 rect_size = vec2(1152.0, 648.0);
 uniform vec3 hole = vec3(0.0);            // tâm (px) + bán kính
+uniform vec3 focus = vec3(0.0);           // chỗ Foxy + Sylph (px, bán kính) – chừa sáng, mép mờ; z = 0 → không có
 uniform float dim : hint_range(0.0, 1.0) = 0.74;
 uniform vec4 ring_color : source_color = vec4(1.0, 0.86, 0.45, 1.0);
 uniform float clock = 0.0;                // giây – gán từ script (game đang dừng thì TIME có thể đứng)
 
 void fragment() {
 	vec4 col = vec4(0.015, 0.02, 0.035, dim);
+	if (focus.z > 0.5) {
+		col.a *= smoothstep(0.45, 1.25, distance(UV * rect_size, focus.xy) / focus.z);
+	}
 	if (hole.z > 0.5) {
 		float d = distance(UV * rect_size, hole.xy) - hole.z;
 		col.a *= smoothstep(-5.0, 5.0, d);

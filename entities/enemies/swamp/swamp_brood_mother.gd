@@ -146,10 +146,7 @@ func _attack_update(_delta: float) -> Vector3:
 	if _flick and not _done and _state_time >= 0.12:
 		_done = true
 		_burst(Color(0.79, 0.84, 0.48), 10)
-		if try_hit_player(flick_range) and _player is CharacterBody3D:
-			var away := _player.global_position - global_position
-			away.y = 0.0
-			(_player as CharacterBody3D).velocity = away.normalized() * 8.0 + Vector3.UP * 4.0
+		try_hit_player(flick_range)      # quái cỡ vừa: không hất văng (25/12/2026)
 	if _state_time >= 0.45:
 		end_attack()
 	return Vector3.ZERO

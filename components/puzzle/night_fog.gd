@@ -7,6 +7,11 @@ extends Node3D
 ## Hai lớp mặt phẳng (thấp dày, cao mỏng) để nhìn từ camera nghiêng vẫn có chiều sâu.
 
 const SHADER := preload("res://assets/shaders/night_fog.gdshader")
+## Bản sương cuộn 1 lớp (Rừng đêm: `tall` hoặc `custom_layers`); sương mỏng của map cũ vẫn dùng SHADER
+const SHADER_ROLL := preload("res://assets/shaders/night_fog_v2.gdshader")
+const ROLL_HEIGHT := 8.0      # mặt phẳng sương cao hơn ngọn cây
+const ROLL_EDGE := 4.0        # = `edge` trong shader
+const ROLL_PAD := 3.0         # = `north_pad`
 const MAX_HOLES := 64
 const EDGE := 3.0      # = `edge` trong shader
 
@@ -28,14 +33,25 @@ const EDGE := 3.0      # = `edge` trong shader
 ## Góc chúc camera (độ) – để lỗ sương nằm đúng trên đầu Foxy khi nhìn nghiêng
 @export var camera_pitch_deg := 50.0
 
+## Sương lúc có lúc không (trận Bướm đêm): `level` 0..1 nhân vào độ dày, `dynamic` để đèn / đom đóm hỏi theo từng lúc
+var level := 1.0
+var dynamic := false
+## Tự đặt lớp sương [[độ cao, độ đặc, lệch nhiễu], …] thay cho bộ mặc định – ít lớp hơn thì nhẹ hơn
+var custom_layers: Array = []
+
 var _mats: Array[ShaderMaterial] = []
 var _layers: Array = []        # [độ cao, độ đặc, lệch nhiễu]
 var _fade := 0.0
 var _player: Node3D
+var _rolling := false
+var _trail := Vector3.INF      # chỗ Foxy vừa đi qua: sương khép lại chậm sau lưng
 
 
 func _ready() -> void:
 	add_to_group("night_fog")
+	if tall or not custom_layers.is_empty():
+		_build_rolling()
+		return
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.02
 	noise.fractal_octaves = 3
@@ -50,6 +66,8 @@ func _ready() -> void:
 	var layers := [[2.4, density, 0.0], [3.6, density * 0.6, 0.37]]
 	if tall:
 		layers = [[2.2, density, 0.0], [5.0, density, 0.37], [9.0, density, 0.71]]
+	if not custom_layers.is_empty():
+		layers = custom_layers
 	_layers = layers
 	for i in layers.size():
 		var mi := MeshInstance3D.new()
@@ -76,12 +94,72 @@ func _ready() -> void:
 		add_child(mi)
 		mi.global_position = center + Vector3(0, floor_y + layers[i][0], 0)
 		_mats.append(m)
-	_fade = 1.0 if DayNight.is_night else 0.0
+	_fade = level if DayNight.is_night else 0.0
 	_apply_fade()
 
 
+func _build_rolling() -> void:
+	_rolling = true
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.011
+	noise.fractal_octaves = 4
+	noise.fractal_gain = 0.45
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.generate_mipmaps = true
+	tex.noise = noise
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(rect.z - rect.x, rect.w - rect.y) + Vector2(24, 24)     # nhìn nghiêng: mép sương chiếu lệch ra ngoài rect
+	pm.subdivide_width = int(pm.size.x)       # lưới ~1 m: vùng sáng tính ở đỉnh
+	pm.subdivide_depth = int(pm.size.y)
+	var m := ShaderMaterial.new()
+	m.shader = SHADER_ROLL
+	m.set_shader_parameter("noise_tex", tex)
+	m.set_shader_parameter("rect", rect)
+	m.set_shader_parameter("ground_y", floor_y)
+	m.set_shader_parameter("density", minf(1.0, density + 0.04))
+	m.set_shader_parameter("north_pad", ROLL_PAD)
+	m.set_shader_parameter("deep", Color(fog_color.r * 0.45, fog_color.g * 0.48, fog_color.b * 0.58))
+	m.set_shader_parameter("mid", fog_color)
+	m.set_shader_parameter("crest", fog_color.lerp(Color(0.8, 0.9, 1.0), 0.5))
+	m.render_priority = 12
+	var mi := MeshInstance3D.new()
+	mi.name = "FogLayer0"
+	mi.mesh = pm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.add_to_group("xray_ignore")
+	mi.add_to_group("no_highlight")
+	mi.top_level = true
+	add_child(mi)
+	mi.global_position = Vector3((rect.x + rect.z) / 2.0, floor_y + ROLL_HEIGHT, (rect.y + rect.w) / 2.0)
+	_mats.append(m)
+	_fade = level if DayNight.is_night else 0.0
+	_apply_fade()
+
+
+## Sương tràn ra khắp vùng từ điểm `from` trong `sec` giây (hiện đủ dày ngay, chỉ mép là chạy)
+func spill(from: Vector3, sec: float) -> void:
+	level = 1.0
+	_fade = 1.0
+	_apply_fade()
+	var far := Vector2(rect.z - rect.x, rect.w - rect.y).length() + 6.0
+	for m in _mats:
+		m.set_shader_parameter("spread_c", Vector2(from.x, from.z))
+	var tw := create_tween()
+	tw.tween_method(func(r: float) -> void:
+		for m in _mats:
+			m.set_shader_parameter("spread", r), 1.0, far, sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		for m in _mats:
+			m.set_shader_parameter("spread", 9999.0))
+
+
 func _process(delta: float) -> void:
-	var target := 1.0 if DayNight.is_night else 0.0
+	var target := level if DayNight.is_night else 0.0
 	if not is_equal_approx(_fade, target):
 		_fade = move_toward(_fade, target, fade_speed * delta)
 		_apply_fade()
@@ -102,6 +180,12 @@ func _process(delta: float) -> void:
 				if h.x + h.z < rect.x or h.x - h.z > rect.z or h.y + h.z < rect.y or h.y - h.z > rect.w:
 					continue
 				holes.append(h)
+	if _rolling and _player:
+		var pp := _player.global_position
+		_trail = pp if _trail == Vector3.INF or _trail.distance_to(pp) > 12.0 else _trail.lerp(pp, 1.0 - exp(-1.8 * delta))
+		var sw := get_tree().get_first_node_in_group("firefly_swarm") as FireflySwarm
+		if sw and sw.is_lit() and holes.size() < MAX_HOLES:
+			holes.append(Vector4(_trail.x, _trail.z, sw.radius() * 0.7, 0.8))
 	var arr := PackedVector4Array()
 	arr.resize(MAX_HOLES)
 	for i in holes.size():
@@ -123,6 +207,9 @@ func _apply_fade() -> void:
 ## mép vùng sương mỏng dần 3 m, và các lớp treo cao nhìn từ camera nghiêng bị lệch về phía bắc – dải sát mép nam trông như
 ## không có sương. Luật chơi (đom đóm tàn, mất tỉnh táo) phải theo con số này chứ không theo `rect`.
 func thickness_at(p: Vector3) -> float:
+	if _rolling:
+		var ed := minf(minf(p.x - rect.x, rect.z - p.x), minf(p.z - rect.y + ROLL_PAD, rect.w - p.z))
+		return smoothstep(0.0, ROLL_EDGE, ed) * _fade
 	var open := 1.0
 	for l: Array in _layers:
 		var z: float = p.z + (l[0] - 0.8) / tan(deg_to_rad(camera_pitch_deg))

@@ -197,6 +197,11 @@ func _ready() -> void:
 		notes.visible = show_notes_in_game
 	if not Engine.is_editor_hint():
 		_persist_enemies()
+	# Bảng dịch chuyển F1 – chỉ khi chạy từ Godot editor, game đã xuất không có
+	if not Engine.is_editor_hint() and OS.has_feature("editor"):
+		var dw: GDScript = load("res://components/debug/debug_warp.gd")
+		if dw and dw.call("wanted", get_tree()):
+			add_child(dw.new())
 	# 12/2026: vào lại từ checkpoint đã lưu → đặt Foxy + camera ngay tại checkpoint trong _ready (không chờ khung sau).
 	if not Engine.is_editor_hint() and is_inside_tree() and get_tree().current_scene == self:
 		_apply_resume()
@@ -205,6 +210,36 @@ func _ready() -> void:
 	LoadingScreen.mark("Level._ready")
 	if warmup_shaders and not Engine.is_editor_hint():
 		_warmup.call_deferred()
+	if not Engine.is_editor_hint():
+		_start_checkpoint.call_deferred()
+
+
+## Vào màn từ đầu (không tiếp tục từ điểm lưu): checkpoint cạnh chỗ xuất phát tự kích hoạt, có hiệu ứng, ngay khi màn tải vừa đóng.
+## Màn không có checkpoint gần đó (Đầm lầy – bắt đầu trên bè; hang Núi) thì thôi.
+const START_CHECKPOINT_RANGE := 8.0
+
+func _start_checkpoint() -> void:
+	if not is_inside_tree() or get_tree().current_scene != self or player == null:
+		return
+	var best: Checkpoint
+	for c in get_tree().get_nodes_in_group("checkpoint"):
+		var cp := c as Checkpoint
+		if cp == null or not is_ancestor_of(cp):
+			continue
+		if cp.is_current():
+			return   # tiếp tục từ điểm lưu
+		if cp.global_position.distance_to(player.global_position) < START_CHECKPOINT_RANGE and (best == null
+				or cp.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
+			best = cp
+	if best == null:
+		return
+	while LoadingScreen.is_open():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	await get_tree().create_timer(0.35, false).timeout
+	if is_instance_valid(best) and is_instance_valid(player) and best.is_inside_tree() and not best.is_current():
+		best.activate(player)
 
 
 ## Vẽ trước shader khi màn vừa thành current_scene (vào từ menu, chết chơi lại, Cổng Rễ nạp màn mới). Màn giữ trong

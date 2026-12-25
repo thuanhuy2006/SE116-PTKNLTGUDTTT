@@ -1,7 +1,7 @@
 extends SceneTree
 ## Map Rừng đêm: Ong hút sáng (P4). Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/forest_night_bee_autotest.gd
 ## Kiểm: hút từ xa không mất máu · mỗi lúc một con · no thì bỏ chạy theo lối đi · hạ kịp → trả lại, quá hạn → mất hẳn ·
-## chém đứt sợi · vách chắn · đèn là chỗ an toàn · nấm chỉ thức khi đàn tới gần.
+## bị đánh không đứt sợi · vách chắn · đèn là chỗ an toàn · nấm chỉ thức khi đàn tới gần.
 
 var fails := 0
 var lvl: Node3D
@@ -49,7 +49,6 @@ func _run() -> void:
 		if "stolen" in e:
 			bees.append(e)
 		e.process_mode = Node.PROCESS_MODE_DISABLED
-	await _sockets()
 	await _first()
 	await _steal()
 	await _swallow()
@@ -78,52 +77,19 @@ func _bee(x: float, z: float) -> Node3D:
 	bees.append(b)
 	sw.set("count", 8)
 	sw.set("drain_rest", 0.0)
-	sw.get("thieves").clear()
 	sw.set("weak", 0.0)
 	return b
 
 
 func _glow() -> void:
 	var g := lvl.get_node("Gameplay/PathGlow")
+	var fog := 0
 	var clumps: PackedVector3Array = g.get("clumps")
-	var on := func(lit_only := false) -> int:
-		var n := 0
-		for i in clumps.size():
-			var c := clumps[i]
-			if c.x > 104 and c.x < 182 and c.z > 86 and c.z < 148 and g.call("level_of", i) > 0.05:
-				n += 1
-		return n
-	check(on.call() == 0, "chưa tới P4: %d cụm nấm P4 sáng" % on.call())
-	lvl.find_child("Lamp_P4_2", true, false).call("_finish_light")
-	await frames(90)
-	var mid: int = on.call()
-	await frames(420)
-	check(mid > 0 and on.call() == 0, "thắp đèn: %d cụm loé rồi ngủ lại (%d)" % [mid, on.call()])
-	sw.set("count", 8)
-	_put(121, 126)
-	await frames(60)
-	var near: int = on.call()
-	_put(102, 95)
-	await frames(200)
-	check(near > 0 and on.call() >= near, "đàn tới gần: %d cụm thức và giữ sáng" % near)
-	lvl.find_child("Lamp_P4_2", true, false).call("snuff")
-
-
-## Vòng tròn trên đèn (cần mấy con): trong sương chỉ hiện khi ánh sáng của đàn chạm tới
-func _sockets() -> void:
-	var l := lvl.find_child("Lamp_P4_2", true, false)
-	var shown := func() -> bool: return (l.get("_sockets")[0] as Node3D).visible
-	_put(121, 132)
-	sw.set("count", 8)
-	await frames(5)
-	check(not shown.call(), "đèn trong sương cách 8 m: không thấy vòng tròn")
-	_put(129, 131)
-	await frames(5)
-	check(shown.call(), "ánh sáng đàn chạm tới đèn: hiện vòng tròn")
-	sw.set("count", 0)
-	await frames(5)
-	check(not shown.call(), "hết đom đóm, cách 3,5 m: không thấy")
-	sw.set("count", 8)
+	for i in int(g.get("first_lamp")):
+		fog += int((g.get("_foggy") as PackedFloat32Array)[i] > 0.5)
+	check(fog > 20, "nấm dọc đường sáng sẵn trong sương: %d cụm" % fog)
+	var rings := clumps.size() - int(g.get("first_lamp"))
+	check(rings == get_nodes_in_group("firefly_lamp").size(), "mỗi đèn đúng một cây nấm (%d)" % rings)
 
 
 ## Con ong đầu của P4: đi theo đường chính từ đèn 1 (chạy / dò dẫm) – phải bị hút khi đã ở hẳn trong sương
@@ -166,7 +132,7 @@ func _first() -> void:
 		for q: String in ["right", "left", "up", "down"]:
 			Input.action_release(q)
 		var l := lvl.find_child("Lamp_P4_1", true, false)
-		check(at != Vector3.INF and at.distance_to(l.global_position) > 8.0, "tốc độ %d%%: bị hút ở (%.0f, %.0f), cách đèn 1 %.1f m · ong lao %.1f m/s · mất %d con" % [speed * 100, at.x, at.z, at.distance_to(l.global_position), top, b.get("stolen")])
+		check(at != Vector3.INF and at.distance_to(l.global_position) > 8.0, "tốc độ %d%%: bị hút ở (%.0f, %.0f), cách đèn 1 %.1f m · ong lao %.1f m/s · cướp hết (%d đốm)" % [speed * 100, at.x, at.z, at.distance_to(l.global_position), top, b.get("stolen")])
 	await _chase_first(b)
 	if is_instance_valid(b):
 		b.process_mode = Node.PROCESS_MODE_DISABLED
@@ -222,18 +188,19 @@ func _steal() -> void:
 			at = i
 			d0 = b.global_position.distance_to(p.global_position)
 			break
-	check(at > 0 and sw.get("count") == 6 and b.get("stolen") == 2 and b.get("fleeing") and d0 > 3.0, "giật một phát 2 con sau %.1f s từ xa %.1f m rồi trốn ngay" % [at / 60.0, d0])
+	check(at > 0 and sw.get("count") == 0 and b.get("stolen") > 0 and b.get("fleeing") and d0 > 3.0, "cướp HẾT ánh sáng sau %.1f s từ xa %.1f m rồi trốn ngay" % [at / 60.0, d0])
 	await frames(40)
-	check(sw.call("radius") < r8 * 0.55, "mất con đầu đàn: vùng sáng %.1f → %.1f m" % [r8, sw.call("radius")])
+	check(sw.call("radius") == 0.0 and float(sw.get("mind")) > 0.0, "quanh Foxy tối hẳn (vùng sáng %.1f → 0 m), đồng hồ mất tỉnh táo chạy" % r8)
+	var hole: Array = b.call("fog_clear_points")
+	check(hole.size() == 1 and hole[0].z < 1.2 and not b.is_in_group("firefly_light"), "ong chỉ lộ thân, không soi đường / không phải chỗ sáng")
 	check(h.get("hp") == hp0, "không mất máu")
 	await frames(100)
 	check(b.global_position.distance_to(p.global_position) > 7.5, "chạy xa %.1f m" % b.global_position.distance_to(p.global_position))
-	sw.set("count", 4)
 	for i in 3:
 		b.call("take_hit", 13.0, Vector3.FORWARD)
 		await frames(8)
 	await frames(150)
-	check(sw.get("count") == 8 and sw.get("weak") == 0.0 and sw.call("radius") > r8 * 0.99, "hạ kịp: 4 + 2 bị cướp + 2 thưởng = %d con, vùng sáng trở lại" % sw.get("count"))
+	check(sw.get("count") == 8 and sw.call("radius") > r8 * 0.8, "hạ kịp: ánh sáng đầy lại (%d / 8)" % sw.get("count"))
 
 
 func _swallow() -> void:
@@ -244,12 +211,12 @@ func _swallow() -> void:
 		if b.get("fleeing"):
 			break
 	await frames(200)
-	check(b.get("stolen") == 2 and sw.get("weak") == 1.0, "3,3 s sau vẫn còn giữ, vùng sáng vẫn yếu")
+	check(b.get("stolen") > 0 and sw.get("count") == 0, "3,3 s sau ong vẫn giữ, Foxy vẫn tối")
 	await frames(190)
-	check(b.get("stolen") == 0 and sw.get("weak") == 0.0 and sw.get("count") == 6, "quá 6 s: nuốt mất 2 con, vùng sáng hồi theo số còn lại")
+	check(b.get("stolen") == 0 and sw.get("count") == 0, "quá 6 s: ong nuốt mất, vẫn tối – phải tìm đèn / lồng")
 	b.call("take_hit", 99.0, Vector3.FORWARD)
 	await frames(150)
-	check(sw.get("count") == 6, "hạ muộn: không lấy lại được (%d con)" % sw.get("count"))
+	check(sw.get("count") == 0, "hạ muộn: không lấy lại được (%d)" % sw.get("count"))
 
 
 func _cut() -> void:
@@ -260,10 +227,20 @@ func _cut() -> void:
 		if (b.get("_thread") as Node3D).visible:
 			break
 	await frames(10)
+	# đánh giữa lúc hút (chém thường, gió Quạt, sóng Búa): không ngắt được, vẫn mất ánh sáng
 	b.call("take_hit", 13.0, Vector3.FORWARD)
+	b.call("weapon_react", &"fan_push", Vector3(17, 0, 0))
 	await frames(3)
-	check(not (b.get("_thread") as Node3D).visible and sw.get("drainer") == null and sw.get("count") == 8, "chém trúng trước lúc giật: đứt sợi, không mất con nào")
-	b.queue_free()
+	b.call("weapon_react", &"hammer_slam", Vector3(8, 6, 0), 1.2)
+	await frames(3)
+	check((b.get("_thread") as Node3D).visible and sw.get("drainer") == b and b.call("is_draining"), "bị đánh lúc đang hút: không ngắt")
+	await frames(75)
+	check(sw.get("count") == 0 and b.get("stolen") > 0, "… và vẫn cướp được ánh sáng")
+	b.call("take_hit", 99.0, Vector3.FORWARD)
+	await frames(150)
+	check(sw.get("count") == 8, "hạ nó thì lấy lại đủ (%d)" % sw.get("count"))
+	if is_instance_valid(b):
+		b.queue_free()
 	sw.set("drainer", null)
 
 
@@ -290,7 +267,7 @@ func _wall_and_lamp() -> void:
 
 ## Chạy qua tổ 4 ong không đánh trả, sương vẫn đốt đom đóm
 func _nest() -> void:
-	sw.set("burn_interval", 1.5)
+	sw.set("burn_interval", 1.25)
 	sw.set("count", 8)
 	sw.set("drain_rest", 0.0)
 	var mine: Array = []
@@ -311,4 +288,4 @@ func _nest() -> void:
 		if sw.get("count") == 0:
 			break
 	check(mine.size() == 4 and both == 1, "tổ 4 ong: mỗi lúc %d sợi" % both)
-	check(t > 240, "đứng yên cạnh tổ: đàn cầm cự %.1f s" % (t / 60.0))
+	check(t > 50, "đứng yên cạnh tổ: %.1f s là bị cướp sạch" % (t / 60.0))

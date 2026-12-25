@@ -268,6 +268,8 @@ var locked_camera_pos: Vector3 = Vector3.ZERO
 var cinematic_lock: bool = false
 ## Bật tạm trong lúc trừ máu không gây khựng (nhịp cháy của BurnStatus) – _on_health_changed không vào state Hurt
 var suppress_hurt_state: bool = false
+## PlayerHealth.seep bật quanh lúc trừ máu êm (sương ngấm): không khựng, không chớp đỏ, không đứng hình / rung camera – chỉ thanh máu tụt
+var quiet_hp_loss: bool = false
 ## Tắt để bỏ qua mọi lần lia camera (autotest)
 var camera_focus_enabled := true
 ## Điều khiển cảm ứng (TouchHost bật): bỏ qua chuột trái đọc thẳng và ngắm Súng theo chuột – trên điện thoại chuột là
@@ -3125,9 +3127,15 @@ func _on_health_changed(hp: int, max_hp_val: int) -> void:
 	var gained := hp > prev_hp
 	var was_dead: bool = prev_hp <= 0 or (fsm != null and fsm.current_state == fsm.states.dead)
 	health = hp
+	# đòn nhẹ của quái thường: có phản hồi (chớp đỏ, tiếng) nhưng không khựng – không cắt nhịp đánh
+	var light: bool = lost and hp > 0 and health_node.last_light
+	if light:
+		Sfx.play(&"player_hurt", -3.0, 0.08)
 	if combat_vfx != null and is_instance_valid(combat_vfx):
-		if lost:
-			combat_vfx.on_player_damaged(hp, max_hp_val)
+		if lost and quiet_hp_loss:
+			combat_vfx.update_health(hp, max_hp_val)
+		elif lost:
+			combat_vfx.on_player_damaged(hp, max_hp_val, light)
 		elif gained:
 			combat_vfx.on_player_healed(hp, max_hp_val, was_dead)
 		else:
@@ -3141,7 +3149,7 @@ func _on_health_changed(hp: int, max_hp_val: int) -> void:
 		# Chết rồi được hồi máu trước khi kịp vào Dead (Level tắt physics ngay lúc chết) → bỏ lệnh chết,
 		# không thì hồi sinh xong mới vào Dead và nằm im mãi
 		fsm._next_state = fsm.current_state
-	elif lost and hp > 0 and not is_interrupt_immune() and not suppress_hurt_state:
+	elif lost and hp > 0 and not is_interrupt_immune() and not suppress_hurt_state and not quiet_hp_loss and not light:
 		fsm.change_state(fsm.states.hurt)
 
 
@@ -3358,12 +3366,13 @@ func lock_camera_to(world_pos: Vector3) -> void:
 
 ## Lia camera tới `world_pos` (cổng vừa mở…), giữ `hold` giây rồi về lại Foxy. Gọi qua CameraFocus.show().
 ## Trong lúc lia: khóa điều khiển, Foxy bất tử. Nhiều yêu cầu thì lia lần lượt.
-func focus_camera_on(world_pos: Vector3, hold := 1.8, on_arrive := Callable()) -> void:
+## `travel` > 0: camera lướt đi / về trong đúng chừng ấy giây và dừng đúng `hold` (cảnh ngắn trong trận đấu); 0 = nhịp mặc định
+func focus_camera_on(world_pos: Vector3, hold := 1.8, on_arrive := Callable(), travel := 0.0) -> void:
 	if not camera_focus_enabled:
 		if on_arrive.is_valid():
 			on_arrive.call()
 		return
-	_focus_queue.append([world_pos, hold, on_arrive])
+	_focus_queue.append([world_pos, hold, on_arrive, travel])
 	if not _focusing:
 		_run_focus()
 
@@ -3384,7 +3393,9 @@ func _run_focus() -> void:
 	var travel := FOCUS_TRAVEL
 	while not _focus_queue.is_empty():
 		var item: Array = _focus_queue.pop_front()
-		var hold := maxf(float(item[1]), FOCUS_MIN_HOLD)
+		var quick := float(item[3]) > 0.0
+		travel = float(item[3]) if quick else FOCUS_TRAVEL
+		var hold := float(item[1]) if quick else maxf(float(item[1]), FOCUS_MIN_HOLD)
 		var hp := get_node_or_null("Health")
 		if hp and hp.has_method("grant_quiet_immunity"):
 			# bất tử không nhấp nháy trong lúc lia (không còn mượn _invuln của trúng đòn)

@@ -8,13 +8,15 @@ uniform vec4 glow_color : source_color = vec4(0.35, 0.95, 1.0, 1.0);
 uniform float strength = 0.6;
 uniform float dim = 0.0;
 uniform float clear_air = 0.18;
+// Cụm dọc đường (alpha tuỳ biến = 0) nhạt hơn cây nấm cạnh đèn (= 1) để biết đèn ở đâu
+uniform float path_gain = 0.62;
 
 varying flat float level;
 
 void vertex() {
 	vec3 c = MODEL_MATRIX[3].xyz;
 	float s = length(MODEL_MATRIX[0].xyz);
-	level = mix(dim, 1.0, INSTANCE_CUSTOM.r) * mix(clear_air, 1.0, INSTANCE_CUSTOM.g);
+	level = mix(dim, 1.0, INSTANCE_CUSTOM.r) * mix(clear_air, 1.0, INSTANCE_CUSTOM.g) * mix(path_gain, 1.25, INSTANCE_CUSTOM.a);
 	level *= 1.0 + 0.12 * sin(TIME * 1.3 + c.x * 1.7 + c.z * 2.3);
 	vec4 view = VIEW_MATRIX * vec4(c, 1.0);
 	view.xy += VERTEX.xy * s;

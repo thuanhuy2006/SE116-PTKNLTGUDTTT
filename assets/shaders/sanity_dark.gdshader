@@ -1,6 +1,6 @@
 shader_type canvas_item;
 #include "res://assets/shaders/sanity_dark.gdshaderinc"
-// Bản máy tính: ngoài bóng tối ở rìa còn làm cảnh chao đảo, nhòe đôi, nhạt màu. Node chỉ hiện khi mind > 0 nên lúc
+// Bản máy tính: tầm nhìn vẫn ~80% nhưng đầu óc không tỉnh – ngoài bóng tối ở rìa còn làm cảnh chao đảo, nhòe đôi, nhạt màu. Node chỉ hiện khi mind > 0 nên lúc
 // thường không tốn lượt chép màn hình.
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear;
 
@@ -14,6 +14,5 @@ void fragment() {
 	float g = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(col, vec3(g) * vec3(0.86, 0.88, 1.0), 0.35 * smoothstep(0.0, 0.5, k) + 0.4 * smoothstep(0.5, 1.2, k));
 	col = mix(col, vec3(0.012, 0.0, 0.03), darkness(SCREEN_UV));
-	col = mix(col, vec3(0.62, 0.1, 0.3), claws(SCREEN_UV) * claw);
 	COLOR = vec4(col, 1.0);
 }

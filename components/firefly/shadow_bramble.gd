@@ -1,8 +1,10 @@
 class_name ShadowBramble
 extends StaticBody3D
 
-## Gai bóng tối (map Rừng đêm): bụi gai đen tím chắn ngang lối đi. KHÔNG chém được và KHÔNG nối với đèn nào.
-## Luật duy nhất: VÙNG SÁNG của các đèn lồng đã thắp (FireflyLamp.covers) phủ kín bề rộng gai thì gai tan vĩnh viễn, lối mở.
+## Gai bóng tối (map Rừng đêm): BỨC TƯỜNG GAI đan nhau cao ~4,8 m (va chạm cao `WALL_H` – không nhảy qua được) chắn ngang lối đi, rãnh thân
+## rỉ sáng tím; ngọn nhô khỏi sương. Mesh: `tools/build_bramble.gd`. KHÔNG chém được và KHÔNG nối với đèn nào.
+## Luật duy nhất: ánh đèn lồng đã thắp (FireflyLamp.burns, bán kính `burn_radius` > vùng sáng nhìn thấy) với tới hết bề rộng gai
+## thì gai cháy tan vĩnh viễn, lối mở. Đom đóm từ đèn bay vào từng khóm rồi khóm đó bén lửa – thấy rõ đèn nào mở cổng nào.
 ## Chém / bắn vào gai: không ăn thua – gai rung, dội kêu "cạch", tóe tím và Foxy nói phải dùng ánh sáng (`on_tail_hit`). Không sáng viền
 ## tương tác. Đèn phải đặt cách gai ≥ 4 m: gần hơn thì một nhát chém vào gai quét trúng cả đèn, người chơi tưởng chém gai để mở.
 ## Bụi gai chia thành từng đoạn ~`SEGMENT` m dọc trục X cục bộ:
@@ -21,13 +23,17 @@ const LIGHT_SPEED := 9.0
 const WITHER_TIME := 1.1
 const REGROW_TIME := 1.6
 ## Đoạn đã héo mà cổng chưa mở: còn lại gốc cháy cao chừng này so với lúc sống (vẫn nhìn ra là đang chắn)
-const CHARRED := 0.5
+const CHARRED := 0.55
+const WALL_H := 12.0
 
-const C_THORN := Color(0.17, 0.08, 0.22)
 const C_GLOW := Color(0.62, 0.22, 0.85)
-const C_CHAR := Color(0.035, 0.03, 0.03)
 const C_EMBER := Color(1.0, 0.5, 0.15)
 const SUPPORT_FX := preload("res://entities/enemies/support_fx.gd")
+const SHADER := preload("res://assets/shaders/shadow_bramble.gdshader")
+const BRIARS: Array[ArrayMesh] = [
+	preload("res://assets/models/forest_night/bramble/briar_a.res"),
+	preload("res://assets/models/forest_night/bramble/briar_b.res"),
+	preload("res://assets/models/forest_night/bramble/briar_c.res")]
 
 @export var width := 10.0
 
@@ -38,7 +44,11 @@ var _t := 0.0
 var _hit := 0.0
 var _quiet := 0.0
 var _player: Node3D
-## Mỗi đoạn: {node, x, wither 0..1, lit, delay, dark, glow (vật liệu)}
+## Mỗi đoạn: {node, x, wither 0..1, lit, delay, mat, size}
+## Đom đóm từ đèn bay vào gai: [{n, t, from, to}]
+var _sparks: Array = []
+var _spark_mat: StandardMaterial3D
+var _after := 0.0
 var _segs: Array[Dictionary] = []
 
 
@@ -57,6 +67,8 @@ func _ready() -> void:
 		return
 	add_to_group("tail_hittable")
 	add_to_group("no_gun_auto_aim")
+	add_to_group("xray_ignore")
+	add_to_group("fog_clearer")
 	if SaveManager.is_cleared(self):
 		_open(false)
 
@@ -64,53 +76,27 @@ func _ready() -> void:
 func _build() -> void:
 	_shape = CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(width, 3.0, 1.6)
+	bs.size = Vector3(width + 1.6, WALL_H, 1.6)
 	_shape.shape = bs
-	_shape.position.y = 1.5
+	_shape.position.y = WALL_H * 0.5
 	add_child(_shape)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(absf(position.x * 13.0 + position.z * 7.0)) + 3
 	var offs := segment_offsets(width)
 	var seg_w := width / offs.size()
-	for x0 in offs:
-		var seg := Node3D.new()
-		seg.position.x = x0
-		add_child(seg)
-		var dark := StandardMaterial3D.new()
-		dark.albedo_color = C_THORN
-		dark.roughness = 0.8
-		var glow := StandardMaterial3D.new()
-		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = C_GLOW
-		for i in 4:
-			var h := rng.randf_range(1.6, 2.9)
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.0
-			cone.bottom_radius = rng.randf_range(0.2, 0.34)
-			cone.height = h
-			cone.radial_segments = 5
-			cone.rings = 1
-			var mi := MeshInstance3D.new()
-			mi.mesh = cone
-			mi.material_override = dark if i > 0 else glow
-			mi.position = Vector3(lerpf(-0.5, 0.5, (i + rng.randf()) / 4.0) * seg_w, h * 0.45, rng.randf_range(-0.6, 0.6))
-			mi.rotation = Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6))
-			seg.add_child(mi)
-		for k in 2:   # thân dây gai bò ngang
-			var vine := CylinderMesh.new()
-			vine.top_radius = 0.16
-			vine.bottom_radius = 0.16
-			vine.height = seg_w + 0.1
-			vine.radial_segments = 6
-			vine.rings = 1
-			var v := MeshInstance3D.new()
-			v.mesh = vine
-			v.material_override = dark
-			v.rotation = Vector3(0, 0, PI * 0.5)
-			v.position = Vector3(0, 0.35 + k * 0.7, -0.2 + k * 0.4)
-			seg.add_child(v)
-		MeshMerge.merge(seg)
-		_segs.append({"node": seg, "x": x0, "wither": 0.0, "lit": false, "delay": 0.0, "dark": dark, "glow": glow})
+	for i in offs.size():
+		var mat := ShaderMaterial.new()
+		mat.shader = SHADER
+		var mi := MeshInstance3D.new()
+		mi.name = "Briar%d" % i
+		mi.mesh = BRIARS[(i + rng.randi_range(0, 1)) % BRIARS.size()]
+		mi.material_override = mat
+		mi.position = Vector3(offs[i], 0, (0.22 if i % 2 == 0 else -0.22))
+		mi.rotation.y = (PI if rng.randf() < 0.5 else 0.0) + rng.randf_range(-0.2, 0.2)
+		var size := Vector3(seg_w / 2.0 * 1.08, rng.randf_range(0.88, 1.08), 1.0)
+		mi.scale = size
+		add_child(mi)
+		_segs.append({"node": mi, "x": offs[i], "z": mi.position.z, "wither": 0.0, "lit": false, "delay": 0.0, "mat": mat, "size": size})
 
 
 ## Bao nhiêu phần gai đang được đèn soi (0..1)
@@ -123,7 +109,11 @@ func covered_ratio() -> float:
 
 
 func _process(delta: float) -> void:
-	if is_open or Engine.is_editor_hint():
+	if Engine.is_editor_hint():
+		return
+	_update_sparks(delta)
+	if is_open:
+		_after = maxf(0.0, _after - delta)
 		return
 	_t += delta
 	_hit = maxf(0.0, _hit - delta * 3.0)
@@ -159,12 +149,17 @@ func _scan_lamps() -> void:
 	for s in _segs:
 		var p: Vector3 = (s.node as Node3D).global_position
 		var best := INF
+		var src: Node3D = null
 		for l in lamps:
-			if l is FireflyLamp and (l as FireflyLamp).covers(p):
-				best = minf(best, p.distance_to((l as Node3D).global_position))
+			if l is FireflyLamp and (l as FireflyLamp).burns(p):
+				var dd := p.distance_to((l as Node3D).global_position)
+				if dd < best:
+					best = dd
+					src = l
 		var lit := best < INF
 		if lit and not s.lit:
 			s.delay = best / LIGHT_SPEED
+			_send_sparks(src.global_position + Vector3.UP * 1.1, p, s.delay)
 		s.lit = lit
 
 
@@ -186,14 +181,65 @@ func _pose(s: Dictionary, i: int, near: float) -> void:
 	var shake := 0.05 * near * (1.0 - w) + 0.09 * burn + 0.07 * _hit
 	var node: Node3D = s.node
 	node.position = Vector3(s.x + sin(_t * 41.0 + i * 1.9) * shake, 0, cos(_t * 37.0 + i) * shake)
+	node.position.z += float(s.z)
 	var e := w * w * (3.0 - 2.0 * w)
-	node.scale = Vector3(1.0 - 0.12 * e, lerpf(1.0 - 0.08 * near, CHARRED, e), 1.0 - 0.3 * e)
-	(s.dark as StandardMaterial3D).albedo_color = C_THORN.lerp(C_CHAR, e)
-	(s.glow as StandardMaterial3D).albedo_color = C_GLOW.lerp(C_EMBER, minf(w * 3.0, 1.0)).lerp(C_CHAR, smoothstep(0.6, 1.0, w))
+	node.scale = (s.size as Vector3) * Vector3(1.0 - 0.08 * e, lerpf(1.0 - 0.06 * near, CHARRED, smoothstep(0.55, 1.0, w)), 1.0 - 0.2 * e)
+	var m: ShaderMaterial = s.mat
+	m.set_shader_parameter("wither", w)
+	m.set_shader_parameter("hit", _hit)
+	m.set_shader_parameter("near", near)
+
+
+## Vài đốm sáng bay từ đèn vào khóm gai, tới nơi thì khóm bén lửa
+func _send_sparks(from: Vector3, to: Vector3, time: float) -> void:
+	if _spark_mat == null:
+		_spark_mat = StandardMaterial3D.new()
+		_spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_spark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_spark_mat.albedo_texture = FireflySwarm._dot_tex()
+		_spark_mat.albedo_color = Color(1.0, 0.85, 0.45)
+		_spark_mat.render_priority = 22
+	for i in 3:
+		var mi := MeshInstance3D.new()
+		mi.mesh = FireflyLamp._fly_mesh()
+		mi.material_override = _spark_mat
+		mi.top_level = true
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		mi.global_position = from
+		_sparks.append({"n": mi, "t": -0.12 * i, "k": 1.0 / maxf(time, 0.25), "from": from, "to": to + Vector3(randf_range(-0.7, 0.7), randf_range(0.8, 2.4), 0)})
+
+
+func _update_sparks(delta: float) -> void:
+	for f in _sparks.duplicate():
+		f.t += delta * f.k
+		var e := clampf(f.t, 0.0, 1.0)
+		var mi: MeshInstance3D = f.n
+		mi.global_position = (f.from as Vector3).lerp(f.to, e) + Vector3.UP * sin(e * PI) * 1.2
+		if f.t >= 1.0:
+			mi.queue_free()
+			_sparks.erase(f)
+
+
+## Gai đang cháy đẩy sương ra quanh nó: thấy rõ cổng tan, dù đèn ở cách xa; cháy xong vài giây thì sương khép lại
+func fog_clear_points() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	var k := _after / 4.0 if is_open else 1.0
+	if is_open and _after <= 0.0:
+		return out
+	for i in range(0, _segs.size(), 2):
+		var s := _segs[i]
+		var w: float = minf(s.wither * 3.0, 1.0) * k
+		if w > 0.02:
+			var p := to_global(Vector3(s.x, 0, 0))
+			out.append(Vector4(p.x, p.z, 2.8, w))
+	return out
 
 
 func _ember(s: Dictionary, count: int) -> void:
-	SUPPORT_FX.burst(get_parent(), (s.node as Node3D).global_position + Vector3.UP * 0.9, C_EMBER, count, 3.0, 0.16)
+	SUPPORT_FX.burst(get_parent(), (s.node as Node3D).global_position + Vector3.UP * 1.4, C_EMBER, count, 3.5, 0.2)
 
 
 ## Không phải vật tương tác bằng chém: không sáng viền, không hút nhắm
@@ -216,6 +262,7 @@ func on_tail_hit(from: Vector3, _from_echo := false) -> void:
 
 func _open(anim: bool) -> void:
 	is_open = true
+	_after = 4.0 if anim else 0.0
 	remove_from_group("tail_hittable")
 	_shape.set_deferred("disabled", true)
 	for s in _segs:
@@ -225,7 +272,7 @@ func _open(anim: bool) -> void:
 			continue
 		_ember(s, 14)
 		var tw := create_tween()
-		tw.tween_property(node, "scale", Vector3(0.9, 0.02, 0.6), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(node, "scale", Vector3(0.9, 0.02, 0.6), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(node.hide)
 	if anim:
 		Sfx.play_3d(&"plank_creak_break", global_position, 2.0, 0.06, 0.8)

@@ -120,7 +120,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if dm and bool(dm.call("is_active")):
 		var lines := ["Kiếm còn sắc chứ? Gặp quái cứ chém thẳng tay!", "Lò rèn của bác lúc nào cũng đỏ lửa, ghé chơi nhé!"]
 		if has_skill_book():
-			lines = ["Bí kíp đó quý lắm, giữ cẩn thận nhé cháu!", "Nhóc sóc cứ khoe mãi chuyện cháu cứu nó đấy, haha!" if call_line == "" else "Trong sương nhớ canh đom đóm, thấy đèn là thắp ngay nhé!"]
+			lines = ["Bí kíp đó quý lắm, giữ cẩn thận nhé cháu!", "Nhóc sóc cứ khoe mãi chuyện cháu cứu nó đấy, haha!" if call_line == "" else "Trong sương ánh sáng tàn nhanh lắm, thấy đèn là lại gần ngay nhé!"]
 		dm.call("say", "smith", lines[randi() % lines.size()], true)
 		get_viewport().set_input_as_handled()
 

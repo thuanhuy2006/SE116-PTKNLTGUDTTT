@@ -4,7 +4,7 @@
 			["sylph", "Foxy… Foxy ơi! Tớ là [b]Sylph[/b] – gió của khu rừng này. Bọn ngoài hành tinh hút gần hết sức của tớ rồi, nên trông tớ hơi… mờ mờ."],
 			["sylph", "[b]Lõi Sự sống[/b] nằm sâu trong kia, chỗ Cổ thụ Mẹ. Cậu giúp tớ lấy lại nó nha?"]
 		]},
-		"forest.bee_chase": {"mode": "toast", "once": true, "seconds": 2.4, "pages": [["sylph", "Nó cướp con đầu đàn! Đuổi theo!"]]},
+		"forest.bee_chase": {"mode": "toast", "once": true, "seconds": 2.4, "pages": [["sylph", "Nó cướp hết ánh sáng rồi! Đuổi theo!"]]},
 		"forest.guide_move": {"mode": "guide", "press": "move",
 			"pages": [["sylph", "Đi theo tớ nè! Bấm {move} để chạy."]],
 			"touch": [["sylph", "Đi theo tớ nè! Kéo {move} để chạy."]]},
@@ -23,6 +23,12 @@
 		"forest.guide_book": {"mode": "guide", "press": "book",
 			"pages": [["sylph", "Có Bí kíp rồi! Bấm {book} mở ra xem – đủ Hổ phách là học được chiêu mới."]],
 			"touch": [["sylph", "Có Bí kíp rồi! Chạm {book}, chọn nhãn [b]Kỹ năng[/b] – đủ Hổ phách là học được chiêu mới."]]},
+		"common.guide_skill": {"mode": "guide", "press": "skill",
+			"pages": [["sylph", "Học được chiêu rồi! Bấm {skill}. Thanh nhỏ dưới máu là [b]nội tại[/b], đánh trúng thì đầy lại."]],
+			"touch": [["sylph", "Học được chiêu rồi! Chạm {skill}. Thanh nhỏ dưới máu là [b]nội tại[/b], đánh trúng thì đầy lại."]]},
+		"common.guide_ult": {"mode": "guide", "press": "ult",
+			"pages": [["sylph", "[b]Nộ[/b] đầy rồi! Bấm {ult}, tung hết sức luôn!"]],
+			"touch": [["sylph", "[b]Nộ[/b] đầy rồi! Chạm {ult}, tung hết sức luôn!"]]},
 		"forest.vines": {"mode": "play", "pages": [
 			["sylph", "Dây leo bị bọn chúng làm hư rồi, cứng như sắt luôn. Nhưng kiếm của cậu thì chém được – {attack}, thử đi!"]
 		]},
@@ -48,7 +54,7 @@
 			["sylph", "Bác Smith! May quá, bác vẫn bình an!"],
 			["smith", "Ồ… ngài Sylph đấy ư? Từ lúc [b]Tên xâm lược[/b] đến, sương nuốt dần khu rừng, muôn thú đều trở nên điên loạn. Bác chỉ còn biết giữ cho lò rèn này đừng tắt lửa."],
 			["smith", "Nhìn dáng vẻ của cháu, chắc cháu là người của dòng tộc [b]Hộ Vệ[/b] đúng không? Năm xưa khi rèn vũ khí cho cha ông cháu, bác được gửi gắm cuốn [b]Bí kíp Hộ Vệ[/b] này."],
-			["smith", "Chiêu thức của cả dòng tộc nằm hết trong đó. Cháu giữ lấy! Phía trước là [b]Rừng nấm[/b], nhớ gọi đủ đom đóm rồi hãy vào nhé!"]
+			["smith", "Chiêu thức của cả dòng tộc nằm hết trong đó. Cháu giữ lấy! Phía trước là [b]Rừng nấm[/b], nhớ mở lồng đom đóm rồi hãy vào nhé!"]
 		]},
 		"forest.lore_watchtower": {"mode": "play", "pages": [
 			["foxy", "(Chữ khắc trên bia mòn hết rồi… nhưng vẫn đọc được.)"],
@@ -143,6 +149,8 @@
 		"forest.boss_core": {"mode": "toast", "once": false, "seconds": 2.5, "pages": [
 			["sylph", "Vỏ vỡ rồi! Chém vào lõi đi, Foxy!"]
 		]},
+		"forest.moth_shadow": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [["sylph", "Nó bỏ cái bóng lại giữ đèn! Phá bóng là nó đau đấy!"]]},
+		"forest.moth_start": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [["sylph", "Thắp đèn ngay cạnh nó – ánh sáng làm nó lóa mắt!"]]},
 		"forest.boss_exposed": {"mode": "toast", "seconds": 3.0, "pages": [
 			["sylph", "Hắn đánh hụt, khựng lại rồi – lao vào chém đi!"]
 		]},
@@ -175,6 +183,8 @@
 		{"id": "forest.arrive", "on": "start", "scene": "forest_night.tscn"},
 		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest_night.tscn"},
 		{"id": "forest.arrive", "on": "start", "scene": "forest.tscn"},
+		{"id": "common.guide_skill", "on": "ready", "skill": "e"},
+		{"id": "common.guide_ult", "on": "ready", "skill": "ult"},
 		{"id": "forest.guide_move", "on": "start", "scene": "forest.tscn"},
 		{"id": "forest.guide_jump", "on": "near", "node": "Landmarks/DesertLogBridge", "r": 6, "scene": "forest.tscn"},
 		{"id": "forest.guide_attack", "on": "near", "node": "Gameplay/Z1_BiaRung/Log4", "r": 4.5, "scene": "forest.tscn"},
@@ -187,7 +197,7 @@
 		{"id": "forest.guide_book", "on": "after", "match": "forest.smith_reward"},
 		{"id": "forest.guide_book", "on": "after", "match": "forest.smith_night", "scene": "forest_night.tscn"},
 		{"id": "forest.vines", "on": "near", "node": "Gameplay/Z1_BiaRung/VineWall_Z1", "r": 9, "scene": "forest.tscn"},
-		{"id": "forest.bee_chase", "on": "hint", "match": "Ong cướp con đầu đàn", "always_hide": true},
+		{"id": "forest.bee_chase", "on": "hint", "match": "Ong cướp hết ánh sáng", "always_hide": true},
 		{"id": "forest.vines_cut", "on": "flash", "match": "Dây leo đứt – lối đi đã mở"},
 		{"id": "forest.lore_watchtower", "on": "hint", "match": "Tháp Canh Gió", "always_hide": true},
 		{"id": "forest.squirrel_steal", "on": "flash", "match": "giành nụ hoa"},

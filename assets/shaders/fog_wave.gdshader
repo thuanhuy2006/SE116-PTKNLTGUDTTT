@@ -28,6 +28,8 @@ void fragment() {
 	float a = smoothstep(0.0, 0.22, x) * (1.0 - smoothstep(0.5, 1.0, x));
 	a *= mix(1.0, smoothstep(0.35, 0.65, n2), 0.35 + 0.4 * layer);
 	a *= smoothstep(0.0, 3.0, min(p.y - rect.y, rect.w - p.y));
+	// hết vùng sương (mép tây) thì tường tan dần – không lăn sang trạm nghỉ kế bên
+	a *= smoothstep(-0.5, 4.5, p.x - rect.x + (n - 0.5) * 2.0);
 	for (int i = 0; i < 64; i++) {
 		if (i >= hole_count) {
 			break;

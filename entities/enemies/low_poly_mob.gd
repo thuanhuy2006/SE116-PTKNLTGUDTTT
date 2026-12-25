@@ -473,7 +473,7 @@ func _perform_melee_bump(player: Node3D) -> void:
 	if deal_player_damage:
 		var h := player.get_node_or_null("Health")
 		if h and h.has_method("damage"):
-			h.damage(5, global_position)
+			h.damage_light(5, global_position)
 
 
 func _find_player() -> Node3D:

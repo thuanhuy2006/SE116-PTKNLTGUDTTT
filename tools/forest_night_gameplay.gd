@@ -8,8 +8,7 @@ extends RefCounted
 ##   - Sương đặc như bóng tối (NightFog solid + tall): không có ánh sáng thì không thấy đường
 ##   - Lồng đom đóm (FireflyCage) = điểm nạp · đèn lồng (FireflyLamp) = nguồn sáng cố định tốn đom đóm
 ##   - Gai bóng tối (ShadowBramble) chặn lối trong sương, tan khi vùng sáng các đèn đã thắp phủ kín bề rộng gai
-##   - Đom đóm dẫn đường dọc đường chính (FireflyGuide) thay cho chữ gợi ý; nấm phát quang xanh viền lối mòn
-##   - P1, P2, P3 chơi được; P4, P6 bản tạm; P5 và miniboss để khung chờ
+##   - Nấm phát quang xanh viền lối mòn
 ## Tọa độ: mét thế giới như tools/forest_night_layout.gd. Vị trí lệch khỏi ô đi được thì in cảnh báo.
 
 const SMITH := preload("res://entities/npc/smith/smith_npc.gd")
@@ -26,7 +25,8 @@ const FOGS := [
 	["Fog_Z4", -2, 42, 64, 90],
 	["Fog_Z6", 104, 86, 182, 148],
 	["Fog_Z8", 140, 13, 219, 75],   # P5: sóng sương (FogWave), không phải sương thường trực
-	["Fog_Z10", 24, 2, 76, 40],
+	["Fog_Z10", -6, -14, 59, 14],   # P6: chỉ nhánh sương của đèn 2 – sân cổng và bãi đánh thoáng
+	["Fog_Z10b", 46, 8, 58.5, 32],   # đoạn đầu nhánh (hành lang giữa bãi đánh và sân Cổ thụ)
 ]
 const FOG_COLOR := Color(0.3, 0.35, 0.47)
 
@@ -34,7 +34,7 @@ const FOG_COLOR := Color(0.3, 0.35, 0.47)
 ## Về checkpoint là MẤT đàn (phải mở lồng lại) → checkpoint đặt ngay cạnh lồng (CP4 – cửa Rừng nấm, CP5); bãi Suối gãy
 ## (CP2, không sương) không có lồng – lồng nằm ngay đầu bên kia cầu cây đổ, cửa vào Thung lũng sương
 ## Lồng đom đóm (điểm nạp): [x, z] – lồng đầu tiên trao đàn đom đóm
-const CAGES := [[82, 146], [34, 86], [98, 98], [164, 82], [131, 28], [92, 50], [64, 30], [58, 14]]
+const CAGES := [[82, 146], [34, 86], [98, 98], [164, 82], [126.5, 21.0], [68.5, 42.5]]
 
 var b: ForestNightBuilder
 var gp: Node3D
@@ -62,6 +62,7 @@ func build() -> void:
 	_zone11()
 	_path_glow()   # sau khi đặt đèn – nấm chừa chỗ quanh đèn / gai
 	_chests()
+	_debug_start()
 	if warnings > 0:
 		push_warning("ForestNightGameplay: %d vị trí không nằm trên ô đi được (xem cảnh báo ở trên)" % warnings)
 
@@ -94,22 +95,20 @@ func _checkpoint(n: int, x: float, z: float) -> Node3D:
 
 
 ## Đèn lồng tại (x, z); `corridor_len` > 0: làn sáng chạy từ đèn dọc đường chính về phía trước bấy nhiêu mét
-func _lamp(parent: Node3D, n: String, x: float, z: float, corridor_len := 24.0, cost := 4) -> FireflyLamp:
+func _lamp(parent: Node3D, n: String, x: float, z: float, corridor_len := 24.0, route := PackedVector3Array()) -> FireflyLamp:
 	_ok(x, z, "lamp " + n)
 	var l := FireflyLamp.new()
 	l.name = n
-	l.cost = cost
 	l.position = b._p(x, z) - b._offset(parent)
 	if corridor_len > 0.0:
-		l.corridor = _corridor(x, z, corridor_len)
+		l.corridor = _corridor(x, z, minf(corridor_len, HINT_LEN), route if not route.is_empty() else _route())
 	b._add(parent, l)
-	_lamps.append([Vector2(x, z), l.clear_radius])
+	_lamps.append([Vector2(x, z), l.burn_radius, 1.95])
 	return l
 
 
 ## Dải đường làn sáng: từ chân đèn ra điểm gần nhất trên đường chính rồi theo đường chính về phía trước `length` m
-func _corridor(x: float, z: float, length: float) -> PackedVector3Array:
-	var route := _route()
+func _corridor(x: float, z: float, length: float, route: PackedVector3Array) -> PackedVector3Array:
 	var cum := PackedFloat32Array([0.0])
 	for i in range(1, route.size()):
 		cum.append(cum[i - 1] + Vector2(route[i].x - route[i - 1].x, route[i].z - route[i - 1].z).length())
@@ -211,10 +210,6 @@ func _firefly_core() -> void:
 	var swarm := FireflySwarm.new()
 	swarm.name = "FireflySwarm"
 	b._add(g, swarm)
-	var guide := FireflyGuide.new()
-	guide.name = "FireflyGuide"
-	guide.route = _route()
-	b._add(g, guide)
 	var fogs := b._group(g, "Fog")
 	for f in FOGS:
 		var fog: NightFog = NightFog.new() if f[0] != "Fog_Z8" else FogWave.new()
@@ -244,7 +239,7 @@ func _firefly_core() -> void:
 
 
 ## Nấm phát quang ven ĐƯỜNG CHÍNH (màu lạnh, khác màu ấm của đom đóm / đèn / lồng = thứ tương tác được): ngoài sương sáng
-## sẵn; trong sương ngủ, ánh sáng chạm tới mới thức (xem GlowPath). Mỗi cụm: thân (glow_shroom) + ánh sáng hắt ra
+## sẵn, trong sương cũng vậy (xem GlowPath). Mỗi cụm: thân (glow_shroom) + ánh sáng hắt ra
 ## (glow_cast; điện thoại: glow_pool) + quầng xuyên sương (glow_halo). Không đèn thật, mỗi lớp một MultiMesh cho cả map.
 const GLOW_SHROOMS := [
 	["res://assets/models/jungle/mushroom/ink_caps/inkcaps_group.glb", 1.1],
@@ -257,9 +252,16 @@ const GLOW_SHROOMS := [
 const GLOW_COLOR := Color(0.35, 0.95, 1.0)
 ## Bán kính ánh sáng nấm hắt ra (m)
 const GLOW_RADIUS := 4.2
-## Cách nhau dọc đường chính (m): trong sương thưa (nấm ngủ, thức dần theo ánh sáng), ngoài sương dày hơn để dẫn đường
-const GLOW_STEP_FOG := 8.5
+## Cách nhau dọc đường chính (m): trong sương thật thưa – tìm đường là thử thách (riêng Fog_Z2 = lối tập, vẫn dày); P3 không có cụm nào, chỉ
+## còn cây nấm cạnh mỗi đèn; ngoài sương dày để dẫn đường
+const GLOW_STEP_FOG := 18.0
+const GLOW_STEP_EASY := 8.5
+const GLOW_NONE_IN := ["Fog_Z4"]
+## Làn sáng khi thắp đèn chỉ gợi hướng rồi tan (m) – không dẫn tới tận đèn kế
+const HINT_LEN := 8.0
 const GLOW_STEP_OUT := 4.5
+## Cây nấm cạnh đèn cách chân đèn (m)
+const LAMP_SHROOM_DIST := 1.5
 
 
 func _path_glow() -> void:
@@ -269,11 +271,45 @@ func _path_glow() -> void:
 	for k in GLOW_SHROOMS.size():
 		per_kind.append([])
 	var clumps := PackedVector3Array()
-	_route_clumps(clumps, per_kind, rng)
-	print("Nấm dẫn đường: %d cụm" % clumps.size())
+	clumps = _route_clumps(L.MAIN_ROUTE, clumps, per_kind, rng)
+	clumps = _route_clumps(L.P6_BRANCH, clumps, per_kind, rng)
+	# viền bãi đánh P6: hắt sáng vào bãi (đêm tối, đàn đom đóm cạn giữa trận vẫn phải thấy quái)
+	for i in 14:
+		var a := TAU * (i + 0.5) / 14.0
+		var q := Vector2(28.5, 27) + Vector2(cos(a) * 17.0, sin(a) * 11.5)
+		while not _is_ground(q) and q.distance_to(Vector2(28.5, 27)) > 5.0:
+			q = q.move_toward(Vector2(28.5, 27), 0.4)
+		q = q.move_toward(Vector2(28.5, 27), 0.9)
+		if _glow_free(q, clumps, 3.8):
+			var y := b._fine_y(q.x, q.y)
+			var ci := clumps.size()
+			clumps.append(Vector3(q.x, y, q.y))
+			for n in 3:
+				per_kind[rng.randi_range(0, GLOW_SHROOMS.size() - 1)].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.9, 1.3)),
+					Vector3(q.x + rng.randf_range(-0.5, 0.5), y, q.y + rng.randf_range(-0.5, 0.5))), ci])
+	# mỗi đèn MỘT cây nấm lớn đứng cạnh – quầng xanh thấy từ xa trong sương để biết đèn ở đâu
+	var first_lamp := clumps.size()
+	for l: Array in _lamps:
+		var at: Vector2 = l[0]
+		var best := Vector2.INF
+		# ưu tiên phía sau đèn (bắc) cho khỏi che; trong hốc cây P5 thì phía tây = miệng hốc
+		var west := L.WAVE_SHELTERS.any(func(w: Array) -> bool: return Vector2(w[0], w[1]).distance_to(at) < 3.5)
+		for deg: float in ([180.0, 160.0, 200.0, 140.0] if west else [235.0, 305.0, 270.0, 200.0, 340.0, 180.0, 0.0, 135.0, 45.0, 90.0]):
+			var q := at + Vector2.from_angle(deg_to_rad(deg)) * LAMP_SHROOM_DIST
+			if _is_ground(q) and _is_ground(q + (q - at).normalized() * 0.5):
+				best = q
+				break
+		if best == Vector2.INF:
+			push_warning("đèn %s không có chỗ đặt nấm" % at)
+			best = at + Vector2(-LAMP_SHROOM_DIST, 0)
+		var y := b._fine_y(best.x, best.y)
+		per_kind[1].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.6), Vector3(best.x, y, best.y)), clumps.size()])
+		clumps.append(Vector3(best.x, y, best.y))
+	print("Nấm dẫn đường: %d cụm + %d cây cạnh đèn" % [first_lamp, clumps.size() - first_lamp])
 	var g := GlowPath.new()
 	g.name = "PathGlow"
 	g.clumps = clumps
+	g.first_lamp = first_lamp
 	b._add(gp, g)
 	var shroom_shader: Shader = load("res://assets/shaders/glow_shroom.gdshader")
 	for k in GLOW_SHROOMS.size():
@@ -325,7 +361,7 @@ func _path_glow() -> void:
 	(cast.material_override as ShaderMaterial).set_shader_parameter("radius", GLOW_RADIUS)
 	var hm := QuadMesh.new()
 	hm.size = Vector2(3.6, 3.6)
-	_glow_layer(g, "Glow_Halo", hm, "res://assets/shaders/glow_halo.gdshader", clumps, 0.7, 20)   # sau 3 lớp sương (10–12)
+	_glow_layer(g, "Glow_Halo", hm, "res://assets/shaders/glow_halo.gdshader", clumps, 0.7, 20)   # sau lớp sương (12)
 	GlowPath.store_transforms(g)
 
 
@@ -354,15 +390,15 @@ func _glow_layer(g: Node3D, n: String, mesh: Mesh, shader: String, clumps: Packe
 	return mmi
 
 
-## Cụm nấm THƯA, so le hai bên đường chính, trong sương `GLOW_STEP_FOG` m một cụm, ngoài sương `GLOW_STEP_OUT` m; nép sát mép lối
+## Cụm nấm THƯA, so le hai bên đường chính, trong sương `GLOW_STEP_FOG` m một cụm (P3 không có), ngoài sương `GLOW_STEP_OUT` m; nép sát mép lối
 ## (dò ngang tới chỗ hết đi được). Giữa bãi rộng không có mép gần: đặt cách tim đường 3 m (trong sương) / 4 m (ngoài).
 ## Riêng đấu trường Hồ Trăng để trống.
-func _route_clumps(clumps: PackedVector3Array, per_kind: Array, rng: RandomNumberGenerator) -> void:
+func _route_clumps(route: Array, clumps: PackedVector3Array, per_kind: Array, rng: RandomNumberGenerator) -> PackedVector3Array:
 	var side := 1.0
 	var since := GLOW_STEP_OUT
-	for i in L.MAIN_ROUTE.size() - 1:
-		var a := Vector2(L.MAIN_ROUTE[i][0], L.MAIN_ROUTE[i][1])
-		var c := Vector2(L.MAIN_ROUTE[i + 1][0], L.MAIN_ROUTE[i + 1][1])
+	for i in route.size() - 1:
+		var a := Vector2(route[i][0], route[i][1])
+		var c := Vector2(route[i + 1][0], route[i + 1][1])
 		var dir := (c - a).normalized()
 		var nrm := Vector2(-dir.y, dir.x)
 		var d := 0.0
@@ -371,16 +407,20 @@ func _route_clumps(clumps: PackedVector3Array, per_kind: Array, rng: RandomNumbe
 			d += 0.5
 			since += 0.5
 			var foggy := false
+			var step := GLOW_STEP_OUT
 			for f: Array in FOGS:
 				if m.x > f[1] and m.x < f[3] and m.y > f[2] and m.y < f[4]:
 					foggy = true
-			if since < (GLOW_STEP_FOG if foggy else GLOW_STEP_OUT) or m.distance_to(Vector2(118, 22)) < 13.0:
+					step = INF if f[0] in GLOW_NONE_IN else (GLOW_STEP_EASY if f[0] == "Fog_Z2" else GLOW_STEP_FOG)
+			if since < step or m.distance_to(Vector2(100, 22)) < 13.0:
 				continue
 			for s: float in [side, -side]:
 				var edge := 0.0
 				while edge < 6.0 and _is_ground(m + nrm * s * (edge + 0.5)):
 					edge += 0.5
 				var q := m + nrm * s * (maxf(edge - 0.4, 1.2) if edge < 5.0 else (3.0 if foggy else 4.0))
+				if FOGS.any(func(f: Array) -> bool: return f[0] in GLOW_NONE_IN and q.x > f[1] and q.x < f[3] and q.y > f[2] and q.y < f[4]):
+					continue
 				if not _glow_free(q, clumps, 6.0 if foggy else 3.8):
 					continue
 				side = -s
@@ -394,6 +434,22 @@ func _route_clumps(clumps: PackedVector3Array, per_kind: Array, rng: RandomNumbe
 						Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.25)),
 							Vector3(q.x + off.x, y, q.y + off.y)), ci])
 				break
+	return clumps
+
+
+## Cổng đặt vuông góc hướng đi `dir`, đo từ `at` sang hai bên tới vách rồi canh giữa: [tâm, góc quay, khoảng cách hai trụ]
+func _fit_gate(at: Vector2, dir: Vector2) -> Array:
+	var ax := Vector2(-dir.y, dir.x)
+	if ax.x < 0.0:
+		ax = -ax
+	var e: Array[float] = [0.0, 0.0]
+	for k in 2:
+		var sg := -1.0 if k == 0 else 1.0
+		while e[k] < 9.0 and _is_ground(at + ax * sg * (e[k] + 0.25)):
+			e[k] += 0.25
+	var c := at + ax * (e[1] - e[0]) * 0.5
+	print("  cổng tại (%.1f, %.1f): lối rộng %.1f m" % [c.x, c.y, e[0] + e[1]])
+	return [c, atan2(-ax.y, ax.x), e[0] + e[1] + 0.3]
 
 
 func _is_ground(q: Vector2) -> bool:
@@ -404,6 +460,8 @@ func _is_ground(q: Vector2) -> bool:
 
 ## Chỗ đặt nấm: trên đất đi được, cách cụm khác ≥ `gap` m, cách lồng / đèn ≥ 3 m
 func _glow_free(q: Vector2, clumps: PackedVector3Array, gap: float) -> bool:
+	if absf(q.x - 31.3) < 2.4 and q.y > 84.0 and q.y < 111.5:     # chỗ cây đổ làm cầu P2
+		return false
 	if not _is_ground(q):
 		return false
 	for c in clumps:
@@ -413,7 +471,7 @@ func _glow_free(q: Vector2, clumps: PackedVector3Array, gap: float) -> bool:
 		if Vector2(c[0], c[1]).distance_to(q) < 3.0:
 			return false
 	for l: Array in _lamps:
-		if q.distance_to(l[0]) < 3.0:
+		if q.distance_to(l[0]) < 5.0:      # quanh đèn chỉ có đúng một cây nấm của nó
 			return false
 	return true
 
@@ -424,8 +482,9 @@ func _checkpoints() -> void:
 	_checkpoint(3, 84, 96)
 	_checkpoint(4, 101, 93)   # cửa Rừng nấm, cạnh lồng Trại Thợ rèn – trong mê cung không còn lồng nào
 	_checkpoint(5, 155, 82)   # trạm nghỉ trước P5, cạnh lồng
-	_checkpoint(6, 84, 44)
-	var cp := _checkpoint(7, 18, 30)
+	_checkpoint(6, 80.5, 36.5)
+	_checkpoint(8, 131, 21.0)   # trạm nghỉ trước sân đấu Bướm đêm, cạnh lồng (số 8 vì CP7 đã gắn lời thoại + điểm lưu)
+	var cp := _checkpoint(7, 76, 23)
 	# checkpoint trước boss: lưu lại (thoát game giữa trận boss → vào lại ở đây)
 	cp.add_to_group(Level.RESUME_GROUP, true)
 
@@ -451,11 +510,11 @@ func _zone1_2() -> void:
 	var g2 := b._group(gp, "Z2_LoiSuong")
 	# đèn đứng giữa lối, cách gai ~6 m: gặp đèn TRƯỚC gai, chém gai không quét trúng đèn. Sáng rộng hơn đèn thường để phủ hết gai
 	var lp1 := _lamp(g2, "Lamp_P1", 56.2, 128.0, 30.0)
-	lp1.clear_radius = 9.6
-	_lamps[-1][1] = lp1.clear_radius
+	lp1.burn_radius = 9.6
+	_lamps[-1][1] = lp1.burn_radius
 	_bramble(g2, "Bramble_P1", 51, 124.5, 14.0, -12, -10)
 	# lối sương hướng dẫn chỉ có MỘT đèn (không có chỗ tiêu đom đóm khác – đủ đom đóm thắp đèn mở gai)
-	b._note(60, 120, "P1 · gai bóng tối chắn lối – thắp đèn cạnh gai (tốn 4 đom đóm) → gai rút")
+	b._note(60, 120, "P1 · gai bóng tối chắn lối – thắp đèn cạnh gai (đứng gần khi còn ánh sáng) → gai rút")
 	# vùng sương đầu tiên KHÔNG có quái – chỉ để làm quen cơ chế thắp đèn
 
 
@@ -465,17 +524,17 @@ func _zone1_2() -> void:
 
 func _zone3() -> void:
 	var g := b._group(gp, "Z3_SuoiGay")
-	_ok(31.3, 103, "fell tree")
+	_ok(31.3, 109.1, "fell tree")
 	var t := FellTree.new()
 	t.name = "FellTree_P2"
-	t.position = b._p(31.3, 102.8) - b._offset(g)
+	t.position = b._p(31.3, 109.1) - b._offset(g)
 	t.rotation.y = PI   # đổ về hướng bắc (+Z cục bộ → −Z thế giới)
 	b._add(g, t)
-	b._note(30, 108, "P2 · chém cây khô 3 nhát (Kiếm) → cây đổ ngang suối làm cầu")
-	_enemy(g, ForestMainBuilder.S_RABBIT, 22, 110)
-	_enemy(g, ForestMainBuilder.S_RABBIT, 34, 106)
-	_enemy(g, ForestMainBuilder.S_RABBIT, 16, 104)
-	_enemy(g, ForestMainBuilder.S_BOAR, 26, 116, -PI / 2)
+	b._note(30, 113, "P2 · chém cây khô 3 nhát (Kiếm) → cây đổ ngang suối làm cầu")
+	_enemy(g, ForestMainBuilder.S_RABBIT, 22, 114)
+	_enemy(g, ForestMainBuilder.S_RABBIT, 36, 113)
+	_enemy(g, ForestMainBuilder.S_RABBIT, 17, 110)
+	_enemy(g, ForestMainBuilder.S_BOAR, 26, 119, -PI / 2)
 
 
 # =====================================================================
@@ -486,9 +545,9 @@ func _zone3() -> void:
 
 func _zone4() -> void:
 	var g := b._group(gp, "Z4_ThungLung")
-	_lamp(g, "Lamp_P3_1", 17, 74.5, 22.0, 2)
-	var l2 := _lamp(g, "Lamp_P3_2", 15, 55.5, 24.0, 2)
-	_lamp(g, "Lamp_P3_3", 38, 48, 24.0, 2)
+	_lamp(g, "Lamp_P3_1", 17, 74.5, 22.0)
+	var l2 := _lamp(g, "Lamp_P3_2", 15, 55.5, 24.0)
+	_lamp(g, "Lamp_P3_3", 38, 48, 24.0)
 	# gai đặt ở chỗ lối ra thắt lại (x 60)
 	_lamp(g, "Lamp_P3_B", 57.0, 63.8, 22.0)
 	_bramble(g, "Bramble_P3", 60, 64.6, 12.0, 1, 0)
@@ -497,7 +556,7 @@ func _zone4() -> void:
 	_ok(41, 80, "amber Z4")
 	b._amber(g, 41, 80, "Hổ phách góc đông", 4)
 	b._amber(g, 5, 70, "Hổ phách góc tây", 4)
-	b._note(36, 66, "P3 · thung lũng rộng: đi từ đảo sáng này sang đảo sáng kia · 3 đèn trú (2 con), đèn cổng (4 con) mở gai")
+	b._note(36, 66, "P3 · thung lũng rộng: đi từ đảo sáng này sang đảo sáng kia · 3 đèn trú, đèn cổng mở gai")
 	# F2 – nhện bóng tối phục kích giữa các đèn, ngoài vùng sáng
 	_enemy(g, S_SHADOW_SPIDER, 28, 75)
 	_enemy(g, S_SHADOW_SPIDER, 11, 65)
@@ -533,19 +592,22 @@ func _zone5() -> void:
 
 func _zone6() -> void:
 	var g := b._group(gp, "Z6_RungNam")
-	var l1 := _lamp(g, "Lamp_P4_1", 123.8, 114, 24.0, 2)
+	var l1 := _lamp(g, "Lamp_P4_1", 123.8, 114, 24.0)
 	l1.start_lit = true
-	_lamp(g, "Lamp_P4_2", 129, 134.5, 38.0, 2)
-	_lamp(g, "Lamp_P4_3", 144, 105, 38.0, 2)
-	_lamp(g, "Lamp_P4_4", 159, 134.5, 34.0, 2)
-	_lamp(g, "Lamp_P4_Moi", 172.5, 115, 0.0, 2)
+	_lamp(g, "Lamp_P4_2", 129, 134.5, 38.0)
+	_lamp(g, "Lamp_P4_3", 144, 105, 38.0)
+	_lamp(g, "Lamp_P4_4", 159, 134.5, 34.0)
+	_lamp(g, "Lamp_P4_Moi", 172.5, 115, 0.0)
 	_lamp(g, "Lamp_P4_Cong", 148.9, 89.6, 16.0)
 	_bramble(g, "Bramble_P4", 149.5, 86.5, 12.0, 4, -7)
 	_ok(110.5, 129, "chest Z6 a")
 	b._chest(g, 110.5, 129, "Rương ngõ cụt", 8)
-	# ngõ cụt giữa mê cung: chỉ có hổ phách, KHÔNG có đèn – muốn giữ đom đóm thì tự thắp các đèn trú trên đường chính
-	_ok(141.3, 119, "amber Z6")
-	b._amber(g, 141.3, 119, "Hổ phách ngõ cụt", 4)
+	# ngõ cụt giữa mê cung: hổ phách + một đèn nhỏ (24/12/2026 – ánh sáng còn 10 s: đi chậm mà rẽ nhầm vào đây là tới đèn 3 vừa tắt sáng)
+	var cut := _lamp(g, "Lamp_P4_Cut", 140.6, 119.6, 0.0)
+	cut.clear_radius = 3.8
+	_lamps[-1][2] = 1.5
+	_ok(142.8, 118.4, "amber Z6")
+	b._amber(g, 142.8, 118.4, "Hổ phách ngõ cụt", 4)
 	b._note(144, 124, "P4 · mê cung 4 nhánh, 4 ngã rẽ cụt · đèn 1 sáng sẵn, ong lẻ ngay ngoài · đèn mồi cạnh tổ ong · đèn cổng mở gai")
 	# F3 – ong hút sáng: con đầu lẻ ở khúc quanh cách mép sáng đèn 1 ~12 m: Foxy ra hẳn trong sương mới thấy nó lao tới → 2 con lẻ → tổ 4 con ở
 	# nhánh cuối. Trong sương không đặt quái trâu (Bọ giáp tốn ~14 nhát, đàn chỉ sống 12 s)
@@ -628,7 +690,7 @@ func _giant_mushrooms(parent: Node3D) -> void:
 # thắp thì đom đóm vẫn tàn trong hốc. Chu kỳ sóng theo hàng 13 / 10 / 13 / 8 s. Trong khu không có lồng.
 # =====================================================================
 
-const LAMP_SHELTER_RADIUS := 4.5
+const LAMP_SHELTER_RADIUS := 5.0
 
 func _zone7() -> void:
 	var g := b._group(gp, "Z7_TramNghi")
@@ -642,8 +704,10 @@ func _zone7() -> void:
 		s.name = "HollowTrunk%02d" % (i + 1)
 		s.position = b._p(r[0], r[1]) - b._offset(z)
 		b._add(z, s)
-		var l := _lamp(z, "Lamp_P5_%d" % (i + 1), r[0] + 1.2, r[1] - 0.6, 18.0, 2)
+		var l := _lamp(z, "Lamp_P5_%d" % (i + 1), r[0] + 1.2, r[1] - 0.6, 18.0)
 		l.clear_radius = LAMP_SHELTER_RADIUS
+		l.light_range = 3.0      # chui vào hốc là với tới đèn
+		_lamps[-1][2] = 1.2      # vòng nấm gọn trong lòng hốc cây
 	_lamp(z, "Lamp_P5_Cong", 147.4, 25.2, 0.0)
 	_bramble(z, "Bramble_P5", 144.4, 25, 12.0, -1, 0)
 	b._note(186, 58, "P5 · sóng sương đông → tây 10 m/s: sương dày → gió hút quang 2 s → sóng → dày lại · 6 hốc cây, mỗi hốc một đèn")
@@ -652,37 +716,147 @@ func _zone7() -> void:
 
 
 # =====================================================================
-# 8 Hồ Trăng – đấu trường miniboss Bướm đêm (khung chờ): 4 đèn quanh vành, lồng nạp ở cửa vào
+# 8 Hồ Trăng – miniboss Bướm đêm (MothArena): giữ 4 đèn quanh vành = 4 trạm nạp;
+# trạm nghỉ ngay phía đông (Z8_TramHo, không sương): CP8 + lồng
 # =====================================================================
 
 func _zone8() -> void:
 	var g := b._group(gp, "Z8_HoTrang")
-	_lamp(g, "Lamp_Moth_N", 118, 12, 0.0)
-	_lamp(g, "Lamp_Moth_E", 129, 22, 0.0)
-	_lamp(g, "Lamp_Moth_S", 118, 33, 0.0)
-	_lamp(g, "Lamp_Moth_W", 107, 22, 0.0)
-	b._note(118, 22, "MINIBOSS BƯỚM ĐÊM (khung chờ) – thắp đèn: bướm lao vào đèn và bị choáng")
+	var ar := MothArena.new()
+	ar.name = "MothArena"
+	ar.position = b._p(100, 22) - b._offset(g)
+	b._add(g, ar)
+	var lp: Array[NodePath] = []
+	# đèn đầu tiên = đèn bị dập ở cảnh mở màn (bắc – nằm giữa khung hình khi Foxy vào sân)
+	for q: Array in [["N", 100, 12], ["E", 111, 22], ["S", 100, 33], ["W", 89, 22]]:
+		var l := _lamp(g, "Lamp_Moth_" + q[0], q[1], q[2], 0.0)
+		l.no_save = true
+		lp.append(NodePath("../" + String(l.name)))
+	ar.lamps = lp
+	var gates: Array[NodePath] = []
+	for q: Array in ForestNightLayout.MOTH_GATES:
+		var fit := _fit_gate(Vector2(q[1], q[2]), Vector2(q[3], q[4]).normalized())
+		var mg := MothGate.new()
+		mg.name = q[0]
+		mg.position = b._p(fit[0].x, fit[0].y) - b._offset(g)
+		mg.rotation.y = fit[1]
+		mg.width = fit[2]
+		mg.start_closed = q[5]
+		b._add(g, mg)
+		gates.append(NodePath("../" + String(mg.name)))
+	ar.gates = gates
+	b._note(100, 22, "MINIBOSS BƯỚM ĐÊM – giữ 4 đèn sáng, bướm tìm cách dập đèn")
+	b._note(130, 25, "Trạm nghỉ trước Bướm đêm – không sương, không quái: CP8 + lồng")
 
 
 # =====================================================================
-# 9 Khoảng nghỉ → 10 Mê lộ sương cổ – P6 (bản tạm): 3 đèn sát cổng phủ kín gai → cổng tan
+# 10 Sân Cổng gai cổ – P6: ba khóa gai trên cổng, mỗi khóa một rễ tím tới một đèn (thứ tự tự do)
+#   đèn 1 ngay trước cổng · đèn 2 cuối nhánh sương ba chặng (ong hút sáng, nhện bóng; cần 8 đom đóm) · đèn 3 giữa bãi đánh (3 đợt)
 # =====================================================================
 
 func _zone9_10() -> void:
-	var g := b._group(gp, "Z10_MeLo")
-	# Cổng gai cổ rộng 24 m: đèn bắc / giữa / nam sát cổng, mỗi đèn làm héo phần gai trong vùng sáng của nó – đủ 3 mới kín
-	_lamp(g, "Lamp_P6_1", 36, 15, 0.0)
-	_lamp(g, "Lamp_P6_2", 36, 31, 0.0)
-	_lamp(g, "Lamp_P6_3", 36, 23, 0.0)
-	_bramble(g, "Bramble_Boss", 33, 23, 24.0, -1, 0)
-	b._note(50, 34, "P6 · 3 đèn sát cổng phủ kín gai → cổng tan; Mắt Dập Đèn tìm tới đèn đã thắp để dập – chém để ngắt")
-	# F3 + F4 – ong hút sáng + Mắt Dập Đèn quanh 3 đèn cổng boss
-	_enemy(g, ForestMainBuilder.S_WOLF, 64, 22)
-	_enemy(g, S_LIGHT_EATER, 68, 18)
-	_enemy(g, S_LIGHT_EATER, 50, 30)
-	_enemy(g, S_LAMP_SNUFFER, 54, 34)
-	_enemy(g, S_LAMP_SNUFFER, 50, 11)
-	_enemy(g, ForestMainBuilder.S_BRAMBLE_WARDEN, 40, 24)
+	var g := b._group(gp, "Z10_CongGai")
+	var l1 := _lamp(g, "Lamp_P6_1", 77.0, 42.3, 0.0)
+	# nhánh sương: ba đèn trú (2 con) – cái đầu ngay cửa sương, cách nhau ≤ 30 m; đèn lớn 4 con – bị ong cướp một lần vẫn đủ thắp
+	var br := PackedVector3Array()
+	for q: Array in L.P6_BRANCH:
+		br.append(b._p(q[0], q[1], 0.0))
+	_lamp(g, "Lamp_P6_Tru1", 50.4, 25.0, 28.0, br)
+	_lamp(g, "Lamp_P6_Tru2", 49.2, -3.4, 28.0, br)
+	_lamp(g, "Lamp_P6_Tru3", 21.4, 3.4, 22.0, br)
+	var l2 := _lamp(g, "Lamp_P6_2", 44, 8.4, 0.0)
+	var l3 := _lamp(g, "Lamp_P6_3", 28.5, 27.0, 0.0)
+	# đường tắt về sân cổng: ngoài nhìn là bụi cây thường, đèn lớn sáng thì rẽ ra
+	var hg := LampHedge.new()
+	hg.name = "Hedge_P6_Tat"
+	hg.width = 6.4
+	hg.height = 2.6
+	hg.depth = 2.0
+	hg.position = b._p(49.0, 10.2) - b._offset(g)
+	hg.rotation.y = PI * 0.5
+	b._add(g, hg)
+	hg.lamp = hg.get_path_to(l2)
+	var fit := _fit_gate(Vector2(70, 28.5), Vector2(0, -1))
+	var gate := AncientGate.new()
+	gate.name = "Gate_Ancient"
+	gate.position = b._p(fit[0].x, fit[0].y) - b._offset(g)
+	gate.width = fit[2]
+	gate.reveal_point = Vector3(70 - fit[0].x, 0, 19.5 - fit[0].y)
+	b._add(g, gate)
+	# khóa trái ← nhánh sương, giữa ← bãi đánh (hai rễ từ phía tây không cắt nhau), phải ← đèn cạnh cổng
+	gate.lamps = [gate.get_path_to(l2), gate.get_path_to(l3), gate.get_path_to(l1)] as Array[NodePath]
+	var kx: float = fit[2] * 0.29
+	var gx: float = fit[0].x
+	var gz: float = fit[0].y + 1.9
+	gate.roots = [
+		# chạy ĐÚNG lối đi của nhánh sương (la bàn) – không cắt qua đường tắt
+		PackedVector2Array([Vector2(43, 9.2), Vector2(32, 10), Vector2(26.6, 9.6), Vector2(24.4, 4), Vector2(26.4, -0.8), Vector2(38, -1), Vector2(50, -0.8), Vector2(51, 6), Vector2(51.4, 24),
+			Vector2(53, 29.2), Vector2(60, 33.6), Vector2(64, 33), Vector2(gx - kx, gz)]),
+		PackedVector2Array([Vector2(30, 28), Vector2(42, 33), Vector2(52, 37.2), Vector2(60, 39), Vector2(66.5, 37), Vector2(gx, gz)]),
+		PackedVector2Array([Vector2(76.6, 41.4), Vector2(75.4, 37), Vector2(gx + kx, gz)]),
+	] as Array[PackedVector2Array]
+	# chặng 1: một ong + một nhện · chặng 2: hai ong · chặng 3: hai ong + hai nhện quanh đèn lớn
+	_enemy(g, S_LIGHT_EATER, 52, 12)
+	_enemy(g, S_SHADOW_SPIDER, 52, 2)
+	_enemy(g, S_LIGHT_EATER, 36, -2.2)
+	_enemy(g, S_LIGHT_EATER, 27, -1.5)
+	_enemy(g, S_LIGHT_EATER, 39, 7.5)
+	_enemy(g, S_LIGHT_EATER, 45, 11.5)
+	_enemy(g, S_SHADOW_SPIDER, 38.5, 11)
+	_enemy(g, S_SHADOW_SPIDER, 45.5, 6.5)
+	_ok(41.5, 12.2, "chest P6")
+	b._chest(g, 41.5, 12.2, "Rương trong sương", 10)
+	_p6_arena(g, l3)
+	b._note(70, 42, "P6 · mỗi đèn làm héo một khóa trên cổng; đủ 3 → cổng mở. Tây: bãi đánh · Bắc bãi đánh: nhánh sương")
+
+
+## Bãi đánh 34 × 23 m: không sương, đèn 3 giữa bãi (rễ trồi đánh được mọi hướng) bị bụi gai 3 lớp quấn (LampThorns – mỗi đợt rụng một lớp, đợt 2–3 phóng rễ trồi). Bài học: đừng chém bừa – chờ hở rồi đánh (cần cho Elderroot)
+func _p6_arena(g: Node3D, lamp: FireflyLamp) -> void:
+	var fit := _fit_gate(Vector2(49, 34.8), Vector2(-0.93, -0.36).normalized())
+	var mg := MothGate.new()
+	mg.name = "Gate_BaiDanh"
+	mg.position = b._p(fit[0].x, fit[0].y) - b._offset(g)
+	mg.rotation.y = fit[1]
+	mg.width = fit[2]
+	b._add(g, mg)
+	var ar: Node3D = b._area("Arena_P6", ForestMainBuilder.S_ARENA, Vector3(24, 6, 15))
+	ar.position = b._p(27.5, 28.5, 2.0) - b._offset(g)
+	ar.set("title", "Bãi gai")
+	ar.set("clear_text", "Gai quanh đèn đã rút!")
+	b._add(g, ar)
+	ar.set("lock_gates", [ar.get_path_to(mg)] as Array[NodePath])
+	# đợt 1 học Thầy Gai (chưa có rễ) · đợt 2 quái quen + rễ trồi · đợt 3 gộp lại
+	var waves := [
+		[[ForestMainBuilder.S_BRAMBLE_WARDEN, 34, 23]],
+		[[ForestMainBuilder.S_RABBIT, 22, 21], [ForestMainBuilder.S_RABBIT, 35, 21], [ForestMainBuilder.S_BOAR, 15, 30]],
+		[[ForestMainBuilder.S_BRAMBLE_WARDEN, 23, 23], [ForestMainBuilder.S_RABBIT, 35, 21]],
+	]
+	for i in waves.size():
+		var w := b._group(ar, "Wave%d" % (i + 1))
+		for q: Array in waves[i]:
+			_ok(q[1], q[2], "P6 wave %d" % (i + 1))
+			var e := _enemy(w, q[0], q[1], q[2])
+			e.set("start_active", false)
+			if q[0] == ForestMainBuilder.S_BOAR:
+				e.set_meta("spawn_delay", 2.0)
+	lamp.locked_by = lamp.get_path_to(ar)
+	var th := LampThorns.new()
+	th.name = "LampThorns"
+	th.position = lamp.position
+	b._add(g, th)
+	th.source = th.get_path_to(ar)
+	th.lamp = th.get_path_to(lamp)
+	# trăng lọt xuống giữa bãi: quái rừng màu tối, nấm chỉ soi được viền
+	for x: float in [22.0, 35.0]:
+		var ml := OmniLight3D.new()
+		ml.name = "MoonPool_%d" % int(x)
+		ml.position = b._p(x, 28, 6.5) - b._offset(g)
+		ml.omni_range = 15.0
+		ml.omni_attenuation = 0.7
+		ml.light_energy = 1.3
+		ml.light_color = Color(0.62, 0.78, 1.0)
+		ml.shadow_enabled = false
+		b._add(g, ml)
 
 
 # =====================================================================
@@ -691,18 +865,32 @@ func _zone9_10() -> void:
 
 func _zone11() -> void:
 	var g := b._group(gp, "Z11_CoThu")
-	_ok(12, 18, "tunnel mouth")
+	_ok(70, 19.5, "tunnel mouth")
 	var tunnel := RegionPortal.new()
 	tunnel.name = "TreeTunnel_ToBoss"
 	tunnel.show_visual = false
 	tunnel.radius = 1.3
-	tunnel.position = b._p(12, 15.8) - b._offset(g)
+	tunnel.position = b._p(70, 17.1) - b._offset(g)
 	tunnel.target_scene = "res://levels/forest/forest_boss.tscn"
 	tunnel.target_portal = "SpawnPoint"
 	tunnel.one_way = true
-	tunnel.tunnel_size = Vector2(3.4, 6.0)
-	tunnel.announce_distance = 18.0
+	tunnel.tunnel_size = Vector2(2.8, 5.0)
+	tunnel.announce_distance = 0.0   # Cổng gai cổ mở thì camera đã lia tới hốc
 	b._add(g, tunnel)
+
+
+## Chỉ để test trong editor: bắt đầu ở khu bất kỳ (Inspector `start_at`) + danh sách khu của bảng F1
+func _debug_start() -> void:
+	var d := DebugStart.new()
+	d.name = "DebugStart"
+	var y: float = b._fine_y(34, 90) + 0.6
+	d.points = [
+		["1 Bìa rừng (xuất phát)", "Checkpoint01"], ["3 Suối gãy", "Checkpoint02"], ["4 Thung lũng sương (P3)", Vector3(34, y, 88.5)],
+		["5 Trại Thợ rèn", "Checkpoint03"], ["6 Rừng nấm (P4)", Vector3(101, y, 95)], ["7 Trạm nghỉ trước Rừng già (P5)", "Checkpoint05"],
+		["Trạm nghỉ trước Hồ Trăng (Bướm đêm)", "Checkpoint08"], ["10 Sân Cổng gai cổ (P6)", "Checkpoint06"], ["10 Bãi đánh P6", Vector3(54, y, 36.3)], ["10 Nhánh sương P6 (nhớ mở lồng trước)", Vector3(60, y, 35)],
+		["11 Cổ thụ Mẹ", "Checkpoint07"],
+	]
+	b._add(gp.get_parent(), d)
 
 
 func _chests() -> void:
