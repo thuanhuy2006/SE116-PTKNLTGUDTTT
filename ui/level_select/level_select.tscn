@@ -8,11 +8,6 @@
 [ext_resource type="Texture2D" path="res://assets/backgrounds/level_select_bg.jpg" id="6_bg"]
 [ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="7_font"]
 [ext_resource type="Texture2D" path="res://assets/ui/common/gold_divider.png" id="8_divider"]
-[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_normal.png" id="9_btn_normal"]
-[ext_resource type="Texture2D" path="res://assets/ui/common/btn_hover_center.png" id="10_btn_hover"]
-[ext_resource type="Texture2D" path="res://assets/ui/common/btn_pressed_center.png" id="11_btn_pressed"]
-[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_disabled.png" id="12_btn_disabled"]
-[ext_resource type="Texture2D" path="res://assets/ui/title_menu/pointer_arrow.png" id="13_pointer"]
 [ext_resource type="Shader" path="res://assets/shaders/living_sunset_bg.gdshader" id="14_bg_shader"]
 [ext_resource type="Texture2D" path="res://assets/ui/title_menu/fx_leaf.png" id="15_fx_leaf"]
 [ext_resource type="Texture2D" path="res://assets/ui/title_menu/fx_mote.png" id="16_fx_mote"]
@@ -55,8 +50,6 @@ width = 16
 height = 256
 fill_from = Vector2(0.5, 0)
 fill_to = Vector2(0.5, 1)
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
 [node name="LevelSelect" type="Control"]
 layout_mode = 3
@@ -232,66 +225,20 @@ layout_mode = 2
 [node name="Preview4" parent="Center/Grid" instance=ExtResource("3_tile")]
 layout_mode = 2
 
-[node name="Preview5" parent="Center/Grid" instance=ExtResource("3_tile")]
-layout_mode = 2
-
-[node name="Preview6" parent="Center/Grid" instance=ExtResource("3_tile")]
-layout_mode = 2
-
-[node name="Preview7" parent="Center/Grid" instance=ExtResource("3_tile")]
-layout_mode = 2
-
-[node name="Preview8" parent="Center/Grid" instance=ExtResource("3_tile")]
-layout_mode = 2
-
-[node name="Preview9" parent="Center/Grid" instance=ExtResource("3_tile")]
-layout_mode = 2
-
-[node name="Preview10" parent="Center/Grid" instance=ExtResource("3_tile")]
-layout_mode = 2
-
-[node name="BackPointer" type="TextureRect" parent="."]
-layout_mode = 1
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 42.0
-offset_top = -57.0
-offset_right = 72.0
-offset_bottom = -43.0
-grow_vertical = 0
-mouse_filter = 2
-texture = ExtResource("13_pointer")
-expand_mode = 1
-stretch_mode = 5
-
 [node name="BackButton" parent="." instance=ExtResource("4_button")]
 layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 80.0
-offset_top = -74.0
-offset_right = 80.0
-offset_bottom = -26.0
+offset_left = 40.0
+offset_top = -68.0
+offset_right = 276.0
+offset_bottom = -24.0
 grow_horizontal = 1
-custom_minimum_size = Vector2(0, 48)
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
-theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
-theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
-theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
-theme_override_constants/outline_size = 5
-theme_override_fonts/font = ExtResource("7_font")
-theme_override_font_sizes/font_size = 22
-theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
-text = "Về màn hình tiêu đề"
-alignment = 0
+grow_vertical = 0
+custom_minimum_size = Vector2(236, 44)
+theme_override_font_sizes/font_size = 18
+text = "◂ Về màn hình tiêu đề"
 clip_text = false
-texture_normal = ExtResource("9_btn_normal")
-texture_hover = ExtResource("10_btn_hover")
-texture_pressed = ExtResource("11_btn_pressed")
-texture_disabled = ExtResource("12_btn_disabled")
 
 [node name="Notice" parent="." instance=ExtResource("5_notice")]
 layout_mode = 1

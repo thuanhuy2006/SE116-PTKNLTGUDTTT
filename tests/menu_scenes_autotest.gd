@@ -58,12 +58,13 @@ const REQUIRED_NODES: Dictionary = {
 		"Center/Panel/Content/Buttons/Reset",
 		"Center/Panel/Content/Buttons/Done",
 	],
-	"res://ui/options/keybind_row.tscn": ["Title", "KeyButton"],
+	"res://ui/options/keybind_row.tscn": ["Row/Title", "Row/KeyButton"],
 	"res://ui/level_select/level_select.tscn": [
 		"Backdrop", "Silhouette", "Title", "Center/Grid", "BackButton", "Notice",
 	],
 	"res://ui/level_select/level_tile.tscn": [
-		"VBox/Lock", "VBox/Code", "VBox/LevelName", "VBox/Status",
+		"ThumbClip/Thumb", "Crest/Code", "Body/LevelName", "Body/Status",
+		"LockOverlay/LockVBox/LockIcon", "LockOverlay/LockVBox/LockedLabel",
 	],
 	"res://ui/components/labeled_slider.tscn": ["Head/Title", "Head/Value", "Slider"],
 	"res://ui/components/toggle_row.tscn": ["Title", "Button"],
@@ -226,21 +227,57 @@ func _check_options_screen() -> void:
 	scene.free()
 
 
-## options_panel: đủ tiêu đề, ba hàng trượt, hàng toggle và ba nút.
+## options_panel: đủ tiêu đề, ba hàng trượt, hàng toggle, hàng đồ họa và ba nút xếp dọc.
 func _check_options_panel() -> void:
 	var scene := _instantiate("res://ui/options/options_panel.tscn")
 	if scene == null:
 		return
+	var p_style := (scene as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxTexture
+	check(p_style != null and p_style.texture != null
+		and p_style.texture.resource_path == "res://assets/ui/common/panel_frame_9slice.svg"
+		and is_equal_approx(p_style.texture_margin_left, 24.0),
+		"OptionsPanel dùng panel_frame_9slice.svg (margin 24)")
+	check(scene.get_node_or_null("Content") is VBoxContainer, "Content giữ bố cục VBoxContainer dọc")
 	check(scene.get_node_or_null("Content/Title") is Label, "Content/Title là Label")
 	check(scene.get_node_or_null("Content/Music") is LabeledSlider, "Music là LabeledSlider")
 	check(scene.get_node_or_null("Content/Sfx") is LabeledSlider, "Sfx là LabeledSlider")
 	check(scene.get_node_or_null("Content/Shake") is LabeledSlider, "Shake là LabeledSlider")
 	check(scene.get_node_or_null("Content/Fullscreen") is ToggleRow, "Fullscreen là ToggleRow")
-	check(scene.get_node_or_null("Content/KeysButton") is Button, "KeysButton là Button")
-	var menu_btn := scene.get_node_or_null("Content/MenuButton") as Button
-	check(menu_btn != null and not menu_btn.visible, "MenuButton là Button và ẩn mặc định ở menu chính")
-	check(scene.get_node_or_null("Content/DoneButton") is Button, "DoneButton là Button")
+	var keys_btn := scene.get_node_or_null("Content/KeysButton") as TexturedActionButton
+	check(keys_btn != null and keys_btn.texture_normal != null
+		and keys_btn.texture_normal.resource_path == "res://assets/ui/common/btn_secondary_9slice.svg",
+		"KeysButton dùng btn_secondary_9slice.svg")
+	var menu_btn := scene.get_node_or_null("Content/MenuButton") as TexturedActionButton
+	check(menu_btn != null and not menu_btn.visible and menu_btn.texture_normal != null
+		and menu_btn.texture_normal.resource_path == "res://assets/ui/common/btn_secondary_9slice.svg",
+		"MenuButton dùng btn_secondary_9slice.svg và ẩn mặc định ở menu chính")
+	var done_btn := scene.get_node_or_null("Content/DoneButton") as TexturedActionButton
+	check(done_btn != null and done_btn.texture_normal != null
+		and done_btn.texture_normal.resource_path == "res://assets/ui/common/btn_primary_9slice.svg",
+		"DoneButton dùng btn_primary_9slice.svg")
+	var op_tscn := FileAccess.get_file_as_string("res://ui/options/options_panel.tscn")
+	for legacy: String in ["ornate_panel.png", "btn_normal.png", "btn_hover_center.png", "btn_pressed_center.png", "btn_disabled.png"]:
+		check(not op_tscn.contains(legacy), "options_panel.tscn không còn tham chiếu %s" % legacy)
 	scene.free()
+
+	var tl := _instantiate("res://ui/options/touch_layout_overlay.tscn")
+	if tl != null:
+		var toolbar := tl.get_node_or_null("Toolbar") as PanelContainer
+		var tb_style := toolbar.get_theme_stylebox(&"panel") as StyleBoxTexture if toolbar != null else null
+		check(tb_style != null and tb_style.texture != null
+			and tb_style.texture.resource_path == "res://assets/ui/common/panel_frame_9slice.svg"
+			and is_equal_approx(tb_style.texture_margin_left, 24.0),
+			"TouchLayoutOverlay Toolbar dùng panel_frame_9slice.svg (margin 24)")
+		var slider := tl.get_node_or_null("%SizeSlider") as HSlider
+		var g_icon := slider.get_theme_icon(&"grabber") if slider != null else null
+		var g_hi := slider.get_theme_icon(&"grabber_highlight") if slider != null else null
+		check(g_icon != null and g_icon.resource_path == "res://assets/ui/icon-slider-grabber.svg"
+			and g_hi != null and g_hi.resource_path == "res://assets/ui/icon-slider-grabber-highlight.svg",
+			"TouchLayoutOverlay SizeSlider dùng icon-slider-grabber*.svg")
+		var tl_gd := FileAccess.get_file_as_string("res://ui/options/touch_layout_overlay.gd")
+		check(not tl_gd.contains("Chạm nút để chỉnh"),
+			"touch_layout_overlay.gd không hardcode chuỗi nhắc tiếng Việt (host đẩy xuống)")
+		tl.free()
 
 
 ## keybind_overlay: 11 hàng KeybindRow + hai hàng cố định; nút Reset và Done; mở hiện.
@@ -249,6 +286,17 @@ func _check_keybind_overlay() -> void:
 	if scene == null:
 		return
 	check(scene.visible, "keybind_overlay.tscn mở hiện để editor preview")
+	var panel := scene.get_node_or_null("Center/Panel") as PanelContainer
+	var p_style := panel.get_theme_stylebox(&"panel") as StyleBoxTexture if panel != null else null
+	check(p_style != null and p_style.texture != null
+		and p_style.texture.resource_path == "res://assets/ui/common/panel_frame_9slice.svg"
+		and is_equal_approx(p_style.texture_margin_left, 24.0),
+		"KeybindOverlay Panel dùng panel_frame_9slice.svg (margin 24)")
+	var scroll := scene.get_node_or_null("Center/Panel/Content/Scroll") as ScrollContainer
+	check(scroll != null and scroll.theme != null
+		and scroll.theme.get_stylebox(&"grabber", &"VScrollBar") is StyleBoxFlat
+		and scroll.theme.get_stylebox(&"scroll", &"VScrollBar") is StyleBoxFlat,
+		"KeybindOverlay Scroll có Theme VScrollBar StyleBoxFlat vàng đồng")
 	var rows := scene.get_node_or_null("Center/Panel/Content/Scroll/Pad/Rows") as VBoxContainer
 	check(rows != null, "Rows là VBoxContainer")
 	if rows != null:
@@ -258,25 +306,36 @@ func _check_keybind_overlay() -> void:
 				row_count += 1
 		check(row_count == 11, "Rows có 11 hàng KeybindRow (thực tế %d)" % row_count)
 		check(rows.get_child_count() == 13, "Rows có 13 con: 11 hành động + 2 hàng cố định")
-	check(scene.get_node_or_null("Center/Panel/Content/Buttons/Reset") is Button,
-		"Buttons/Reset là Button")
-	check(scene.get_node_or_null("Center/Panel/Content/Buttons/Done") is Button,
-		"Buttons/Done là Button")
+		var first_row := rows.get_child(0) as PanelContainer
+		var stripe_style := first_row.get_theme_stylebox(&"panel") as StyleBoxFlat if first_row != null else null
+		check(stripe_style != null and stripe_style.bg_color.a > 0.0,
+			"KeybindOverlay có sọc nền xen kẽ trên hàng lẻ")
+	var reset_btn := scene.get_node_or_null("Center/Panel/Content/Buttons/Reset") as TexturedActionButton
+	check(reset_btn != null and reset_btn.texture_normal != null
+		and reset_btn.texture_normal.resource_path == "res://assets/ui/common/btn_secondary_9slice.svg",
+		"Buttons/Reset dùng btn_secondary_9slice.svg")
+	var done_btn := scene.get_node_or_null("Center/Panel/Content/Buttons/Done") as TexturedActionButton
+	check(done_btn != null and done_btn.texture_normal != null
+		and done_btn.texture_normal.resource_path == "res://assets/ui/common/btn_primary_9slice.svg",
+		"Buttons/Done dùng btn_primary_9slice.svg")
+	var kb_tscn := FileAccess.get_file_as_string("res://ui/options/keybind_overlay.tscn")
+	for legacy: String in ["ornate_panel.png", "btn_normal.png", "btn_hover_center.png", "btn_pressed_center.png", "btn_disabled.png"]:
+		check(not kb_tscn.contains(legacy), "keybind_overlay.tscn không còn tham chiếu %s" % legacy)
 	scene.free()
 
 
-## keybind_row: nhãn Title và nút KeyButton.
+## keybind_row: nhãn Title và nút KeyButton trong Row.
 func _check_keybind_row() -> void:
 	var scene := _instantiate("res://ui/options/keybind_row.tscn")
 	if scene == null:
 		return
 	check(scene is KeybindRow, "keybind_row.tscn root là KeybindRow")
-	check(scene.get_node_or_null("Title") is Label, "Title là Label")
-	check(scene.get_node_or_null("KeyButton") is Button, "KeyButton là Button")
+	check(scene.get_node_or_null("Row/Title") is Label, "Row/Title là Label")
+	check(scene.get_node_or_null("Row/KeyButton") is Button, "Row/KeyButton là Button")
 	scene.free()
 
 
-## level_select: nền, tiêu đề, lưới Preview 10 ô tác giả, nút quay lại và thông báo.
+## level_select: nền, tiêu đề, lưới Preview 4 ô tác giả, nút quay lại 9-slice và thông báo.
 func _check_level_select() -> void:
 	var scene := _instantiate("res://ui/level_select/level_select.tscn")
 	if scene == null:
@@ -292,34 +351,55 @@ func _check_level_select() -> void:
 	if grid == null:
 		scene.free()
 		return
-	check(grid.get_child_count() == 10, "lưới Preview có 10 ô tác giả")
-	var preview_ok := grid.get_child_count() == 10
+	check(grid.get_child_count() == 4, "lưới Preview có 4 ô tác giả (4 vùng đất)")
+	var preview_ok := grid.get_child_count() == 4
 	for child in grid.get_children():
-		var code := child.get_node_or_null("VBox/Code") as Label
-		var level_name := child.get_node_or_null("VBox/LevelName") as Label
+		var code := child.get_node_or_null("Crest/Code") as Label
+		var level_name := child.get_node_or_null("Body/LevelName") as Label
 		if code == null or level_name == null or code.text != "Preview" or level_name.text != "Preview":
 			preview_ok = false
-	check(preview_ok, "mỗi ô Preview có Code và LevelName = Preview")
-	check(scene.get_node_or_null("BackButton") is TexturedActionButton,
-		"BackButton là instance TexturedActionButton")
+	check(preview_ok, "mỗi ô Preview có Crest/Code và Body/LevelName = Preview")
+	var back_btn := scene.get_node_or_null("BackButton") as TexturedActionButton
+	check(back_btn != null and back_btn.texture_normal != null
+		and back_btn.texture_normal.resource_path == "res://assets/ui/common/btn_secondary_9slice.svg",
+		"BackButton dùng btn_secondary_9slice.svg")
 	check(scene.get_node_or_null("Notice") is MenuNotice, "Notice là instance MenuNotice")
+	var ls_tscn := FileAccess.get_file_as_string("res://ui/level_select/level_select.tscn")
+	for legacy: String in ["btn_normal.png", "btn_hover_center.png", "btn_pressed_center.png", "btn_disabled.png"]:
+		check(not ls_tscn.contains(legacy), "level_select.tscn không còn tham chiếu %s" % legacy)
 	scene.free()
 
 
-## level_tile: khóa, mã màn, tên màn và trạng thái trong VBox.
+## level_tile: khung 9-slice, ảnh vùng đất, huy hiệu số, tên màn, trạng thái và lớp phủ khóa.
 func _check_level_tile() -> void:
 	var scene := _instantiate("res://ui/level_select/level_tile.tscn")
 	if scene == null:
 		return
 	check(scene is LevelTile, "level_tile.tscn root là LevelTile")
-	check(scene.get_node_or_null("VBox/Lock") is Control, "VBox/Lock là Control")
-	check(scene.get_node_or_null("VBox/Code") is Label, "VBox/Code là Label")
-	check(scene.get_node_or_null("VBox/LevelName") is Label, "VBox/LevelName là Label")
-	check(scene.get_node_or_null("VBox/Status") is Label, "VBox/Status là Label")
+	var tile := scene as LevelTile
+	var normal_style := tile.get_theme_stylebox(&"normal") as StyleBoxTexture
+	check(normal_style != null and normal_style.texture != null
+		and normal_style.texture.resource_path == "res://assets/ui/level_select/tile_frame_9slice.svg"
+		and is_equal_approx(normal_style.texture_margin_left, 24.0),
+		"LevelTile dùng tile_frame_9slice.svg (margin 24)")
+	check(scene.get_node_or_null("ThumbClip/Thumb") is TextureRect, "ThumbClip/Thumb là TextureRect")
+	check(scene.get_node_or_null("Crest/Code") is Label, "Crest/Code là Label")
+	check(scene.get_node_or_null("Body/LevelName") is Label, "Body/LevelName là Label")
+	check(scene.get_node_or_null("Body/Status") is Label, "Body/Status là Label")
+	var lock_icon := scene.get_node_or_null("LockOverlay/LockVBox/LockIcon") as TextureRect
+	check(lock_icon != null and lock_icon.texture != null
+		and lock_icon.texture.resource_path == "res://assets/ui/icon-lock.svg",
+		"LockIcon dùng res://assets/ui/icon-lock.svg")
+	var lt_tscn := FileAccess.get_file_as_string("res://ui/level_select/level_tile.tscn")
+	for legacy: String in ["tile_normal.png", "tile_hover.png", "tile_pressed.png", "tile_disabled.png"]:
+		check(not lt_tscn.contains(legacy), "level_tile.tscn không còn tham chiếu %s" % legacy)
+	var lt_gd := FileAccess.get_file_as_string("res://ui/level_select/level_tile.gd")
+	for hardcoded: String in ["Chưa mở khóa", "Bị chiếm", "Đã hồi sinh"]:
+		check(not lt_gd.contains(hardcoded), "level_tile.gd không hardcode chuỗi trạng thái '%s'" % hardcoded)
 	scene.free()
 
 
-## labeled_slider: Head/Title, Head/Value và Slider.
+## labeled_slider: Head/Title, Head/Value và Slider với grabber SVG vàng đồng.
 func _check_labeled_slider() -> void:
 	var scene := _instantiate("res://ui/components/labeled_slider.tscn")
 	if scene == null:
@@ -327,7 +407,14 @@ func _check_labeled_slider() -> void:
 	check(scene is LabeledSlider, "labeled_slider.tscn root là LabeledSlider")
 	check(scene.get_node_or_null("Head/Title") is Label, "Head/Title là Label")
 	check(scene.get_node_or_null("Head/Value") is Label, "Head/Value là Label")
-	check(scene.get_node_or_null("Slider") is HSlider, "Slider là HSlider")
+	var slider := scene.get_node_or_null("Slider") as HSlider
+	check(slider != null, "Slider là HSlider")
+	if slider != null:
+		var g_icon := slider.get_theme_icon(&"grabber")
+		var g_hi := slider.get_theme_icon(&"grabber_highlight")
+		check(g_icon != null and g_icon.resource_path == "res://assets/ui/icon-slider-grabber.svg"
+			and g_hi != null and g_hi.resource_path == "res://assets/ui/icon-slider-grabber-highlight.svg",
+			"LabeledSlider dùng icon-slider-grabber*.svg")
 	scene.free()
 
 
@@ -400,10 +487,10 @@ func _check_composite_export_forwarding() -> void:
 	var kr := _instantiate("res://ui/options/keybind_row.tscn")
 	if kr != null:
 		check(kr.get("title") == "Nhãn"
-			and (kr.get_node("Title") as Label).text == "Nhãn"
+			and (kr.get_node("Row/Title") as Label).text == "Nhãn"
 			and kr.get("binding_text") == "Phím"
-			and (kr.get_node("KeyButton") as Button).text == "Phím",
-			"keybind_row.tscn: export title/binding_text khớp Title và KeyButton authored")
+			and (kr.get_node("Row/KeyButton") as Button).text == "Phím",
+			"keybind_row.tscn: export title/binding_text khớp Row/Title và Row/KeyButton authored")
 		kr.free()
 
 	var ls := _instantiate("res://ui/components/labeled_slider.tscn")

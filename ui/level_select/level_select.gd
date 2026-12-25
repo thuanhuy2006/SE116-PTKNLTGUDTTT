@@ -13,6 +13,19 @@ extends Control
 const TILE_SCENE := preload("res://ui/level_select/level_tile.tscn")
 const NOTICE_SECONDS := 2.5
 
+## Chuỗi trạng thái khu vực do host sở hữu và đẩy xuống LevelTile (ADR 0006).
+const LOCKED_TEXT := "Chưa mở khóa"
+const OCCUPIED_TEXT := "Bị chiếm"
+const RESURRECTED_TEXT := "Đã hồi sinh"
+
+## Ảnh minh họa 4 vùng đất tương ứng với GameManager.LEVELS.
+const BIOME_THUMBS: Array[Texture2D] = [
+	preload("res://assets/ui/level_select/thumb_forest.webp"),
+	preload("res://assets/ui/level_select/thumb_desert.webp"),
+	preload("res://assets/ui/level_select/thumb_swamp.webp"),
+	preload("res://assets/ui/level_select/thumb_mountain.webp"),
+]
+
 ## Các ô runtime, đúng thứ tự GameManager.LEVELS.
 var tiles: Array[LevelTile] = []
 @onready var back_button: TexturedActionButton = $BackButton
@@ -54,8 +67,11 @@ func _refresh() -> void:
 		var data: Dictionary = GameManager.LEVELS[i]
 		var unlocked := GameManager.is_level_unlocked(i)
 		var completed := GameManager.is_level_completed(i)
+		var status_text := RESURRECTED_TEXT if completed else OCCUPIED_TEXT
 		tiles[i].set_level(data["code"], data["name"])
-		tiles[i].set_state(unlocked, completed)
+		if i < BIOME_THUMBS.size():
+			tiles[i].set_thumbnail(BIOME_THUMBS[i])
+		tiles[i].set_state(unlocked, completed, status_text, LOCKED_TEXT)
 		tiles[i].disabled = not unlocked
 		tiles[i].focus_mode = Control.FOCUS_ALL if unlocked else Control.FOCUS_NONE
 

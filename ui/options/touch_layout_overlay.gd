@@ -33,7 +33,7 @@ func update_selection_rect(rect: Rect2, scale_pct: int) -> void:
 		selection_frame.visible = false
 
 
-func clear_selection_display(placeholder: String = "Chạm nút để chỉnh") -> void:
+func clear_selection_display(placeholder: String = "") -> void:
 	selected_label.text = placeholder
 	size_value_label.text = "100%"
 	size_slider.set_value_no_signal(100.0)

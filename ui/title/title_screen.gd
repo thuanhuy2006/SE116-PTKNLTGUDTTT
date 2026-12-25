@@ -15,6 +15,10 @@ extends Control
 ## Thông báo khi Đấu trường Endless chưa có trong bản build (TICKET-03 thêm scene).
 const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dựng – lượt chơi đã được lưu."
 
+@onready var backdrop: TextureRect = $Backdrop
+@onready var backdrop_fx: Control = $BackdropFX
+@onready var right_scrim: TextureRect = $RightScrim
+@onready var footer: Label = $Footer
 @onready var menu: TitleMenu = $TitleMenu
 @onready var hover_pointer: TextureRect = %HoverPointer
 @onready var options_screen: OptionsScreen = %OptionsScreen
@@ -32,6 +36,7 @@ func _ready() -> void:
 	menu.get_button(&"SettingsButton").pressed.connect(_on_open_options)
 	menu.get_button(&"ExitButton").pressed.connect(GameManager.quit_game)
 	options_screen.closed.connect(_focus_settings)
+	options_screen.touch_layout_visibility_changed.connect(_on_touch_layout_visibility_changed)
 	confirm_overlay.confirm_button.pressed.connect(GameManager.new_game)
 	confirm_overlay.cancel_button.pressed.connect(_cancel_confirm)
 	endless_overlay.continue_button.pressed.connect(_on_endless_continue)
@@ -123,7 +128,17 @@ func _cancel_confirm() -> void:
 
 ## Lớp phủ Cài đặt đóng xong (nút Xong hoặc Esc) → trả focus về Cài đặt.
 func _focus_settings() -> void:
+	_on_touch_layout_visibility_changed(false)
 	menu.get_button(&"SettingsButton").grab_focus()
+
+
+## Ẩn nền chứa logo Foxy và cột menu khi mở lớp phủ tùy chỉnh nút cảm ứng để tránh đè nút vũ khí góc trên-phải.
+func _on_touch_layout_visibility_changed(opened: bool) -> void:
+	backdrop.visible = not opened
+	backdrop_fx.visible = not opened
+	right_scrim.visible = not opened
+	menu.visible = not opened
+	footer.visible = not opened
 
 
 # --- Chế độ Vô Tận ------------------------------------------------------------
