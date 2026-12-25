@@ -15,6 +15,9 @@ const MOUNTAIN_TERRAIN_FADE_LITE_SHADER := preload("res://assets/shaders/mountai
 const DESERT_FOLIAGE_FADE_SHADER := preload("res://assets/shaders/desert_foliage_fade.gdshader")
 
 const CELL_SIZE := 16.0
+## Vật che do chiêu dựng ra giữa trận (tảng đá của Búa – DragonRockWall): lưới tam giác + bản mờ dựng sẵn ở màn tải. Để tới
+## lúc đá mọc mới dựng thì phải đọc ngược mesh từ GPU – web khựng ~0,8 s.
+const SPAWNED_OCCLUDERS: Array[PackedScene] = [preload("res://entities/objects/mountain/mountain_slate_boulder.tscn")]
 
 @export var min_alpha: float = 0.12
 @export var occlude_radius: float = 1.05
@@ -113,6 +116,10 @@ func prepare(defer := false) -> void:
 		return
 	rebuild_index()
 	LoadingScreen.mark("vật che: lập chỉ mục")
+	for s: MeshInstance3D in _spawned_samples():
+		if not s.mesh.has_meta(&"occ_tri"):
+			s.mesh.set_meta(&"occ_tri", s.mesh.generate_triangle_mesh())   # giữ trên mesh dùng chung: qua màn khác vẫn còn
+		s.free()
 	if defer:
 		_build_tris_later()
 		if ShaderWarmup.opt_background:   # bản mờ chỉ có ích khi còn được vẽ trước trong nền (mặc định tắt)
@@ -217,6 +224,27 @@ func _fade_warmup_later() -> void:
 		ShaderWarmup.enqueue(holder)
 
 
+## Bản mẫu (ngoài cây, chỉ có hình) của từng mesh trong SPAWNED_OCCLUDERS – nơi gọi tự giải phóng
+func _spawned_samples() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for ps in SPAWNED_OCCLUDERS:
+		var n := ps.instantiate()
+		var list := n.find_children("*", "MeshInstance3D", true, false)
+		if n is MeshInstance3D:
+			list.append(n)
+		for mi: MeshInstance3D in list:
+			if mi.mesh == null:
+				continue
+			var copy := MeshInstance3D.new()
+			copy.mesh = mi.mesh
+			copy.material_override = mi.material_override
+			for i in mi.get_surface_override_material_count():
+				copy.set_surface_override_material(i, mi.get_surface_override_material(i))
+			out.append(copy)
+		n.free()
+	return out
+
+
 ## `budget_ms` > 0: dựng dần, mỗi khung tối đa chừng đó ms (gọi bằng await)
 func _add_fade_warmup(budget_ms := 0.0) -> void:
 	var old := get_node_or_null("FadeWarmup")
@@ -234,6 +262,9 @@ func _add_fade_warmup(budget_ms := 0.0) -> void:
 	for n: Node in get_tree().get_nodes_in_group(FADE_WARM_GROUP):
 		if n is MeshInstance3D:
 			meshes.append(n)
+	for s: MeshInstance3D in _spawned_samples():
+		holder.add_child(s)
+		meshes.append(s)
 	var done_mi := {}
 	var done_mat := {}   # vật liệu gốc đã xét (cùng vật liệu dùng chung cho hàng nghìn mesh – xét 1 lần)
 	var tf := Time.get_ticks_usec()

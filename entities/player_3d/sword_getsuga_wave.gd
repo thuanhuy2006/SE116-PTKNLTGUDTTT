@@ -17,6 +17,7 @@ const GETSUGA_SHADER := preload("res://assets/shaders/getsuga_wave.gdshader")
 var is_dash_slash: bool = false
 
 var shooter: Node = null
+var hit_kind := ""   # loại đòn lúc phóng (Endless)
 var cast_forward: Vector3 = Vector3.FORWARD
 ## Hướng bay thật (3D khi nhắm vào thân Rồng Đỏ – aim_at_3d), mặc định = cast_forward
 var move_dir: Vector3 = Vector3.ZERO
@@ -241,10 +242,14 @@ func _hit_enemy_target(target: Node3D) -> void:
 	else:
 		push_dir = (push_dir.normalized() * 0.35 + cast_forward * 0.65).normalized()
 	var hurt := target.get_node_or_null("HurtArea3D") as HurtArea3D
+	if shooter != null and is_instance_valid(shooter) and shooter.has_method("begin_hit_source"):
+		shooter.call("begin_hit_source", hit_kind, &"Sword")
 	if hurt != null:
 		hurt.take_damage(push_dir, damage)
 	elif target.has_method("take_damage"):
 		target.call("take_damage", damage)
+	if shooter != null and is_instance_valid(shooter) and shooter.has_method("begin_hit_source"):
+		shooter.call("end_hit_source")
 	if shooter != null and shooter.has_method("apply_enemy_displacement"):
 		var vel := push_dir * (push_distance * 3.0) + Vector3.UP * lift_impulse
 		shooter.apply_enemy_displacement(target, vel, 0.28)

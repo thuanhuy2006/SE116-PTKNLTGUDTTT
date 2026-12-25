@@ -8,6 +8,7 @@ id = "armor_breaker"
 display_name = "Ấn Ký Phá Giáp"
 rarity = 2
 cost = 8
+tags = PackedStringArray("universal")
 base_stats = {"atk_pct": 0.18}
 effect_id = "armor_pen"
 effect_params = {"armor_pen": [0.35, 0.5, 0.7], "elite_boss_bonus": [0.2, 0.36, 0.6]}

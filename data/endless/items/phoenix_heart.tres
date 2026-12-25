@@ -8,6 +8,7 @@ id = "phoenix_heart"
 display_name = "Tim Phượng Hoàng"
 rarity = 3
 cost = 12
+tags = PackedStringArray("universal")
 base_stats = {"max_hp": 55}
 effect_id = "cheat_death"
 effect_params = {"heal_ratio": [0.35, 0.5, 0.7], "uses_per_fight": 1, "knockback_radius": 4.0}

@@ -78,7 +78,7 @@ func get_circle_state(index: int) -> int:
 func _update_label() -> void:
 	if _label == null:
 		return
-	_label.text = "NỘI TẠI %d/%d" % [current_passive, max_passive]
+	_label.text = "NĂNG LƯỢNG %d/%d" % [current_passive, max_passive]
 	if current_passive > CIRCLE_COUNT:
 		_label.add_theme_color_override("font_color", Color(0.55, 0.98, 1.0, 1.0))
 	elif current_passive > 0:

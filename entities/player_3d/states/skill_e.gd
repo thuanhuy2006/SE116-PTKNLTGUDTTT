@@ -205,6 +205,8 @@ func _enter() -> void:
 	_setup_aura()
 	# Tiếng "xoẹt" sắc gọn khi kiếm bắt đầu xuất hiện (không xếp chồng loop)
 	Sfx.play(&"sword_slash_1", 0.5, 0.03, 1.12)
+	# Thiên Phú Kiếm mốc 3 (Endless): giữ E thêm 1,5 s không tốn năng lượng
+	_hold_passive_timer = -foxy._endless_param(&"sword_storm_free_hold", 0.0)
 	last_sword_storm = foxy.spawn_sword_storm(
 		storm_layer_count,
 		storm_swords_per_layer,

@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/guardian_arena_seal.gdshader" id="1_ylx03"]
+[ext_resource type="Texture2D" path="res://assets/textures/endless/guardian_seal_mask.png" id="2_ewy8x"]
+[ext_resource type="Texture2D" path="res://assets/textures/endless/guardian_stone.png" id="3_lf1q2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ylx03")
+shader_parameter/stone_tex = ExtResource("3_lf1q2")
+shader_parameter/mask_tex = ExtResource("2_ewy8x")
+shader_parameter/tint = null
+shader_parameter/stone_scale = null
+shader_parameter/region_glow = null
+shader_parameter/forest_color = null
+shader_parameter/desert_color = null
+shader_parameter/swamp_color = null
+shader_parameter/mountain_color = null
+shader_parameter/bronze_color = null

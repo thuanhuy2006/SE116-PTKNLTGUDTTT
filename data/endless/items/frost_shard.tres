@@ -8,6 +8,7 @@ id = "frost_shard"
 display_name = "Mảnh Băng Giá"
 rarity = 1
 cost = 5
+tags = PackedStringArray("universal")
 base_stats = {"max_hp": 25, "atk_pct": 0.06}
 effect_id = "slow"
 effect_params = {"slow": [0.25, 0.35, 0.45], "duration": 2.0}

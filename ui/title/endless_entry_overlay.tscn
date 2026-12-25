@@ -139,6 +139,14 @@ theme_override_fonts/font = ExtResource("12_body_font")
 theme_override_font_sizes/font_size = 18
 text = "Tổng số lượt chơi: 0"
 
+[node name="RecordStreak" type="Label" parent="Center/Panel/Content/Record/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_fonts/font = ExtResource("12_body_font")
+theme_override_font_sizes/font_size = 18
+text = "Chuỗi thắng dài nhất: 0"
+
 [node name="Actions" type="VBoxContainer" parent="Center/Panel/Content"]
 layout_mode = 2
 theme_override_constants/separation = 8
@@ -160,7 +168,7 @@ theme_override_constants/outline_size = 5
 theme_override_fonts/font = ExtResource("5_font")
 theme_override_font_sizes/font_size = 24
 theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
-text = "Tiếp tục run (GĐ 1-1)"
+text = "Chơi tiếp · 1-1"
 clip_text = false
 texture_normal = ExtResource("8_btn_normal")
 texture_hover = ExtResource("9_btn_hover")
@@ -183,7 +191,7 @@ theme_override_constants/outline_size = 5
 theme_override_fonts/font = ExtResource("5_font")
 theme_override_font_sizes/font_size = 24
 theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
-text = "Bắt đầu run mới"
+text = "Chơi mới"
 clip_text = false
 texture_normal = ExtResource("8_btn_normal")
 texture_hover = ExtResource("9_btn_hover")
@@ -236,7 +244,7 @@ theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.85)
 theme_override_constants/outline_size = 3
 theme_override_fonts/font = ExtResource("12_body_font")
 theme_override_font_sizes/font_size = 18
-text = "Bắt đầu run mới sẽ xóa run đang dở.
+text = "Chơi mới sẽ xóa lượt đang dở.
 Bạn có chắc không?"
 horizontal_alignment = 1
 
@@ -260,7 +268,7 @@ theme_override_constants/outline_size = 5
 theme_override_fonts/font = ExtResource("5_font")
 theme_override_font_sizes/font_size = 24
 theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
-text = "Run mới"
+text = "Chơi mới"
 clip_text = false
 texture_normal = ExtResource("8_btn_normal")
 texture_hover = ExtResource("9_btn_hover")

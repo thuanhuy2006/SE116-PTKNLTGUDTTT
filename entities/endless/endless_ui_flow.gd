@@ -82,14 +82,20 @@ static func handle_player_death(host: Node, player: Node, on_revived: Callable =
 	return modal
 
 
-## Hồi 100% máu, bất tử 3 s, đẩy lùi quái quanh Foxy (máu Boss giữ nguyên).
+## Hồi 50% Máu Tối Đa, bất tử 3 s, đẩy lùi quái quanh Foxy (máu Boss giữ nguyên).
 static func revive_player(player: Node) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var health = player.get("health_node")
 	if health != null:
-		health.call("heal_full")
+		var mx := int(health.get("max_hp"))
+		var target_hp := clampi(maxi(int(health.get("hp")), ceili(float(mx) * 0.5)), 1, mx)
+		health.set("hp", target_hp)
 		health.set("_invuln", REVIVE_INVULN)
+		if health.has_signal("changed"):
+			health.emit_signal("changed", target_hp, mx)
+		if "health" in player:
+			player.set("health", target_hp)
 	if player is CharacterBody3D:
 		(player as CharacterBody3D).velocity = Vector3.ZERO
 	if not player.is_inside_tree():

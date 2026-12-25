@@ -174,6 +174,8 @@ static func rock_visual(size: float, col: Color) -> MeshInstance3D:
 	var mesh := load(path) as Mesh
 	if mesh == null:
 		var sm := SphereMesh.new()
+		sm.radial_segments = 12   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+		sm.rings = 6
 		sm.radius = size * 0.5
 		sm.height = size
 		mesh = sm

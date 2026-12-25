@@ -22,6 +22,7 @@ const WIND_VFX := preload("res://entities/player_3d/wind_vfx_helpers.gd")
 @export var is_heavy_gust: bool = true
 
 var caster: Foxy3D = null
+var hit_kind := ""   # loại đòn lúc tung (Endless)
 var cast_forward: Vector3 = Vector3.BACK
 var traveled_distance: float = 0.0
 var elapsed: float = 0.0
@@ -309,7 +310,9 @@ func _sweep_enemies_along_path(fwd: Vector3, progress: float) -> void:
 			_damaged_enemies[eid] = true
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
 			if hurt != null:
+				caster.begin_hit_source(hit_kind, &"Fan")
 				hurt.take_damage(push_dir, damage)
+				caster.end_hit_source()
 				caster.apply_enemy_displacement(enemy, vel, stun_t, &"fan_push")
 			elif enemy.has_method("take_damage"):
 				enemy.call("take_damage", damage)

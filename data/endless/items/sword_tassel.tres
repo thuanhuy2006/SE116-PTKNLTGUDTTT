@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "sword_tassel"
+display_name = "Tua Kiếm Khí"
+rarity = 0
+cost = 3
+tags = PackedStringArray("sword")
+base_stats = {"atk_pct": 0.06, "lifesteal_pct": 0.02}
+effect_id = "sword_finisher"
+effect_params = {"finisher_bonus": [0.25, 0.45, 0.75], "passive_gain": [1, 2, 3]}
+description = "+6% ATK, +2% Hút máu. [Kiếm]: Đòn kết thúc combo (nhát 3) gây thêm 25% ST & hồi +1 Năng lượng (3★: +75%, +3)."

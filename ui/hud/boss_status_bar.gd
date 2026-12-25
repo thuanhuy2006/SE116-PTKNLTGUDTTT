@@ -134,6 +134,15 @@ const PIPS_PX := Vector4(930.0, 1215.0, 92.0, 140.0)
 		boss_title = v
 		_apply_title()
 
+## Cỡ chữ tên boss nhỏ nhất (px canvas); 0 = theo tỉ lệ khung. Khung thu nhỏ trên điện thoại thì tên chỉ còn ~8 px
+## nên HUD Vô Tận đặt mức này: chữ to ra thì mọc lên trên viền, đáy chữ giữ nguyên.
+@export var min_title_font: int = 0:
+	set(v):
+		if v == min_title_font:
+			return
+		min_title_font = v
+		_reapply_layout()
+
 ## Tổng số giai đoạn và giai đoạn hiện tại hiển thị thụ động bằng dấu ở rãnh trên bên phải;
 ## <= 0 thì ẩn toàn bộ dải dấu.
 @export var stage_count: int = 0:
@@ -232,8 +241,19 @@ func apply_viewport_size(vp: Vector2) -> Vector2:
 		_title_label.position = Vector2(tx0, TITLE_PX.z * s)
 		_title_label.size = Vector2(tx1 - tx0, (TITLE_PX.w - TITLE_PX.z) * s)
 		_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_title_label.add_theme_font_size_override("font_size", maxi(1, roundi(outer_size.y * (14.0 / 96.0))))
-		_title_label.add_theme_constant_override("outline_size", maxi(1, roundi(outer_size.y * (4.0 / 96.0))))
+		var fs := maxi(1, roundi(outer_size.y * (14.0 / 96.0)))
+		var outline := maxi(1, roundi(outer_size.y * (4.0 / 96.0)))
+		if fs < min_title_font:
+			fs = min_title_font
+			outline = 6
+			var font := _title_label.get_theme_font("font")
+			var line_h := font.get_height(fs)
+			_title_label.size.x = maxf(_title_label.size.x,
+				font.get_string_size(boss_title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0)
+			_title_label.position.y = TITLE_PX.w * s - line_h + 2.0
+			_title_label.size.y = line_h
+		_title_label.add_theme_font_size_override("font_size", fs)
+		_title_label.add_theme_constant_override("outline_size", outline)
 	if _stage_pips != null:
 		var px0 := _frame.map_x(PIPS_PX.x)
 		var px1 := _frame.map_x(PIPS_PX.y)
@@ -266,6 +286,8 @@ func _apply_title() -> void:
 		return
 	_title_label.text = boss_title
 	_title_label.visible = boss_title != ""
+	if min_title_font > 0:
+		_reapply_layout()   # bề ngang nhãn theo độ dài tên
 
 
 ## Cập nhật dải dấu giai đoạn theo stage_count và current_stage; <= 0 thì ẩn hoàn toàn.

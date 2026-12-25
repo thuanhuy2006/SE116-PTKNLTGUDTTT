@@ -22,14 +22,15 @@ static func has_weapon(weapon: StringName) -> bool:
 	return erm != null and bool(erm.get("is_active")) and bool(erm.call("has_weapon", weapon))
 
 
-## Endless đang chạy mà người chơi chưa mở Quạt → Trụ Hồi Máu / Cầu Cát của Pharaoh nhận mọi vũ khí (chống soft-lock).
-static func no_fan_fallback() -> bool:
-	return is_active() and not has_weapon(&"Fan")
+## Trong Vô Tận cơ chế Boss không đòi riêng vũ khí nào: Trụ Hồi Máu / Cầu Cát của Pharaoh nhận mọi vũ khí
+## (Quạt vẫn nhanh hơn: gió / đòn nặng tính 2). Cốt truyện: chỉ Quạt như gốc.
+static func any_weapon() -> bool:
+	return is_active()
 
 
-## Đổi lời nhắc "Dùng QUẠT …" của Pharaoh khi chưa mở Quạt.
+## Bỏ chữ "Dùng QUẠT …" trong lời nhắc của Pharaoh khi đang chơi Vô Tận.
 static func boss_prompt(text: String) -> String:
-	if not no_fan_fallback():
+	if not any_weapon():
 		return text
 	return text.replace("Dùng QUẠT thổi tan", "Phá").replace("dùng QUẠT thổi tan", "phá") \
 		.replace("Dùng QUẠT phản lại", "Đánh bật").replace("Dùng QUẠT phản", "Đánh bật") \

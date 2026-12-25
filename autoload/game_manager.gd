@@ -241,7 +241,8 @@ func exit_to_title() -> void:
 	if erm != null and bool(erm.get("is_active")):
 		var st := int(erm.get("state"))
 		# Chỉ ghi đè save ở pha an toàn; giữa đợt quái / boss giữ bản auto-save trước trận.
-		if st == EndlessRunManager.RunState.SELECT_WEAPON or st == EndlessRunManager.RunState.SELECT_AUGMENT or st == EndlessRunManager.RunState.SHOP:
+		if st == EndlessRunManager.RunState.SELECT_WEAPON or st == EndlessRunManager.RunState.SELECT_AUGMENT \
+				or st == EndlessRunManager.RunState.SELECT_ECHO or st == EndlessRunManager.RunState.SHOP:
 			erm.call("save_run")
 		SaveManager.flush()
 		erm.call("leave_run")
@@ -407,10 +408,21 @@ func open_pause_menu() -> bool:
 	return _open_ingame_options(scene)
 
 
+func _in_endless_run() -> bool:
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	return erm != null and bool(erm.get("is_active"))
+
+
 ## Mở / đóng túi đồ như phím Tab / B (nút túi của điều khiển cảm ứng). false nếu màn không có túi đồ.
 func toggle_inventory() -> bool:
 	var scene := get_tree().current_scene
-	if not scene is Level or is_ingame_options_open():
+	if is_ingame_options_open():
+		return false
+	if scene != null and scene.has_method("request_shop"):      # Đấu trường Vô Tận: nút Túi = quầy thợ rèn
+		return bool(scene.call("request_shop"))
+	if not scene is Level:
+		return false
+	if _in_endless_run():      # màn Boss Vô Tận: túi đồ / cây kỹ năng cốt truyện không dùng ở đây
 		return false
 	var inv := _ensure_inventory_layer(scene)
 	if inv == null or not inv.has_method("toggle"):
@@ -427,7 +439,7 @@ func toggle_inventory() -> bool:
 ## Mở / đóng Cây kỹ năng (tab "skills" trong InventoryUI – phím K hoặc nút HUD). Tránh vỡ khi InventoryLayer nạp lười.
 func toggle_skill_tree() -> bool:
 	var scene := get_tree().current_scene
-	if not scene is Level or is_ingame_options_open():
+	if not scene is Level or is_ingame_options_open() or _in_endless_run():
 		return false
 	var inv := _ensure_inventory_layer(scene)
 	if inv == null:

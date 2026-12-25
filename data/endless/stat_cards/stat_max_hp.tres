@@ -8,4 +8,4 @@ id = "stat_max_hp"
 display_name = "Máu tối đa"
 values = {"max_hp": [15, 28, 45, 75]}
 costs = PackedInt32Array(3, 5, 8, 12)
-description = "Tăng Max HP và hồi ngay lượng HP tương ứng."
+description = "Tăng máu tối đa và hồi ngay lượng máu đó."

@@ -35,7 +35,7 @@ const TEXT_MARGIN_RATIO := 0.0185
 	set(v):
 		counter_font_ratio = v
 		refresh_layout()
-@export var message_font_ratio: float = 0.0222:
+@export var message_font_ratio: float = 0.0293:
 	set(v):
 		message_font_ratio = v
 		refresh_layout()
@@ -213,6 +213,10 @@ func set_touch_layout(on: bool) -> void:
 		_indicator.visible = not on
 	_cluster.set_touch_layout(on)
 	refresh_layout()
+
+
+func is_touch_layout() -> bool:
+	return _touch_layout
 
 
 ## Chỉ số vũ khí trong bảng HUD-local; -1 khi không có trong bảng (Gun chưa có nguồn gameplay).

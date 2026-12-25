@@ -172,6 +172,9 @@ func is_active() -> bool:
 func _allowed_here() -> bool:
 	if get_tree().has_meta("no_dialogue"):   # chế độ đo hiệu năng (PerfBench) – không dừng game giữa lúc đo
 		return false
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	if erm != null and bool(erm.get("is_active")):   # Vô Tận đánh Boss trong màn cốt truyện – không lời thoại
+		return false
 	return get_tree().get_script() == null or get_tree().has_meta("dialogue_test")
 
 

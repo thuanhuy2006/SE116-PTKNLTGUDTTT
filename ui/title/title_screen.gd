@@ -13,7 +13,7 @@ extends Control
 const EndlessEntryOverlayScript := preload("res://ui/title/endless_entry_overlay.gd")
 
 ## Thông báo khi Đấu trường Endless chưa có trong bản build (TICKET-03 thêm scene).
-const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dựng – run đã được lưu."
+const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dựng – lượt chơi đã được lưu."
 
 @onready var menu: TitleMenu = $TitleMenu
 @onready var hover_pointer: TextureRect = %HoverPointer
@@ -119,7 +119,7 @@ func close_endless() -> void:
 	menu.get_button(&"EndlessModeButton").grab_focus()
 
 
-## Đẩy Kỷ lục + nhãn "Tiếp tục run (GĐ X-Y)" vào bảng; nút Tiếp tục chỉ hiện khi có run hợp lệ.
+## Đẩy Kỷ lục + nhãn "Chơi tiếp · X-Y" vào bảng; nút Tiếp tục chỉ hiện khi có run hợp lệ.
 func _refresh_endless() -> void:
 	var rec: Dictionary = EndlessRunManager.get_record()
 	var best_stage := int(rec.best_stage)
@@ -128,14 +128,15 @@ func _refresh_endless() -> void:
 		stage_text = "Giai đoạn cao nhất: %d-%d" % [best_stage, int(rec.best_round)]
 	endless_overlay.set_record(stage_text,
 		"Số Boss đã hạ: %d" % int(rec.total_bosses_defeated),
-		"Tổng số lượt chơi: %d" % int(rec.total_runs))
+		"Tổng số lượt chơi: %d" % int(rec.total_runs),
+		"Chuỗi thắng dài nhất: %d" % int(rec.get("best_win_streak", 0)))
 	var saved: Dictionary = EndlessRunManager.get_saved_run_summary()
 	var has_run := not saved.is_empty()
 	endless_overlay.continue_button.visible = has_run
 	endless_overlay.continue_button.disabled = not has_run
 	if has_run:
-		endless_overlay.set_continue_text("Tiếp tục run (GĐ %d-%d)" % [int(saved.stage), int(saved.round)])
-		endless_overlay.set_confirm_text("Bắt đầu run mới sẽ xóa run đang dở (GĐ %d-%d).\nBạn có chắc không?"
+		endless_overlay.set_continue_text("Chơi tiếp · %d-%d" % [int(saved.stage), int(saved.round)])
+		endless_overlay.set_confirm_text("Chơi mới sẽ xóa lượt đang dở (%d-%d).\nBạn có chắc không?"
 			% [int(saved.stage), int(saved.round)])
 
 

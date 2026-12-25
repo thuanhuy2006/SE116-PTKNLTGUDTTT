@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "hammer_seismic_anvil"
+display_name = "Đe Chấn Địa"
+rarity = 2
+cost = 8
+tags = PackedStringArray("hammer")
+base_stats = {"max_hp": 45, "atk_pct": 0.16}
+effect_id = "hammer_aftershock"
+effect_params = {"proc_atk": [0.60, 1.08, 1.80], "delay": 0.5, "radius": 4.2}
+description = "+45 Max HP, +16% ATK. [Búa]: Hold nhảy đập & Skill E tạo vòng dư chấn thứ hai sau 0,5s gây 60% Proc ATK (3★: 180%)."

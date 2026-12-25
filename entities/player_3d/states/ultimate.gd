@@ -34,10 +34,10 @@ const CANNON_NODE_NAMES: Array[String] = [
 ]
 
 @export_group("Assets")
-@export var cutscene_stream: VideoStream = preload("res://assets/cuscene/Cuscene_Sword.ogv")
-@export var fan_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Fan.ogv")
-@export var gun_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Gun.ogv")
-@export var hammer_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Hammer.ogv")
+@export var cutscene_stream: VideoStream = preload("res://assets/cuscene/Cuscene_Sword.tres")
+@export var fan_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Fan.tres")
+@export var gun_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Gun.tres")
+@export var hammer_cutscene_stream: VideoStream = preload("res://assets/cuscene/Cut_Scene_Hammer.tres")
 const PIRATE_SHIP := preload("res://assets/models/private_ship/tz_pirate_ship.glb")
 @export var pirate_ship_scene: PackedScene = PIRATE_SHIP
 
@@ -483,7 +483,7 @@ func _start_cutscene(stream: VideoStream) -> void:
 	_video_player.finished.connect(_on_video_finished)
 	aspect.add_child(_video_player)
 
-	if stream != null:
+	if stream != null and FileAccess.file_exists(stream.file):   # bản web không gói .ogv (dùng _web.mp4)
 		_video_player.play()
 		var stream_len := _video_player.get_stream_length()
 		if stream_len > 0.1:
@@ -1706,8 +1706,8 @@ func _apply_gun_ult_blast_tick() -> void:
 		# Đẩy lùi mọi quái trên đường bắn khá nhiều + giật liên tục lúc trúng
 		if is_instance_valid(enemy):
 			foxy.apply_enemy_displacement(enemy, _gun_ult_aim_dir * gun_ult_push_speed, 0.24)
-			var j_off := Vector3(_rng_gun_jitter(), 0.0, _rng_gun_jitter())
-			enemy.global_position += j_off
+			if not foxy.is_enemy_knockback_immune(enemy):
+				enemy.global_position += Vector3(_rng_gun_jitter(), 0.0, _rng_gun_jitter())
 			if enemy.has_method("flash"):
 				enemy.call("flash", Color(0.55, 0.95, 1.0), 0.10)
 		foxy.attack_landed.emit(enemy)
