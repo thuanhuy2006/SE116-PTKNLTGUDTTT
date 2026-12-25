@@ -961,6 +961,14 @@ Chrome, Intel UHD, mức Vừa (trước = bản `ddc22389`):
 - Sửa ở `tools/web/web_media.js` (dùng chung bộ đệm). REDMI, 5,5 phút: 1,57 → 1,07 GB, 2 phút cuối không tăng. Chrome máy tính sau 5 vòng sân + Boss: bộ nhớ JS 443 → 271 MB. So trên Web Audio thật (phát, phát lại, lặp, chồng nhau): lệch 0 ở mọi mẫu âm.
 - Thời gian vào map cốt truyện lần đầu (Chrome, Intel UHD, Vừa): Sa mạc 47 s, Rừng 35 s, Đầm lầy 33 s, Núi 32 s – chưa xử lý.
 
+### 2026-12-25 – Vô Tận dùng Hỏa Long mới của dev, đo Chrome máy tính (Intel UHD, mức Vừa, Giai đoạn 5)
+- Gộp `dev` (rồng viết lại: chồm / đập / quật đuôi / mưa thiên thạch / táp) vào nhánh Vô Tận: một script dùng chung, khác biệt ở nhóm
+  export "Đấu trường Vô Tận" + `in_arena`.
+- FPS xuất hiện / đánh / pha sau: 60 / 58 / 58; khung nặng nhất 64 / 182 / 99 ms; lượt vẽ p50 111 / 144 / 165. Dọn sẵn trong quầy 2,9 s.
+- Vệt lửa trên đất: khối cầu 4.224 → 144 tam giác mỗi hạt (cả cốt truyện); sân Vô Tận dùng hạt lửa phẳng.
+- Trượt sẵn trên `dev` (không do nhánh này): `smith_autotest` 2 mục, `progression_autotest` 4 mục.
+- Chưa đo trên điện thoại.
+
 ### 2026-12-24 (3) – Vô Tận: Boss ra ngay trong sân, đo Chrome máy tính (Intel UHD, mức Vừa)
 - Bỏ đổi scene: phần nạp cảnh Boss 3–411 ms lúc Cửa hàng đang mở (trước: màn tải 5–17 s tùy phòng).
 - **Khựng lúc Boss hiện ra**: Pharaoh 2,6 s · Elderroot 2,4 s (+ 1,6 s lúc đánh) · Vua Đầm Lầy 1,95 s · Hỏa Long 0,42 s = dịch shader
