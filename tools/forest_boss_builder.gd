@@ -127,6 +127,7 @@ func build(output := OUTPUT) -> Error:
 	host.set("player", player)
 	# chết trong màn boss = thua màn: chơi lại map rừng từ đầu (điểm lưu trước boss bị xóa)
 	_root.set("restart_on_death", true)
+	_root.set("flash_lights_marked", true)   # phòng không đặt sẵn đèn điểm
 	_root.set("restart_scene", "res://levels/forest/forest.tscn")
 	var packed := PackedScene.new()
 	var err := packed.pack(_root)

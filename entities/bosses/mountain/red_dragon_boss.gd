@@ -67,6 +67,22 @@ enum Act { NONE, INTRO, IDLE, CHASE, HOP, PANT, CLAW, SLAM, TAIL, FIRE, METEOR, 
 ## Lúc chồm / cào được với ra xa hơn `arena_radius` chừng này (m) – Foxy đứng lì sát rìa vẫn bị với tới
 @export var melee_overreach := 4.0
 
+@export_group("Đấu trường Vô Tận")
+## ≠ 0: rồng bay luôn lượn về phía này của Foxy (Bắc – phía xa camera, không che Foxy)
+@export var air_side := Vector3.ZERO
+## > 0: vệt lửa trên đất chỉ vẽ trong vòng tròn này quanh gốc tọa độ (không tràn lên khán đài)
+@export var warn_clip_radius := 0.0
+## Cảnh bay vào (`fly_in`) nhanh gấp chừng này
+@export var fly_in_speed := 1.6
+## Cỡ khối lửa: camera sân gần hơn, lửa cỡ cốt truyện che kín màn hình
+@export var fire_fx_scale := 1.0
+## Táp xong đáp xuống đất thở dốc bấy nhiêu giây (0 = bay lên ngay như cốt truyện) để vũ khí cận chiến đánh được
+@export var air_rest_time := 0.0
+## Rồng tụ lửa mà chưa có tảng đá nào thì đá tự trồi lên gần Foxy cho nấp (cốt truyện: chỉ Búa dựng đá)
+@export var fire_natural_rocks := false
+## Hết máu là gục luôn (~1,5 s), không có cảnh gượng dậy gầm
+@export var quick_death := false
+
 @export_group("Di chuyển")
 @export var move_speed := 6.5
 @export var turn_speed := 1.8
@@ -130,6 +146,7 @@ enum Act { NONE, INTRO, IDLE, CHASE, HOP, PANT, CLAW, SLAM, TAIL, FIRE, METEOR, 
 @export var meteor_waves := 3
 @export var meteor_damage := 12
 @export var meteor_floor_radius := 45.0
+@export var meteor_radius := 5.0
 
 @export_group("Lửa")
 @export var fire_tick_damage := 4
@@ -229,6 +246,7 @@ var _tail_side := 1.0
 var _tail_yaw := 0.0
 var _tail_prev := INF
 var _tail_seen := 0
+var _meteor_seen := 0
 var _tail_dust: CPUParticles3D
 var _hop_from := Vector3.ZERO
 var _hop_to := Vector3.ZERO
@@ -268,6 +286,7 @@ var _die_hp0 := 0.0
 var _die_embers: CPUParticles3D
 var _intro_emerge := Vector3.ZERO
 var _intro_land := Vector3.ZERO
+var _intro_k := 1.0
 
 
 func _ready() -> void:
@@ -361,6 +380,22 @@ func play_intro(emerge: Vector3, land: Vector3) -> void:
 	intro_step.emit(0)
 
 
+## Cảnh xuất hiện trong Đấu trường: đang bay sẵn ở `from`, lao vào rồi đáp xuống `land` (phát `intro_step` 2, 3)
+func fly_in(from: Vector3, land: Vector3) -> void:
+	_player = get_tree().get_first_node_in_group("player") as Node3D
+	_intro_land = land
+	_intro_k = fly_in_speed
+	set_meta(&"ignore_bounds", true)
+	global_position = Vector3(from.x, arena_center.y, from.z)
+	_alt = hover_height * model_scale
+	visible = true
+	_face_instant(land)
+	_set_act(Act.INTRO)
+	_sub = 1
+	_play("air_hover_loop", 0.0)
+	Sfx.play_3d(&"boss_roar", land, 2.0, 0.04, 0.8)
+
+
 ## Bỏ qua cắt cảnh (đánh lại sau khi thua): đứng sẵn ở `land`
 func skip_intro(land: Vector3) -> void:
 	global_position = Vector3(land.x, arena_center.y, land.z)
@@ -430,12 +465,18 @@ func gun_air_open() -> bool:
 	return act in [Act.TAKEOFF, Act.HOVER, Act.AIR_FIRE, Act.DIVE, Act.LAND]
 
 
+func _is_endless_proc() -> bool:
+	var mod: Node = _player.get("combat_modifier") if _player != null else null
+	return mod != null and bool(mod.call("is_processing_proc"))
+
+
 ## Nhận đòn (từ DragonHitPart, hoặc đá trồi trúng thân – part = null)
 func take_hit(amount: float, hit_dir: Vector3, part: Node = null) -> void:
 	if not _can_be_hit():
 		return
 	var frame := Engine.get_physics_frames()
-	if part != null:
+	# Vô Tận: đòn phụ của Echo / Trang bị đã lọc mỗi rồng 1 điểm trúng → nhát nào cũng tính, không ăn vào lượt của vũ khí
+	if part != null and not _is_endless_proc():
 		if frame == _last_hit_frame:
 			return   # 1 đòn quét trúng nhiều phần thân cùng lúc → chỉ tính 1
 		_last_hit_frame = frame
@@ -463,7 +504,8 @@ func _apply_damage(amount: float) -> void:
 			if not _half_done and nhp <= hp_max * 0.5:
 				_half_done = true
 				_steps = [&"fire", &"pant"]
-				if act in [Act.IDLE, Act.CHASE, Act.PANT]:
+				# một đòn qua cả mốc 50% lẫn hết máu: lệnh hoãn này sẽ đè lên cú khuỵu chuyển pha, rồng kẹt bất tử
+				if nhp > 0.0 and act in [Act.IDLE, Act.CHASE, Act.PANT]:
 					_start_idle.call_deferred(0.1)
 			if nhp <= 0.0:
 				hp = 0.0
@@ -558,12 +600,12 @@ func _dying_update(delta: float) -> void:
 		-1:
 			if _anim and _t > 0.7:
 				_anim.speed_scale = 0.0
-			if _t < 0.25 or (_player_in_ultimate() and _t < 12.0):
+			if _t < 0.25 or (not quick_death and _player_in_ultimate() and _t < 12.0):
 				return
 			_t = 0.0
 			_die_v = 0.0
 			_dash_from = global_position
-			_dash_to = _clamp_arena(global_position, 28.0)
+			_dash_to = _clamp_arena(global_position, arena_radius + 6.0)
 			_dash_to.y = arena_center.y
 			var air := _alt > 1.0
 			dying_started.emit(air, _dash_to)
@@ -572,6 +614,11 @@ func _dying_update(delta: float) -> void:
 				_play("air_hurt_fall", 0.15)
 				_anim.seek(1.5, true)
 				Sfx.play_3d(&"boss_roar", focus_point(), 2.0, 0.0, 0.7)
+			elif quick_death:
+				_sub = 3
+				_struck = false
+				_play("air_hurt_fall", 0.3)
+				_anim.seek(3.0, false)
 			else:
 				_dying_rear()
 		0:   # quẫy 0,5 s rồi rơi thẳng xuống (tự tính độ cao – rồng có thể đang bay thấp lúc lao táp)
@@ -591,7 +638,9 @@ func _dying_update(delta: float) -> void:
 				_anim.seek(3.0, true)
 				_dying_impact(1.0)
 		1:   # nằm bẹp
-			if _t >= dying_lie:
+			if quick_death:
+				_die()
+			elif _t >= dying_lie:
 				_dying_rear()
 		2:   # gượng dậy, ngửa cổ gầm, lửa tắt dần trong họng
 			_set_mouth_charge_fx(true, clampf(sin(clampf(_t / dying_rear, 0.0, 1.0) * PI), 0.0, 1.0) * 0.7)
@@ -612,7 +661,7 @@ func _dying_update(delta: float) -> void:
 				_smoke_puff()
 			if _tint:   # tàn lửa trong người lóe lần cuối rồi tắt
 				_tint.set_shader_parameter("tint", Color(1.0, 0.35, 0.08, 0.35 * maxf(0.0, 1.0 - _t / 1.2)))
-			if _t >= dying_end:
+			if _t >= (0.6 if quick_death else dying_end):
 				_die()
 
 
@@ -749,7 +798,8 @@ func _physics_process(delta: float) -> void:
 func _apply_root_motion() -> void:
 	if not _clip_motion or not _rm_ok or _skel == null:
 		return
-	_alt = _alt_base + (_skel.get_bone_pose_position(_origin_idx).y - _origin_rest_y) * model_scale
+	# clip nâng / hạ đúng 20 m (đơn vị model); bay thấp hơn (`hover_height` < 20) thì rút theo tỉ lệ
+	_alt = _alt_base + _origin_off() * hover_height / 20.0
 
 
 ## Độ lệch độ cao hiện tại của xương Origin (đã nhân model_scale)
@@ -787,28 +837,30 @@ func _intro_update(delta: float) -> void:
 			_face(_player.global_position if _player else _intro_land, delta)
 			var to := _intro_land - global_position
 			to.y = 0.0
-			var step := air_speed * 1.2 * delta
+			var step := air_speed * 1.2 * _intro_k * _intro_k * delta
 			if to.length() <= step:
 				global_position = Vector3(_intro_land.x, global_position.y, _intro_land.z)
-				if _t > 1.0:
+				remove_meta(&"ignore_bounds")
+				if _t > 1.0 / _intro_k:
 					_sub = 2
 					_t = 0.0
 					_begin_clip_motion(_alt - hover_height * model_scale)
 					_play_back("ground_takeoff")
+					_anim.speed_scale = _intro_k
 					intro_step.emit(2)
 			else:
 				global_position += to.normalized() * step
 		2:   # đáp xuống (ground_takeoff phát ngược – root motion hạ độ cao)
 			if _player:
 				_face(_player.global_position, delta)
-			if _t >= _clip_len("ground_takeoff"):
+			if _t >= _clip_len("ground_takeoff") / _intro_k:
 				_settle_ground()
 				_play("ground_idle_loop", 0.25)
 				Sfx.play_3d(&"boss_roar", focus_point(), 3.0, 0.0, 0.9)
 				_sub = 3
 				_t = 0.0
 		3:
-			if _t > 0.8:
+			if _t > 0.8 / _intro_k:
 				_sub = 4
 				intro_step.emit(3)
 
@@ -1021,7 +1073,11 @@ func _start_meteor() -> void:
 	_sub = 0
 	_play("ground_attack_wind_blast", 0.2, 0.9)
 	Sfx.play_3d(&"boss_roar", _mouth_pos(), 2.0, 0.03, 0.85)
-	get_tree().call_group("hud", "flash_message", "Mưa thiên thạch! Đá không đỡ được – chạy khỏi vòng đỏ!", 3.0)
+	_meteor_seen += 1
+	if not quick_death:
+		get_tree().call_group("hud", "flash_message", "Mưa thiên thạch! Đá không đỡ được – chạy khỏi vòng đỏ!", 3.0)
+	elif _meteor_seen == 1:   # Vô Tận: nhắc ngắn, một lần
+		get_tree().call_group("hud", "flash_message", "Mưa thiên thạch – chạy khỏi vòng đỏ!", 2.0)
 
 
 func _meteor_update(delta: float) -> void:
@@ -1040,6 +1096,7 @@ func _meteor_update(delta: float) -> void:
 			_rain.player = _player
 			_rain.center = arena_center
 			_rain.floor_r = meteor_floor_radius
+			_rain.radius = meteor_radius
 			_rain.waves = meteor_waves
 			_rain.damage = meteor_damage
 			_fx.add_child(_rain)
@@ -1356,6 +1413,38 @@ func _start_fire() -> void:
 		first_fire_demo_started.emit()
 	elif stage == Stage.P1:
 		fire_charging.emit(_fire_count)
+	if fire_natural_rocks:
+		_raise_shelter()
+
+
+## Đá trồi lên cho Foxy nấp lửa: giữa Foxy và rồng, lệch sang bên để phải chạy vào; đang sát rồng thì trồi phía sau Foxy.
+## Chỗ đó ngoài sân / đè lên thân rồng thì vòng sang hướng khác. Đã có đá cách rồng đủ xa thì thôi.
+func _raise_shelter() -> void:
+	if _player == null or get_parent() == null:
+		return
+	for r in get_tree().get_nodes_in_group("dragon_rock"):
+		if is_instance_valid(r) and not bool(r.get("_broken")) and _flat_dist((r as Node3D).global_position) > 4.0 * model_scale:
+			return
+	var away := _flat(_player.global_position - global_position)
+	var d := away.length()
+	away = away / d if d > 0.5 else _fwd()
+	var near := 13.0 * model_scale
+	var side := 1.0 if _rng.randf() < 0.5 else -1.0
+	var pos := _clamp_arena(global_position + away * near, arena_radius - 3.0)
+	var found := false
+	for dist: float in [maxf(d - 2.5, near), near]:
+		for off: float in [2.5 / dist, -2.5 / dist, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI]:
+			var p := global_position + away.rotated(Vector3.UP, off * side) * dist
+			if _flat(p - arena_center).length() <= arena_radius + 4.0 and not rock_overlaps(p, 2.0):
+				pos = p
+				found = true
+				break
+		if found:
+			break
+	pos.y = arena_center.y
+	DragonRockWall.spawn(get_parent(), pos, _flat(global_position - pos), _player)
+	if _fire_count <= 2:
+		get_tree().call_group("hud", "flash_message", "Rồng tụ lửa – nấp sau tảng đá!", 2.0)
 
 
 func _fire_update(delta: float) -> void:
@@ -1450,6 +1539,8 @@ func _hover_move(delta: float) -> void:
 	var away := _flat(global_position - _player.global_position)
 	if away.length() < 0.5:
 		away = -_fwd()
+	if air_side != Vector3.ZERO:
+		away = air_side
 	var goal := _player.global_position + away.normalized() * hover_distance * model_scale
 	goal = _clamp_arena(goal, arena_radius + 4.0)
 	var to := _flat(goal - global_position)
@@ -1569,9 +1660,12 @@ func _dive_update(delta: float) -> void:
 						and absf(_player.global_position.y - global_position.y) < 4.0:
 					_hurt_player(dive_damage, _fwd())
 			if _t >= _clip_len("air_dive_bite"):
-				_sub = 3
+				_sub = 4 if air_rest_time > 0.0 else 3
 				_t = 0.0
-				_play("air_climb_loop", 0.2)
+				if _sub == 4:
+					_play("ground_idle_loop", 0.35, 0.7)
+				else:
+					_play("air_climb_loop", 0.2)
 		3:   # bay lên lại hover_height
 			_alt = move_toward(_alt, hover_height * model_scale, climb_speed * model_scale * delta)
 			global_position += -_fwd() * air_speed * 0.4 * model_scale * delta
@@ -1580,6 +1674,24 @@ func _dive_update(delta: float) -> void:
 				_play("air_hover_loop", 0.25)
 				_set_act(Act.HOVER)
 				_air_cd = _air_gap()
+		4:   # đuối sức: đáp xuống đứng thở cho cận chiến đánh; hết lượt bay thì ở lại dưới đất luôn
+			_alt = move_toward(_alt, 0.0, climb_speed * delta)
+			if _t >= air_rest_time:
+				if _air_steps.is_empty():
+					_alt = 0.0
+					_set_stage(Stage.GROUND)
+					_begin_ground_loop()
+				else:
+					_sub = 3
+					_t = 0.0
+					_play("air_climb_loop", 0.2)
+
+
+## Vừa xuống đất ở pha 2 → mưa thiên thạch mở đầu lượt đánh dưới đất
+func _begin_ground_loop() -> void:
+	_steps.assign(LOOP_GROUND)
+	_steps.pop_front()
+	_start_meteor()
 
 
 func _land_update(delta: float) -> void:
@@ -1592,6 +1704,8 @@ func _land_update(delta: float) -> void:
 				var away := _flat(global_position - _player.global_position)
 				if away.length() < 0.5:
 					away = -_fwd()
+				if air_side != Vector3.ZERO:
+					away = air_side
 				goal = _player.global_position + away.normalized() * 17.0 * model_scale
 			goal = _clamp_arena(goal, arena_radius)
 			var to := _flat(goal - global_position)
@@ -1613,9 +1727,7 @@ func _land_update(delta: float) -> void:
 				_settle_ground()
 				_shake(0.25)
 				Sfx.play_3d(&"hammer_slam", global_position, 1.0, 0.05, 0.72)
-				_steps.assign(LOOP_GROUND)
-				_steps.pop_front()
-				_start_meteor()
+				_begin_ground_loop()
 
 
 # ================================================================== tiện ích chiến đấu
@@ -1912,7 +2024,20 @@ func _disc_mesh(r: float, col: Color) -> MeshInstance3D:
 	return mi
 
 
-func _flat_mat(col: Color) -> StandardMaterial3D:
+const CLIP_SHADER := preload("res://assets/shaders/flat_warn_clip.gdshader")
+
+
+func _flat_mat(col: Color) -> Material:
+	if warn_clip_radius > 0.0:
+		var sm := ShaderMaterial.new()
+		sm.shader = CLIP_SHADER
+		sm.set_shader_parameter("albedo_color", col)
+		sm.set_shader_parameter("clip_radius", warn_clip_radius)
+		return sm
+	return _plain_mat(col)
+
+
+func _plain_mat(col: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1922,7 +2047,7 @@ func _flat_mat(col: Color) -> StandardMaterial3D:
 	return mat
 
 
-func _glow_mat(col: Color, energy := 3.0) -> StandardMaterial3D:
+static func _glow_mat(col: Color, energy := 3.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = col
@@ -2033,6 +2158,18 @@ func _claw_windup_cue(hand: Node3D) -> void:
 	tw.tween_callback(glint.queue_free)
 
 
+static func _flame_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = FLAME_SHADER
+	m.set_shader_parameter("noise", FLAME_NOISE)
+	return m
+
+
+## ShaderWarmup: bản vẽ nhiều thể hiện (hạt) của lửa phun và vệt lửa trên đất
+static func warm_instanced_materials() -> Array[Material]:
+	return [_flame_material(), _glow_mat(Color(1.0, 0.5, 0.1), 3.0)]
+
+
 func _flame_particles(n: int, life: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.emitting = false
@@ -2045,10 +2182,7 @@ func _flame_particles(n: int, life: float) -> CPUParticles3D:
 	p.angular_velocity_max = 120.0
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
-	var m := ShaderMaterial.new()
-	m.shader = FLAME_SHADER
-	m.set_shader_parameter("noise", FLAME_NOISE)
-	q.material = m
+	q.material = _flame_material()
 	p.mesh = q
 	p.add_to_group("xray_ignore")
 	_fx.add_child(p)
@@ -2070,8 +2204,8 @@ func _set_fire_fx(on: bool, origin := Vector3.ZERO, dir := Vector3.FORWARD, leng
 		sc.add_point(Vector2(0.0, 0.3))
 		sc.add_point(Vector2(1.0, 3.0))
 		_fire_fx.scale_amount_curve = sc
-		_fire_fx.scale_amount_min = 2.2
-		_fire_fx.scale_amount_max = 3.8
+		_fire_fx.scale_amount_min = 2.2 * fire_fx_scale
+		_fire_fx.scale_amount_max = 3.8 * fire_fx_scale
 	_fire_fx.global_position = origin
 	_fire_fx.spread = 7.0 if length < 25.0 and _split_fx and _split_fx.emitting else 15.0
 	if dir.length_squared() > 0.0001:
@@ -2098,8 +2232,8 @@ func _set_split_fx(rock: Node3D, origin: Vector3) -> void:
 		sc.add_point(Vector2(0.0, 0.5))
 		sc.add_point(Vector2(1.0, 1.0))
 		_split_fx.scale_amount_curve = sc
-		_split_fx.scale_amount_min = 1.4
-		_split_fx.scale_amount_max = 2.8
+		_split_fx.scale_amount_min = 1.4 * fire_fx_scale
+		_split_fx.scale_amount_max = 2.8 * fire_fx_scale
 		_split_fx.initial_velocity_min = 9.0
 		_split_fx.initial_velocity_max = 20.0
 		_split_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -2127,10 +2261,22 @@ func _make_fire_patch(r: float) -> Node3D:
 	p.scale_amount_min = 1.0
 	p.scale_amount_max = 2.5
 	var m := SphereMesh.new()
+	m.radial_segments = 12   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	m.rings = 6
 	m.radius = 0.3
 	m.height = 0.6
 	m.material = _glow_mat(Color(1.0, 0.5, 0.1), 3.0)
 	p.mesh = m
+	if fire_fx_scale < 1.0:   # camera sân gần: khối cầu thành chấm tròn phẳng → dùng cùng ngọn lửa với luồng phun
+		var q := QuadMesh.new()
+		q.material = _flame_material()
+		p.mesh = q
+		p.amount = 20
+		p.initial_velocity_min = 1.0
+		p.initial_velocity_max = 2.5
+		p.scale_amount_min = 2.0 * fire_fx_scale
+		p.scale_amount_max = 3.4 * fire_fx_scale
+		p.angular_velocity_max = 120.0
 	root.add_child(p)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.5, 0.15)
@@ -2143,6 +2289,7 @@ func _make_fire_patch(r: float) -> Node3D:
 
 func _dust_ring(at: Vector3, r: float) -> void:
 	var ring := _disc_mesh(1.0, Color(0.55, 0.5, 0.45, 0.5))
+	ring.material_override = _plain_mat(Color(0.55, 0.5, 0.45, 0.5))      # vòng bụi mờ dần (tween alpha)
 	_fx.add_child(ring)
 	ring.global_position = Vector3(at.x, arena_center.y + 0.08, at.z)
 	var tw := ring.create_tween()

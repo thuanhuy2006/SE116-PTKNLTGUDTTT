@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://entities/endless/endless_wave_director.gd" id="3_director"]
 [ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="4_hud"]
 [ext_resource type="Script" path="res://ui/hud/hud_host.gd" id="5_hudhost"]
+[ext_resource type="Script" path="res://entities/endless/endless_arena_bounds.gd" id="6_bounds"]
+[ext_resource type="PackedScene" path="res://levels/endless/guardian_arena.tscn" id="7_view"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.36, 0.55, 0.72, 1)
@@ -23,50 +25,15 @@ ambient_light_color = Color(0.6, 0.7, 0.6, 1)
 ambient_light_energy = 0.55
 tonemap_mode = 2
 fog_enabled = true
+fog_mode = 1
 fog_light_color = Color(0.6, 0.68, 0.6, 1)
-fog_density = 0.004
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
-albedo_color = Color(0.36, 0.52, 0.3, 1)
-roughness = 0.95
-
-[sub_resource type="BoxMesh" id="BoxMesh_ground"]
-material = SubResource("StandardMaterial3D_ground")
-size = Vector3(30, 1, 30)
+fog_density = 0.34
+fog_depth_curve = 0.5
+fog_depth_begin = 0.0
+fog_depth_end = 290.0
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
-size = Vector3(30, 1, 30)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rim"]
-albedo_color = Color(0.48, 0.45, 0.4, 1)
-roughness = 1.0
-
-[sub_resource type="BoxMesh" id="BoxMesh_rim_n"]
-material = SubResource("StandardMaterial3D_rim")
-size = Vector3(30, 2.6, 1)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_rim_n"]
-size = Vector3(30, 2.6, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_rim_s"]
-material = SubResource("StandardMaterial3D_rim")
-size = Vector3(30, 1, 1)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_rim_s"]
-size = Vector3(30, 1, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_rim_ew"]
-material = SubResource("StandardMaterial3D_rim")
-size = Vector3(1, 1.6, 28)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_rim_ew"]
-size = Vector3(1, 1.6, 28)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ns"]
-size = Vector3(31, 10, 0.5)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ew"]
-size = Vector3(0.5, 10, 31)
+size = Vector3(60, 1, 60)
 
 [node name="EndlessArena" type="Node3D"]
 script = ExtResource("1_arena")
@@ -84,67 +51,13 @@ directional_shadow_max_distance = 50.0
 [node name="Ground" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Ground"]
-mesh = SubResource("BoxMesh_ground")
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
 shape = SubResource("BoxShape3D_ground")
 
-[node name="Rims" type="Node3D" parent="."]
+[node name="Bounds" type="Node3D" parent="."]
+script = ExtResource("6_bounds")
 
-[node name="RimNorth" type="StaticBody3D" parent="Rims"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -14.5)
-
-[node name="Mesh" type="MeshInstance3D" parent="Rims/RimNorth"]
-mesh = SubResource("BoxMesh_rim_n")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Rims/RimNorth"]
-shape = SubResource("BoxShape3D_rim_n")
-
-[node name="RimSouth" type="StaticBody3D" parent="Rims"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 14.5)
-
-[node name="Mesh" type="MeshInstance3D" parent="Rims/RimSouth"]
-mesh = SubResource("BoxMesh_rim_s")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Rims/RimSouth"]
-shape = SubResource("BoxShape3D_rim_s")
-
-[node name="RimEast" type="StaticBody3D" parent="Rims"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0.8, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="Rims/RimEast"]
-mesh = SubResource("BoxMesh_rim_ew")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Rims/RimEast"]
-shape = SubResource("BoxShape3D_rim_ew")
-
-[node name="RimWest" type="StaticBody3D" parent="Rims"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.8, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="Rims/RimWest"]
-mesh = SubResource("BoxMesh_rim_ew")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Rims/RimWest"]
-shape = SubResource("BoxShape3D_rim_ew")
-
-[node name="InvisibleWalls" type="StaticBody3D" parent="."]
-
-[node name="WallNorth" type="CollisionShape3D" parent="InvisibleWalls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, -15.25)
-shape = SubResource("BoxShape3D_wall_ns")
-
-[node name="WallSouth" type="CollisionShape3D" parent="InvisibleWalls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 15.25)
-shape = SubResource("BoxShape3D_wall_ns")
-
-[node name="WallEast" type="CollisionShape3D" parent="InvisibleWalls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.25, 5, 0)
-shape = SubResource("BoxShape3D_wall_ew")
-
-[node name="WallWest" type="CollisionShape3D" parent="InvisibleWalls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.25, 5, 0)
-shape = SubResource("BoxShape3D_wall_ew")
+[node name="GuardianArena" parent="." instance=ExtResource("7_view")]
 
 [node name="SpawnPoint" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 6)

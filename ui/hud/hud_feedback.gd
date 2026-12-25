@@ -17,6 +17,7 @@ const TRACK_HOLD := 4.0
 const TITLE_FADE_IN := 0.25
 const TITLE_FADE_OUT := 0.55
 
+const HudText := preload("res://ui/hud/hud_text.gd")
 const C_CREAM := Color(1.0, 0.98, 0.925, 0.94)
 const C_BROWN := Color(0.43, 0.29, 0.165, 0.9)
 const C_INK := Color(0.17, 0.15, 0.12)
@@ -74,11 +75,14 @@ func _ready() -> void:
 	_title_root.modulate.a = 0.0
 	add_child(_title_root)
 	_title_label = _outlined_label(C_TITLE, 10)
+	_title_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_title_label.add_theme_stylebox_override("normal", HudText.band(true, 96.0, 8.0))
 	_sub_label = _outlined_label(Color(1, 1, 1, 0.95), 6)
 	_title_root.add_child(_title_label)
 	_title_root.add_child(_sub_label)
 	_warn = _outlined_label(C_WARN, 10)
 	_warn.name = "Warn"
+	_warn.add_theme_stylebox_override("normal", HudText.band(false, 64.0, 4.0))
 	_warn.modulate.a = 0.0
 	add_child(_warn)
 	_layout()
@@ -156,11 +160,24 @@ func warn(text: String, seconds := 2.4) -> void:
 	_warn.create_tween().tween_property(_warn, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Vô Tận, lúc không mở được Cửa hàng (trận Boss, đang chọn thẻ…) → ẩn sổ. Đang đánh trên sân thì vẫn mở xem được (B).
+func _endless_fight() -> bool:
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	return erm != null and bool(erm.get("is_active")) \
+			and not int(erm.get("state")) in [int(erm.RunState.SHOP), int(erm.RunState.COMBAT_WAVE)]
+
+
+## Đang đánh Boss trong chế độ Vô Tận: túi đồ / cây kỹ năng cốt truyện không mở được → ẩn nút.
+func _endless_boss() -> bool:
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	return erm != null and bool(erm.get("is_active")) and int(erm.get("state")) == int(erm.RunState.BOSS_COMBAT)
+
+
 ## Hiện / ẩn nút Cây kỹ năng theo SaveManager (HudHost.refresh_skill_button gọi khi vừa nhận Bí kíp)
 func refresh_skill() -> void:
 	var sm := get_node_or_null("/root/SaveManager")
 	var has: bool = sm != null and sm.call("get_value", "progress", "skill_book", false) == true
-	has = has and not touch_layout
+	has = has and not touch_layout and not _endless_boss()
 	if has and not skill_btn.visible:
 		skill_btn.visible = true
 		skill_btn.bounce()
@@ -216,6 +233,7 @@ func is_busy() -> bool:
 # ───────────────────────── nội bộ ─────────────────────────
 
 func _process(delta: float) -> void:
+	bag.visible = not touch_layout and not _endless_fight()
 	var box := get_node_or_null("/root/DialogueBox")
 	var box_open := box != null and box.has_method("is_open") and bool(box.call("is_open"))
 	visible = not box_open
@@ -245,7 +263,10 @@ func _process(delta: float) -> void:
 	if _title_left > 0.0:
 		_title_left -= delta
 		var since := _title_total - _title_left
-		_title_root.modulate.a = minf(clampf(since / TITLE_FADE_IN, 0.0, 1.0), clampf(_title_left / TITLE_FADE_OUT, 0.0, 1.0))
+		var inn := clampf(since / TITLE_FADE_IN, 0.0, 1.0)
+		_title_root.modulate.a = minf(inn, clampf(_title_left / TITLE_FADE_OUT, 0.0, 1.0))
+		_title_root.pivot_offset = _title_root.size * 0.5
+		_title_root.scale = Vector2.ONE * (1.0 + 0.35 * pow(1.0 - inn, 2.0))
 		if _title_left <= 0.0:
 			_title_root.modulate.a = 0.0
 			_next_title()
@@ -297,7 +318,7 @@ func _layout() -> void:
 	_warn.add_theme_font_size_override("font_size", roundi(h * 0.04))
 	_warn.reset_size()
 	_warn.position = Vector2((vp.x - _warn.size.x) * 0.5, h * 0.25)
-	bag.visible = not touch_layout
+	bag.visible = not touch_layout and not _endless_fight()
 	if touch_layout:
 		skill_btn.visible = false
 		_feed_box.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -415,7 +436,8 @@ func _outlined_label(col: Color, outline: int) -> Label:
 	var l := Label.new()
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.03, 0.95))
+	l.add_theme_font_override("font", HudText.heavy())
+	l.add_theme_color_override("font_outline_color", HudText.INK)
 	l.add_theme_constant_override("outline_size", outline)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l

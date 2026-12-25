@@ -1,0 +1,156 @@
+[gd_resource type="Resource" script_class="EndlessBalance" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_round_row.gd" id="1_vb1h5"]
+[ext_resource type="Script" path="res://data/endless/endless_balance.gd" id="2_0f3xy"]
+[ext_resource type="Script" path="res://data/endless/endless_stage_row.gd" id="3_ydmgh"]
+
+[sub_resource type="Resource" id="Resource_4aewh"]
+script = ExtResource("1_vb1h5")
+
+[sub_resource type="Resource" id="Resource_hyqie"]
+script = ExtResource("1_vb1h5")
+wave_size = 8
+small_ratio = 0.4
+enemy_hp = 1.08
+
+[sub_resource type="Resource" id="Resource_4373s"]
+script = ExtResource("1_vb1h5")
+wave_size = 11
+small_ratio = 0.8
+sub_waves = true
+par_time = 55.0
+enemy_hp = 1.16
+
+[sub_resource type="Resource" id="Resource_a43bm"]
+script = ExtResource("1_vb1h5")
+wave_size = 7
+small_ratio = 0.3
+elites = 1
+par_time = 55.0
+enemy_hp = 1.24
+
+[sub_resource type="Resource" id="Resource_kwgrb"]
+script = ExtResource("1_vb1h5")
+wave_size = 0
+par_time = 90.0
+enemy_hp = 1.32
+
+[sub_resource type="Resource" id="Resource_ikrbg"]
+script = ExtResource("3_ydmgh")
+
+[sub_resource type="Resource" id="Resource_0o3e2"]
+script = ExtResource("3_ydmgh")
+enemy_hp = 1.28
+enemy_dmg = 1.16
+enemy_speed = 1.03
+boss_hp = 1.3
+boss_dmg = 1.16
+boss_reward = 14
+extra_enemies = 1
+
+[sub_resource type="Resource" id="Resource_ud46k"]
+script = ExtResource("3_ydmgh")
+enemy_hp = 1.6384
+enemy_dmg = 1.3456
+enemy_speed = 1.06
+boss_hp = 1.69
+boss_dmg = 1.3456
+round_reward = 6
+boss_reward = 16
+extra_enemies = 2
+
+[sub_resource type="Resource" id="Resource_mmcso"]
+script = ExtResource("3_ydmgh")
+enemy_hp = 2.0972
+enemy_dmg = 1.5609
+enemy_speed = 1.09
+boss_hp = 2.197
+boss_dmg = 1.5609
+round_reward = 6
+boss_reward = 18
+extra_enemies = 3
+extra_elites = 1
+
+[sub_resource type="Resource" id="Resource_u42mn"]
+script = ExtResource("3_ydmgh")
+enemy_hp = 2.6844
+enemy_dmg = 1.8106
+enemy_speed = 1.12
+boss_hp = 2.8561
+boss_dmg = 1.8106
+round_reward = 7
+boss_reward = 20
+extra_enemies = 3
+extra_elites = 1
+
+[sub_resource type="Resource" id="Resource_jiabt"]
+script = ExtResource("3_ydmgh")
+enemy_hp = 3.436
+enemy_dmg = 2.1003
+enemy_speed = 1.15
+boss_hp = 3.7129
+boss_dmg = 2.1003
+round_reward = 7
+boss_reward = 22
+extra_enemies = 3
+extra_elites = 1
+
+[sub_resource type="Resource" id="Resource_b4d0g"]
+script = ExtResource("3_ydmgh")
+enemy_hp = 4.398
+enemy_dmg = 2.4364
+enemy_speed = 1.18
+boss_hp = 4.8268
+boss_dmg = 2.4364
+round_reward = 8
+boss_reward = 24
+extra_enemies = 3
+extra_elites = 1
+
+[sub_resource type="Resource" id="Resource_2ypnf"]
+script = ExtResource("3_ydmgh")
+enemy_hp = 5.6295
+enemy_dmg = 2.8262
+enemy_speed = 1.21
+boss_hp = 6.2749
+boss_dmg = 2.8262
+round_reward = 8
+boss_reward = 26
+extra_enemies = 3
+extra_elites = 1
+
+[sub_resource type="Resource" id="Resource_nat3w"]
+script = ExtResource("3_ydmgh")
+enemy_hp = 7.2058
+enemy_dmg = 3.2784
+enemy_speed = 1.24
+boss_hp = 8.1573
+boss_dmg = 3.2784
+round_reward = 9
+boss_reward = 28
+extra_enemies = 3
+extra_elites = 1
+
+[sub_resource type="Resource" id="Resource_d60va"]
+script = ExtResource("3_ydmgh")
+enemy_hp = 9.2234
+enemy_dmg = 3.803
+enemy_speed = 1.27
+boss_hp = 10.6045
+boss_dmg = 3.803
+round_reward = 9
+boss_reward = 30
+extra_enemies = 3
+extra_elites = 1
+
+[resource]
+script = ExtResource("2_0f3xy")
+streak_bonus_at = PackedInt32Array(2, 4, 6)
+revive_costs = PackedInt32Array(5, 20, 40, 80)
+rarity_costs = PackedInt32Array(3, 5, 8, 12)
+star_mults = PackedFloat64Array(1, 1.8, 3)
+shop_exp_to_next = PackedInt32Array(4, 8, 16, 28, 44)
+shop_odds = Array[PackedFloat64Array]([PackedFloat64Array(0.8, 0.2, 0, 0), PackedFloat64Array(0.6, 0.35, 0.05, 0), PackedFloat64Array(0.42, 0.4, 0.16, 0.02), PackedFloat64Array(0.25, 0.4, 0.27, 0.08), PackedFloat64Array(0.15, 0.3, 0.37, 0.18), PackedFloat64Array(0.08, 0.22, 0.4, 0.3)])
+talent_costs = PackedInt32Array(4, 6, 8, 10, 14)
+rounds = Array[ExtResource("1_vb1h5")]([SubResource("Resource_4aewh"), SubResource("Resource_hyqie"), SubResource("Resource_4373s"), SubResource("Resource_a43bm"), SubResource("Resource_kwgrb")])
+stages = Array[ExtResource("3_ydmgh")]([SubResource("Resource_ikrbg"), SubResource("Resource_0o3e2"), SubResource("Resource_ud46k"), SubResource("Resource_mmcso"), SubResource("Resource_u42mn"), SubResource("Resource_jiabt"), SubResource("Resource_b4d0g"), SubResource("Resource_2ypnf"), SubResource("Resource_nat3w"), SubResource("Resource_d60va")])

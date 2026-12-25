@@ -820,6 +820,9 @@ func _build_ring() -> void:
 	add_child(_ring)
 
 
+const BAR_BG := Color(0.1, 0.05, 0.035)
+
+
 func _build_bar() -> void:
 	_bar = Node3D.new()
 	_bar.name = "HpBar"
@@ -831,7 +834,7 @@ func _build_bar() -> void:
 	var bm := StandardMaterial3D.new()
 	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.albedo_color = Color(0.08, 0.05, 0.1)
+	bm.albedo_color = BAR_BG
 	bm.no_depth_test = true
 	bm.render_priority = 30
 	bg.material_override = bm
@@ -2554,9 +2557,9 @@ func _exit_tree() -> void:
 
 
 # ================================================================== thanh máu mở rộng / khiên / hồi máu (12/2026)
-## Màu thanh máu: tinh anh cam, còn lại hồng
+## Màu thanh máu: tinh anh vàng cam, còn lại đỏ
 func _bar_color() -> Color:
-	return Color(1.0, 0.6, 0.15) if size_class == SizeClass.ELITE else Color(0.95, 0.3, 0.55)
+	return Color(1.0, 0.6, 0.15) if size_class == SizeClass.ELITE else Color(0.93, 0.22, 0.17)
 
 
 ## Giáp mài mòn (lớp con: Golem sa thạch) – thanh xám xanh chia ô trên thanh máu. 0 = không có
@@ -2708,8 +2711,8 @@ func _bar_pulse(c: Color) -> void:
 	_bar_flash_col = c
 
 
-## Số sát thương (vẽ trên màn hình – ui/hud/damage_numbers.gd): trắng thường · xám nhỏ "CHẶN" · vàng cam to (điểm yếu /
-## thưởng cơ chế) · vàng nhạt (vào khiên). Cùng loại trong 0,45 s cộng dồn vào một số.
+## Số sát thương (vẽ trên màn hình – ui/hud/damage_numbers.gd): kem thường · xám nhỏ + hình khiên (bị giáp chặn) · vàng cam to
+## có tia (chí mạng / điểm yếu / thưởng cơ chế) · vàng nhạt + hình khiên (vào khiên). Cùng loại trong 0,45 s cộng dồn vào một số.
 func _damage_number(dmg: float, absorbed: float, blocked: bool, weak: bool, bonus: bool) -> void:
 	if not show_damage_numbers or not is_inside_tree():
 		return
@@ -2719,15 +2722,15 @@ func _damage_number(dmg: float, absorbed: float, blocked: bool, weak: bool, bonu
 	var top := global_position + Vector3.UP * (scaled_height() + 0.35)
 	var id := get_instance_id() * 8
 	if absorbed >= 0.5:
-		dn.call("pop", top, absorbed, "", Color(1.0, 0.9, 0.5), 18, id + 1)
+		dn.call("pop", top, absorbed, "", Color(1.0, 0.9, 0.5), 18, id + 1, "", _icon_texture(&"armor"))
 	if dmg < 0.5:
 		return
-	if weak or bonus:
-		dn.call("pop", top, dmg, "", Color(1.0, 0.68, 0.12), 26, id + 2, "!")
+	if weak or bonus or DAMAGE_NUMBERS.crit:
+		dn.call("pop", top, dmg, "", Color(1.0, 0.86, 0.3), 26, id + 2, "!")
 	elif blocked:
-		dn.call("pop", top, dmg, "", Color(0.75, 0.77, 0.8), 16, id + 3, " CHẶN")
+		dn.call("pop", top, dmg, "", Color(0.78, 0.82, 0.88), 17, id + 3, "", _icon_texture(&"armor"))
 	else:
-		dn.call("pop", top, dmg, "", Color.WHITE, 20, id + 4)
+		dn.call("pop", top, dmg, "", Color(1.0, 0.97, 0.88), 21, id + 4)
 
 
 ## Mỗi khung: giảm hẹn giờ trạng thái, số hồi máu, cập nhật thanh máu (hướng camera, lớp giáp / khiên, biểu tượng)
@@ -2766,7 +2769,7 @@ func _status_update(delta: float) -> void:
 		if show_damage_numbers:
 			var dn := DAMAGE_NUMBERS.of(get_tree())
 			if dn:
-				dn.call("pop", global_position + Vector3.UP * (scaled_height() + 0.5), _heal_acc, "+", Color(0.25, 0.95, 0.35), 20)
+				dn.call("pop", global_position + Vector3.UP * (scaled_height() + 0.5), _heal_acc, "+", Color(0.45, 1.0, 0.42), 20)
 		_heal_acc = 0.0
 	if _shield_src != null and not is_instance_valid(_shield_src):
 		break_shield()
@@ -2775,7 +2778,7 @@ func _status_update(delta: float) -> void:
 	_align_bar_to_camera()
 	if _bar_flash > 0.0:
 		_bar_flash -= delta
-		_bar_bg_mat.albedo_color = Color(0.08, 0.05, 0.1).lerp(_bar_flash_col, clampf(_bar_flash / 0.25, 0.0, 1.0) * 0.8)
+		_bar_bg_mat.albedo_color = BAR_BG.lerp(_bar_flash_col, clampf(_bar_flash / 0.25, 0.0, 1.0) * 0.8)
 	_bar_layers_update()
 
 

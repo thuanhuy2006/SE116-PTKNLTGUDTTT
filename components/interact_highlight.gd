@@ -285,7 +285,7 @@ static func _is_enemy_thing(node: Node) -> bool:
 		if _enemy_thing_cache[key]:
 			return true
 	var caller: Variant = node.get("caller")
-	if caller is Node and is_instance_valid(caller) and ((caller as Node).is_in_group("enemy") or (caller as Node).is_in_group("boss")):
+	if is_instance_valid(caller) and caller is Node and ((caller as Node).is_in_group("enemy") or (caller as Node).is_in_group("boss")):
 		return true
 	var p := node.get_parent()
 	for i in 4:

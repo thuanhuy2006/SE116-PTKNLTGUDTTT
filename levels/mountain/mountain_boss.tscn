@@ -53,6 +53,8 @@ albedo_color = Color(1, 0.5, 0.15, 1)
 material = SubResource("StandardMaterial3D_kuymq")
 radius = 0.06
 height = 0.12
+radial_segments = 6
+rings = 3
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_uhbgv"]
 height = 4.0
@@ -605,6 +607,9 @@ script = ExtResource("1_dxkpm")
 player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
 restart_on_death = true
+flash_lights_marked = true
+room_lit = true
+flash_only = Array[NodePath]([NodePath("Arena/ArenaFloor")])
 restart_scene = "res://levels/mountain/mountain_region.tscn"
 complete_message = "Hoàn thành khu Núi! Bốn vùng đất đã bình yên trở lại."
 bounds_min_y = -60.0
@@ -625,6 +630,7 @@ environment = SubResource("Environment_tts2w")
 
 [node name="Embers" type="CPUParticles3D" parent="Environment" unique_id=1042755389]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+cast_shadow = 0
 amount = 120
 lifetime = 8.0
 mesh = SubResource("SphereMesh_tfabs")

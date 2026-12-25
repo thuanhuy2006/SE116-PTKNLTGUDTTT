@@ -129,6 +129,10 @@ func build(output := OUTPUT) -> Error:
 	# màn boss thuộc map Núi: thoát giữa trận thì vào lại ở checkpoint gần nhất của map
 	_root.set("restart_on_death", true)
 	_root.set("restart_scene", "res://levels/mountain/mountain_region.tscn")
+	# đèn chỉ chiếu đồ đạc / Foxy / rồng; sàn bỏ qua các đèn dung nham nằm dưới nó (Level, FlashLight – 12/2026)
+	_root.set("flash_lights_marked", true)
+	_root.set("room_lit", true)
+	_root.set("flash_only", [NodePath("Arena/ArenaFloor")] as Array[NodePath])
 	_root.set("complete_message", "Hoàn thành khu Núi! Bốn vùng đất đã bình yên trở lại.")
 	_root.set("bounds_min_y", -60.0)
 	# Controller
@@ -554,6 +558,9 @@ func _build_environment() -> void:
 	var em := SphereMesh.new()
 	em.radius = 0.06
 	em.height = 0.12
+	em.radial_segments = 6
+	em.rings = 3
+	ash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var emat := StandardMaterial3D.new()
 	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	emat.albedo_color = Color(1.0, 0.5, 0.15)

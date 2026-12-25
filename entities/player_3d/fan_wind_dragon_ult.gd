@@ -718,8 +718,17 @@ func _is_boss(enemy: Node) -> bool:
 		return true
 	if foxy.is_enemy_knockback_immune(enemy as Node3D):
 		return true
-	var p := enemy.get_parent()
-	return p != null and p.is_in_group("boss")
+	return _boss_root(enemy) != null
+
+
+## Boss chứa node này (chính nó hoặc bất kỳ cấp cha nào: điểm trúng đòn của Hỏa Long gắn sâu trong bộ xương), null = quái thường
+func _boss_root(enemy: Node) -> Node:
+	var n := enemy
+	while n != null:
+		if n.is_in_group("boss"):
+			return n
+		n = n.get_parent()
+	return null
 
 
 func _cut_uncapturable(delta: float) -> void:
@@ -733,15 +742,8 @@ func _cut_uncapturable(delta: float) -> void:
 		if _enemy_dead(enemy):
 			continue
 		# gộp các phần nhận đòn của cùng một boss thành một nhịp
-		var owner_node: Node = enemy
-		var anc: Node = enemy
-		for k in 3:
-			if anc == null:
-				break
-			if anc.is_in_group("boss"):
-				owner_node = anc
-				break
-			anc = anc.get_parent()
+		var root := _boss_root(enemy)
+		var owner_node: Node = root if root != null else enemy
 		var id := owner_node.get_instance_id()
 		if inside.has(id):
 			continue

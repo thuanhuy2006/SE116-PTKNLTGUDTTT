@@ -7,6 +7,7 @@ extends RefCounted
 ## trả về null, dùng đường cũ.
 ## Mesh gộp dùng chung giữa các con cùng loại; MeshInstance3D giữ mesh gốc ở meta `SRC_META` (quầng mắt đọc vật liệu gốc).
 
+const FlashLight := preload("res://components/perf/flash_light.gd")
 const SHADER := preload("res://assets/shaders/enemy_body.gdshader")
 const SRC_META := &"body_src_mesh"
 
@@ -168,6 +169,7 @@ static func apply(model: Node, mat: ShaderMaterial, model_path := "") -> bool:
 		m.set_meta(SRC_META, m.mesh)
 		m.mesh = merged(m.mesh)
 		m.material_override = mat
+		FlashLight.mark(m)   # sân Vô Tận: đèn chớp của chiêu vẫn chiếu lên quái
 	return true
 
 

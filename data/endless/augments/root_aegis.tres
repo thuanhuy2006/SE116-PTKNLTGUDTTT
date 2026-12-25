@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_augment_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "root_aegis"
+display_name = "Giáp Rễ Cổ Thụ"
+pool = 0
+category = "combat"
+biome_frame = "forest_swamp"
+effect_id = "root_aegis"
+effect_params = {"max_hp": 45, "damage_reduction": 0.10, "slow_ratio": 0.30, "slow_duration": 2.0, "radius": 3.5}
+stackable = false
+description = "+45 máu, −10% sát thương nhận. Bị đánh thì tỏa gai làm chậm quái."

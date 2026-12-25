@@ -79,6 +79,10 @@ const RIPPLE_SPEED := 16.0
 var _drifting: Array[Node3D] = []
 var _raft: Node3D
 var _river_on := true
+var _river_shown := false   # nền đã nứt → sông phải hiện
+var _den: Node3D
+var _river: Node3D
+var _den_far: Array[Node3D] = []   # vách / đước nửa bắc hang: không bao giờ che camera → gộp được
 var _rock_mat: StandardMaterial3D
 
 
@@ -94,20 +98,27 @@ func _ready() -> void:
 	_rock_mat.roughness = 0.95
 	_build_den()
 	_build_river()
+	_batch_scenery()
 
 
 func raft_center() -> Vector3:
 	return river_center
 
 
+## Bè đã chở Foxy trên sông: hang ở tít trên cao, ngoài khung hình → thôi vẽ (kể cả bóng)
 func start_river() -> void:
 	_river_on = true
+	_river.visible = true
+	_den.visible = false
 
 
 func _process(delta: float) -> void:
 	if _collapse_t >= 0.0:
 		_update_collapse(delta)
-	if not _river_on:
+	# pha 1 không thấy sông (nằm dưới nền hang) – ẩn đi, nhưng chỉ sau khi màn tải đóng: lúc đó vật liệu của nó đã vẽ trước
+	if not _river_shown and _river.visible and not LoadingScreen.is_open():
+		_river.visible = false
+	if not _river_on or not _river.visible:
 		return
 	var half := drift_span * 0.5
 	for n in _drifting:
@@ -123,6 +134,7 @@ func _build_den() -> void:
 	var den := Node3D.new()
 	den.name = "Den"
 	add_child(den)
+	_den = den
 	# nền bùn rêu: hang tròn = các mảng đá (MultiMesh) sụp được lúc chuyển pha; hành lang vào = nền liền
 	var fm := StandardMaterial3D.new()
 	fm.albedo_texture = load("res://assets/textures/swamp/swamp_mud_moss.png")
@@ -218,6 +230,8 @@ func _build_den() -> void:
 		# nửa phía nam (phía camera) thấp hơn để không che sân đấu
 		var south := clampf(cos(a), 0.0, 1.0)
 		_rock(den, Vector3(sin(a) * r, -0.4 - south * 1.5, cos(a) * r), _rng.randf_range(7.0, 12.0) * (1.0 - south * 0.45), i % 3 == 0 and south < 0.3)
+		if cos(a) < 0.1:
+			_den_far.append(den.get_child(-1) as Node3D)
 	for z in range(int(den_radius) + 1, int(den_radius + entrance_length) + 3, 2):
 		for sx in [-1.0, 1.0]:
 			_rock(den, Vector3(sx * (gap + _rng.randf_range(1.8, 2.8)), -0.9, float(z)), _rng.randf_range(4.0, 6.0), false)
@@ -232,6 +246,7 @@ func _build_den() -> void:
 		holder.position = base
 		den.add_child(holder)
 		_mushrooms(holder, Vector3.ZERO)
+		MeshMerge.merge(holder)
 		_floor_props.append(holder)
 	for i in 4:
 		var a := TAU * float(i) / 4.0 + PI * 0.25
@@ -247,11 +262,14 @@ func _build_den() -> void:
 		if absf(wrapf(a, -PI, PI)) < deg_to_rad(18.0):
 			continue
 		_mangrove(den, Vector3(sin(a), 0, cos(a)) * (den_radius + 4.5), _rng.randf_range(1.2, 1.8))
+		if cos(a) < 0.1:
+			_den_far.append(den.get_child(-1) as Node3D)
 	_fireflies(den, Vector3(0, 2.5, 0), Vector3(den_radius, 2.0, den_radius))
 
 
 ## Boss giáng xuống: vết nứt tối lan ra từ `at` (mọc dài dần trong 0,5 s) + bụi bốc lên dọc vết nứt
 func crack_floor(at: Vector3) -> void:
+	_show_river()
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.04, 0.03, 0.02)
 	m.roughness = 1.0
@@ -292,6 +310,7 @@ func crack_floor(at: Vector3) -> void:
 func collapse_den(at: Vector3) -> float:
 	if _tiles == null:
 		return 0.0
+	_show_river()
 	_collapse_at = at
 	_collapse_t = 0.0
 	_floor_shape.disabled = true
@@ -308,6 +327,11 @@ func collapse_den(at: Vector3) -> float:
 	_cracks.clear()
 	set_process(true)
 	return far / RIPPLE_SPEED
+
+
+func _show_river() -> void:
+	_river_shown = true
+	_river.visible = true
 
 
 ## Mảng nền dưới chỗ `pos` bắt đầu rơi sau bao lâu kể từ lúc sụp
@@ -372,6 +396,8 @@ func _dust_puff(at: Vector3, n: int) -> void:
 	p.scale_amount_min = 1.0
 	p.scale_amount_max = 2.5
 	var sm := SphereMesh.new()
+	sm.radial_segments = 12   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	sm.rings = 6
 	sm.radius = 0.35
 	sm.height = 0.7
 	var m := StandardMaterial3D.new()
@@ -392,6 +418,7 @@ func _build_river() -> void:
 	var rv := Node3D.new()
 	rv.name = "River"
 	add_child(rv)
+	_river = rv
 	rv.position = river_center
 	var water := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -414,7 +441,7 @@ func _build_river() -> void:
 	_raft.set("crates", false)
 	rv.add_child(_raft)
 	for p in [Vector3(-6.5, 0.5, -6.2), Vector3(0, 0.5, -7.0), Vector3(6.5, 0.5, -6.2), Vector3(0, 0.5, 2.4)]:
-		_shield(rv, p)
+		make_shield(rv, p)
 	# vách hang hai bờ + đước – trôi về +Z
 	for i in 28:
 		for sx in [-1.0, 1.0]:
@@ -492,6 +519,8 @@ func _build_river() -> void:
 					var fs := SphereMesh.new()
 					fs.radius = 0.16
 					fs.height = 0.22
+					fs.radial_segments = 16
+					fs.rings = 8
 					f.mesh = fs
 					f.material_override = flower
 					f.position = Vector3(0, 0.1, 0)
@@ -503,6 +532,8 @@ func _build_river() -> void:
 					cm2.top_radius = 0.02
 					cm2.bottom_radius = 0.05
 					cm2.height = _rng.randf_range(1.2, 2.4)
+					cm2.radial_segments = 6
+					cm2.rings = 0
 					r.mesh = cm2
 					r.material_override = reed
 					r.position = Vector3(_rng.randf_range(-0.7, 0.7), cm2.height * 0.5, _rng.randf_range(-0.7, 0.7))
@@ -563,7 +594,7 @@ func _bank_mat() -> StandardMaterial3D:
 	return _bank
 
 
-func _shield(parent: Node3D, at: Vector3) -> void:
+static func make_shield(parent: Node3D, at: Vector3) -> void:
 	var b := StaticBody3D.new()
 	b.name = "Shield"
 	b.collision_layer = 1 | SHIELD_LAYER
@@ -590,6 +621,8 @@ func _shield(parent: Node3D, at: Vector3) -> void:
 		lg.rotation.z = PI * 0.5
 		lg.position = Vector3(0, 0.22 + k * 0.4, -0.05 * k)
 		b.add_child(lg)
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(0.72, 0.62, 0.4)
 	for sx in [-1.25, 1.25]:
 		var post := MeshInstance3D.new()
 		var pc := CylinderMesh.new()
@@ -604,17 +637,97 @@ func _shield(parent: Node3D, at: Vector3) -> void:
 		var tm := TorusMesh.new()
 		tm.inner_radius = 0.17
 		tm.outer_radius = 0.24
+		tm.rings = 20
+		tm.ring_segments = 8
 		rope.mesh = tm
-		var rm := StandardMaterial3D.new()
-		rm.albedo_color = Color(0.72, 0.62, 0.4)
 		rope.material_override = rm
 		rope.position = Vector3(sx, 0.95, 0.25)
 		b.add_child(rope)
+	MeshMerge.merge(b)
+
+
+# ------------------------------------------------------------------ gộp lượt vẽ
+
+const DRIFT_CHUNKS := 5
+
+## Mỗi hòn đá, cây, cụm bèo riêng là một lượt vẽ (pha 2 từng 817 lượt / khung). Vách bắc hang gộp thành MultiMesh; cảnh hai
+## bờ sông chia `DRIFT_CHUNKS` đoạn theo chiều trôi, mỗi đoạn trôi nguyên khối: đá / đước = MultiMesh, bèo – sậy – gỗ –
+## bọt = 1 mesh mỗi vật liệu.
+func _batch_scenery() -> void:
+	_batch(_den, _den_far)
+	_den_far.clear()
+	var step := drift_span / DRIFT_CHUNKS
+	var chunks: Array[Node3D] = []
+	var items: Array = []
+	for i in DRIFT_CHUNKS:
+		var c := Node3D.new()
+		c.name = "Drift%d" % i
+		c.position.z = -drift_span * 0.5 + step * (i + 0.5)
+		_river.add_child(c)
+		chunks.append(c)
+		items.append([] as Array[Node3D])
+	for h in _drifting:
+		var k := clampi(int((h.position.z + drift_span * 0.5) / step), 0, DRIFT_CHUNKS - 1)
+		h.position.z -= chunks[k].position.z
+		h.reparent(chunks[k], false)
+		items[k].append(h)
+	for i in DRIFT_CHUNKS:
+		_batch(chunks[i], items[i])
+		MeshMerge.merge(chunks[i])   # phần còn lại toàn khối dựng sẵn (trụ, cầu, tấm)
+	_drifting = chunks
+
+
+## Các mesh nạp từ file dưới `nodes` → MultiMesh theo (mesh, vật liệu) dưới `parent`; khối dựng bằng code để nguyên.
+func _batch(parent: Node3D, nodes: Array[Node3D]) -> void:
+	var groups := {}
+	for n in nodes:
+		var list: Array[Node] = n.find_children("*", "MeshInstance3D", true, false)
+		if n is MeshInstance3D:
+			list.append(n)
+		for m: MeshInstance3D in list:
+			if m.mesh == null or m.mesh is PrimitiveMesh or m.get_child_count() > 0:
+				continue
+			var mat := m.material_override
+			if mat == null and m.mesh.get_surface_count() == 1:
+				mat = m.get_surface_override_material(0)
+			elif mat == null and range(m.mesh.get_surface_count()).any(func(si: int) -> bool: return m.get_surface_override_material(si) != null):
+				continue   # MultiMesh không đặt được vật liệu riêng từng bề mặt
+			var key := "%d|%d|%d" % [m.mesh.get_instance_id(), mat.get_instance_id() if mat else 0, m.cast_shadow]
+			if not groups.has(key):
+				groups[key] = [m.mesh, mat, m.cast_shadow, [] as Array[Transform3D], [] as Array[MeshInstance3D]]
+			groups[key][3].append(_to_ancestor(m, parent))
+			groups[key][4].append(m)
+	for g: Array in groups.values():
+		var xfs: Array[Transform3D] = g[3]
+		if xfs.size() < 2:
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = g[0]
+		mm.instance_count = xfs.size()
+		for i in xfs.size():
+			mm.set_instance_transform(i, xfs[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = g[1]
+		mi.cast_shadow = g[2]
+		parent.add_child(mi)
+		for m: MeshInstance3D in g[4]:
+			m.free()
+
+
+static func _to_ancestor(n: Node3D, top: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var a := n
+	while a != null and a != top:
+		t = a.transform * t
+		a = a.get_parent() as Node3D
+	return t
 
 
 # ------------------------------------------------------------------ tiện ích
 
-func _box(body: Node, sz: Vector3, pos: Vector3) -> void:
+static func _box(body: Node, sz: Vector3, pos: Vector3) -> void:
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = sz
@@ -647,14 +760,19 @@ func _mangrove(parent: Node3D, at: Vector3, sc: float) -> void:
 		(body as CollisionObject3D).collision_layer = 0
 
 
+var _cap_mat: StandardMaterial3D
+var _stem_mat: StandardMaterial3D
 func _mushrooms(parent: Node3D, base: Vector3) -> void:
-	var cap := StandardMaterial3D.new()
-	cap.albedo_color = Color(0.45, 0.75, 0.85)
-	cap.emission_enabled = true
-	cap.emission = Color(0.35, 0.8, 1.0)
-	cap.emission_energy_multiplier = 1.6
-	var stem := StandardMaterial3D.new()
-	stem.albedo_color = Color(0.82, 0.86, 0.74)
+	if _cap_mat == null:
+		_cap_mat = StandardMaterial3D.new()
+		_cap_mat.albedo_color = Color(0.45, 0.75, 0.85)
+		_cap_mat.emission_enabled = true
+		_cap_mat.emission = Color(0.35, 0.8, 1.0)
+		_cap_mat.emission_energy_multiplier = 1.6
+		_stem_mat = StandardMaterial3D.new()
+		_stem_mat.albedo_color = Color(0.82, 0.86, 0.74)
+	var cap := _cap_mat
+	var stem := _stem_mat
 	for k in _rng.randi_range(3, 5):
 		var off := Vector3(_rng.randf_range(-1.0, 1.0), 0, _rng.randf_range(-1.0, 1.0))
 		var hgt := _rng.randf_range(0.35, 0.9)
@@ -663,6 +781,8 @@ func _mushrooms(parent: Node3D, base: Vector3) -> void:
 		cm.top_radius = 0.05
 		cm.bottom_radius = 0.08
 		cm.height = hgt
+		cm.radial_segments = 8
+		cm.rings = 0
 		s.mesh = cm
 		s.material_override = stem
 		s.position = base + off + Vector3.UP * hgt * 0.5
@@ -672,6 +792,8 @@ func _mushrooms(parent: Node3D, base: Vector3) -> void:
 		sp.radius = _rng.randf_range(0.2, 0.38)
 		sp.height = sp.radius
 		sp.is_hemisphere = true
+		sp.radial_segments = 20
+		sp.rings = 8
 		c.mesh = sp
 		c.material_override = cap
 		c.position = base + off + Vector3.UP * hgt
@@ -690,6 +812,8 @@ func _fireflies(parent: Node3D, at: Vector3, ext: Vector3) -> void:
 	p.initial_velocity_min = 0.1
 	p.initial_velocity_max = 0.4
 	var sm := SphereMesh.new()
+	sm.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	sm.rings = 3
 	sm.radius = 0.06
 	sm.height = 0.12
 	var m := StandardMaterial3D.new()

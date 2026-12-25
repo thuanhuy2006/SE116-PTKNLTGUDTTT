@@ -38,6 +38,7 @@ extends Node3D
 ## khung. Đo trên điện thoại (Mali-G57): mỗi chương trình shader ~55–70 ms, mỗi map 136–195 chương trình → vẽ trước
 ## hết thì màn tải thêm 10–15 s; phần nhìn thấy lúc vào màn chỉ ~50 chương trình.
 
+const FlashLight := preload("res://components/perf/flash_light.gd")
 ## Ô vuông mỗi lô: tối đa COLS × COLS
 const COLS := 8
 const SPACING := 0.55
@@ -122,6 +123,13 @@ var _cur_d := -1.0               # khoảng cách tới Foxy của vật đang d
 var _player_pos := Vector3.ZERO
 var _has_player := false
 var _other_regions: Array = []   # tên vùng khác (lọc hằng số script)
+var _now_roots: Array[Node] = []
+var _future_lights: Array = []
+## Màn dùng `FlashLight` (sân Vô Tận): đèn chỉ chiếu vật đã đánh dấu → chỉ vật đó cần biến thể có đèn
+var _marked_only := false
+var _force_omni := false         # đang đọc `WARM_LIT` của một script
+var _always_lit := false         # vật đang duyệt đứng yên trong tầm một đèn đặt sẵn → không bao giờ cần bản không đèn
+var _steady: Array = []          # [vị trí, tầm] đèn phủ cả phòng, lúc nào cũng bật (`FlashLight.STEADY_GROUP`)
 var _region_used := {}           # tên file shader / vật liệu vùng khác mà màn đang dùng (không lọc)
 const REGIONS := ["forest", "desert", "swamp", "mountain", "endless"]
 
@@ -132,8 +140,13 @@ static func is_running() -> bool:
 
 ## Vẽ trước shader của `level` (đã ở trong cây). `progress.call(t)` với t 0..1 sau mỗi lô. `keep_key` = nhóm giữ
 ## shader (vd map + màn boss + hang của nó); rỗng = không giữ. Trả về số mục đã vẽ.
-static func warm(level: Node, progress := Callable(), keep_key := "", split := false) -> int:
+## `now_roots`: vật dưới các node này vẽ ngay cả khi `split` (quái sắp ra trận). `future_lights`: [[vị trí, tầm]…] đèn điểm
+## sẽ bật lúc chơi (chớp của chiêu) – màn chưa có đèn nào thì mặt sàn, cảnh vật cũng phải vẽ trước biến thể có đèn.
+static func warm(level: Node, progress := Callable(), keep_key := "", split := false, now_roots: Array[Node] = [],
+		future_lights: Array = []) -> int:
 	var w := ShaderWarmup.new()
+	w._now_roots = now_roots
+	w._future_lights = future_lights
 	w.name = "ShaderWarmup"
 	w.process_mode = Node.PROCESS_MODE_ALWAYS
 	w.add_to_group(&"no_distance_cull")   # DistanceCuller không đặt tầm ẩn cho ô vẽ dần (nhỏ, ở xa)
@@ -193,11 +206,13 @@ func _run(level: Node, progress: Callable, keep_key: String, split := false) -> 
 	cam.global_transform = Transform3D(Basis.IDENTITY, origin + Vector3.UP * HEIGHT)
 	cam.make_current()
 	var lamp := OmniLight3D.new()
+	lamp.name = "WarmLamp"
 	lamp.omni_range = DISTANCE
 	lamp.light_energy = 0.6
 	lamp.shadow_enabled = false
 	lamp.visible = false
 	cam.add_child(lamp)
+	lamp.light_cull_mask = 0xFFFFF   # FlashLight vừa giới hạn đèn mới – ô mẫu nằm ở lớp 1
 	lamp.position = Vector3(0, 0, -DISTANCE + 1.5)
 	# 2D: vẽ một lần ở lớp dưới màn tối, giữ tới cuối
 	var layer := CanvasLayer.new()
@@ -224,26 +239,34 @@ func _run(level: Node, progress: Callable, keep_key: String, split := false) -> 
 	_prof_linked = _glz_linked()
 	if opt_profile:
 		batch = 1
-	if total == 0:
-		await _next_frame()
-		frames += 1
+	# khung đầu sau khi đổi camera chỉ vẽ lượt bóng, chưa vẽ lượt màu → bỏ một khung, không thì mục đầu tiên bị sót
+	await _next_frame()
+	frames += 1
 	while done < total:
 		var group := Node3D.new()
 		cam.add_child(group)
 		var end := mini(done + batch, total)
 		var no_lamp: Array[Node] = []
+		var nodes: Array[Node] = []
 		var lit := 0
 		for k in range(done, end):
 			var node := _place(group, now[k], k - done)
+			nodes.append(node)
 			if now[k].get("omni", false):
 				lit += 1
 			else:
 				no_lamp.append(node)
 		var f0 := Time.get_ticks_usec()
 		lamp.visible = false
+		for k in range(done, end):   # chỉ cần bản có đèn → khung không đèn thì ẩn
+			if use_omni and now[k].get("omni", false) and not now[k].get("plain", true):
+				(nodes[k - done] as Node3D).visible = false
 		await _next_frame()
 		frames += 1
 		if use_omni and lit > 0:
+			for k in range(done, end):
+				if now[k].get("omni", false):
+					(nodes[k - done] as Node3D).visible = true
 			for node in no_lamp:
 				node.free()
 			lamp.visible = true
@@ -332,6 +355,28 @@ static func _feature_key(m: Material) -> String:
 	return ",".join(parts)
 
 
+## Vẽ dần vật liệu của một cảnh SẼ xuất hiện sau (Boss Vô Tận) ngay trong lúc chơi, từng cái một, chỉ khi `may_run` trả về
+## true (bảng chọn / Cửa hàng đang mở – một nhịp dịch shader không ai thấy). `root` ngoài cây cũng được (đèn trong đó bị bỏ);
+## xong thì `root` được giải phóng. Trả về bộ đang chạy.
+static func trickle(level: Node, root: Node, may_run: Callable) -> ShaderWarmup:
+	var w := ShaderWarmup.new()
+	w.name = "ShaderTrickle"
+	w.process_mode = Node.PROCESS_MODE_ALWAYS
+	w.add_to_group(&"no_distance_cull")
+	w.add_to_group(&"xray_ignore")
+	w._may_run = may_run
+	level.add_child(w)
+	w._skip_scenes = _level_scene_paths()
+	for l: Node in root.find_children("*", "Light3D", true, false):
+		l.free()
+	root.add_to_group(FlashLight.GROUP)      # vật nhận đèn chớp = vật đã đánh dấu (như cả sân)
+	w._collect(root)
+	root.queue_free()
+	w._later = w._items.duplicate()
+	w._background()
+	return w
+
+
 ## Thêm vật dưới `root` vào phần đang vẽ dần (split) – vd. bản mờ của vật che dựng sau khi màn tải đóng. Trả về false nếu
 ## không còn phần vẽ dần nào đang chạy.
 static func enqueue(root: Node) -> bool:
@@ -347,6 +392,7 @@ static func enqueue(root: Node) -> bool:
 
 
 static var _bg_inst: ShaderWarmup = null
+var _may_run := Callable()
 
 
 ## Số chương trình shader đã biên dịch (lớp đệm WebGL `tools/web/gl_lazy.js`), −1 nếu không có
@@ -391,7 +437,7 @@ func _background() -> void:
 				await RenderingServer.frame_post_draw
 			continue
 		var cam := get_viewport().get_camera_3d()
-		if cam == null or not cam.is_inside_tree():
+		if cam == null or not cam.is_inside_tree() or (_may_run.is_valid() and not _may_run.call()):
 			await _next_frame()
 			continue
 		var group := Node3D.new()
@@ -405,13 +451,24 @@ func _background() -> void:
 		group.global_transform = Transform3D(cam.global_basis.orthonormalized().scaled(Vector3.ONE * BG_SCALE),
 				cam.global_position + fwd * (d + BG_BURY))
 		var end := mini(i + batch, _later.size())
+		var lit := false
 		for k in range(i, end):
 			_place(group, _later[k], k - i)
+			lit = lit or bool(_later[k].get("omni", false))
 		var prev_linked := _glz_linked()
 		var f0 := Time.get_ticks_usec()
 		await _next_frame()
 		if not is_instance_valid(self):
 			return
+		if lit and _may_run.is_valid() and not _lights_off():      # bản có đèn chớp chiếu vào
+			var lamp := OmniLight3D.new()
+			group.add_child(lamp)
+			lamp.light_cull_mask = 0xFFFFF
+			lamp.position = Vector3(0, 0, -DISTANCE + 1.5)
+			lamp.omni_range = DISTANCE * BG_SCALE
+			await _next_frame()
+			if not is_instance_valid(self):
+				return
 		var dt := (Time.get_ticks_usec() - f0) / 1000.0
 		var now_linked := _glz_linked()
 		group.free()
@@ -432,6 +489,12 @@ func _background() -> void:
 	queue_free()
 
 
+## Điện thoại mức Thấp + Vừa: đèn điểm không chiếu lên vật nào.
+func _lights_off() -> bool:
+	var settings := get_node_or_null("/root/SettingsManager")
+	return settings != null and settings.has_method("point_lights_off") and bool(settings.call("point_lights_off"))
+
+
 ## Chờ tới khi khung vừa đặt vật đã được vẽ xong. Bản headless (server / autotest) không vẽ khung nào nên
 ## frame_post_draw không bao giờ phát → chờ khung xử lý thay (không biên dịch gì, chỉ chạy đúng luồng).
 func _next_frame() -> void:
@@ -445,6 +508,8 @@ func _next_frame() -> void:
 
 func _collect(root: Node) -> void:
 	_lights.clear()
+	_steady.clear()
+	_marked_only = root.is_in_group(FlashLight.GROUP)
 	var settings := get_node_or_null("/root/SettingsManager")
 	var lights_off := settings != null and settings.has_method("point_lights_off") and bool(settings.call("point_lights_off"))
 	if not lights_off:
@@ -452,6 +517,9 @@ func _collect(root: Node) -> void:
 			var o := l as OmniLight3D
 			if not o.shadow_enabled and o.light_energy > 0.0:
 				_lights.append([o.global_position, o.omni_range])
+				if o.is_in_group(FlashLight.STEADY_GROUP):
+					_steady.append(_lights.back())
+		_lights.append_array(_future_lights)
 	var scripts: Array[Script] = []
 	var script_ids := {}
 	var stack: Array[Node] = [root]
@@ -461,10 +529,14 @@ func _collect(root: Node) -> void:
 			continue
 		stack.append_array(n.get_children())
 		if n is GeometryInstance3D:
-			_omni_all = _needs_omni(n as GeometryInstance3D) or n is CPUParticles3D or n is GPUParticles3D   # hạt bay vào tầm đèn bất kỳ lúc nào
+			_omni_all = _needs_omni(n as GeometryInstance3D) or (not _marked_only and (n is CPUParticles3D or n is GPUParticles3D))   # hạt bay vào tầm đèn bất kỳ lúc nào
 			_cur_d = (n as Node3D).global_position.distance_to(_player_pos) if _has_player and (n as Node3D).is_inside_tree() else 0.0
+			_always_lit = _in_steady_light(n as GeometryInstance3D)
+			_player_scan = _now_roots.any(func(r: Node) -> bool: return r.is_ancestor_of(n))
 			_from_geometry(n as GeometryInstance3D)
+			_player_scan = false
 			_omni_all = false
+			_always_lit = false
 		elif n is CanvasItem:
 			_add_canvas((n as CanvasItem).material)
 		var s: Variant = n.get_script()
@@ -537,6 +609,12 @@ func _add_mesh(mesh: Mesh, inst: bool, shadow: bool) -> void:
 		_add_mat(mesh.surface_get_material(i), inst, shadow)
 
 
+static func _is_lit(m: Material) -> bool:
+	if m is BaseMaterial3D:
+		return (m as BaseMaterial3D).shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m is ShaderMaterial and (m as ShaderMaterial).shader != null and not (m as ShaderMaterial).shader.code.contains("unshaded")
+
+
 static func _is_player_script(s: Script) -> bool:
 	return s != null and s.resource_path.begins_with("res://entities/player_3d/")
 
@@ -568,19 +646,22 @@ func _add_mat(m: Material, inst: bool, shadow: bool) -> void:
 		return
 	else:
 		return
-	var omni := _omni_all and not _from_script
+	# hiệu ứng chiêu của Foxy có tính đèn: chớp sáng của chính chiêu đó luôn chiếu lên nó
+	var omni := _force_omni or (_omni_all and not _from_script) or (_player_scan and _from_script and not _marked_only and _is_lit(m))
 	if _item_of.has(key):
 		var it: Dictionary = _items[_item_of[key]]
 		if shadow:
 			it["shadow"] = true
 		if omni:
 			it["omni"] = true
+		if not _always_lit:
+			it["plain"] = true
 		it["d"] = minf(float(it["d"]), _cur_d)
 		if _player_scan:
 			it["player"] = true
 	else:
 		_item_of[key] = _items.size()
-		_items.append({"mat": m, "inst": inst, "shadow": shadow, "omni": omni, "d": _cur_d, "player": _player_scan})
+		_items.append({"mat": m, "inst": inst, "shadow": shadow, "omni": omni, "plain": not _always_lit, "d": _cur_d, "player": _player_scan})
 	if m.next_pass:
 		_add_mat(m.next_pass, inst, false)
 
@@ -646,19 +727,26 @@ func _scan_script(s: Script, depth: int) -> void:
 	# `const WARM_INSTANCED := [scene / mesh]`: vật script vẽ bằng MultiMesh lúc chạy → vẽ trước cả bản instancing
 	for v: Variant in s.get_script_constant_map().get("WARM_INSTANCED", []):
 		if v is Mesh:
-			_add_mesh(v, true, false)
+			_add_mesh(v, true, true)
 		elif v is PackedScene:
 			var inst := (v as PackedScene).instantiate()
 			for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
-				_add_mesh(mi.mesh, true, false)
+				_add_mesh(mi.mesh, true, true)
 			inst.free()
+	# `const WARM_LIT := [shader / vật liệu]`: vật sinh ra giữa trận ở phòng `FlashLight` mà vẫn nhận đèn → vẽ trước cả bản
+	# có đèn (khai đúng shader vật đó DÙNG lúc chạy, không phải vật liệu gốc trong .glb)
+	for v: Variant in s.get_script_constant_map().get("WARM_LIT", []):
+		_force_omni = true
+		_scan_value(v, depth + 1)
+		_force_omni = false
 	# `static func warm_materials() -> Array[Material]`: vật liệu danh mục không suy ra được (tạo qua hàm rồi sửa tiếp);
 	# `static func warm_instanced_materials()`: như trên nhưng vẽ theo instancing (vật liệu mesh của CPUParticles3D / MultiMesh)
 	for m: Dictionary in s.get_script_method_list():
 		var mname := str(m["name"])
 		if mname == "warm_materials" or mname == "warm_instanced_materials":
 			for v: Variant in s.call(mname):
-				_add_mat(v as Material, mname == "warm_instanced_materials", false)
+				var solid := v is BaseMaterial3D and _is_lit(v) and (v as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+				_add_mat(v as Material, mname == "warm_instanced_materials", solid)   # khối đặc có tính sáng thì đổ bóng
 	_scan_script(s.get_base_script(), depth + 1)
 
 
@@ -688,7 +776,7 @@ func _add_runtime_materials(path: String) -> void:
 		var is_inst := k < inst.size() and inst[k] == 1
 		_add_mat(m, is_inst, lit and solid)
 		var key := "m%d_%d" % [m.get_instance_id(), int(is_inst)]
-		if _item_of.has(key):
+		if _item_of.has(key) and not _marked_only:
 			_items[_item_of[key]]["omni"] = true
 		runtime_added += 1
 
@@ -780,6 +868,8 @@ func _scan_scene(ps: PackedScene, depth: int) -> void:
 
 ## Foxy, quái, mặt đất và vật trong tầm đèn điểm có sẵn → cần biến thể có đèn điểm
 func _needs_omni(g: GeometryInstance3D) -> bool:
+	if _marked_only:
+		return FlashLight.is_marked(g)
 	var a: Node = g
 	while a != null:
 		if a.is_in_group("player") or a.is_in_group("enemy") or a is CharacterBody3D:
@@ -788,10 +878,26 @@ func _needs_omni(g: GeometryInstance3D) -> bool:
 		if sc is Script and (sc as Script).get_global_name() == &"ForestTerrain":
 			return true
 		a = a.get_parent()
-	if _lights.is_empty():
+	return _touches(g, _lights)
+
+
+## Vật đứng yên (không phải nhân vật) đã đánh dấu, nằm trong tầm một đèn đặt sẵn luôn bật
+func _in_steady_light(g: GeometryInstance3D) -> bool:
+	if _steady.is_empty() or not (g.layers & FlashLight.PLACED) or not g.is_visible_in_tree():
+		return false
+	var a: Node = g
+	while a != null:
+		if a is CharacterBody3D or a is AnimatableBody3D:
+			return false
+		a = a.get_parent()
+	return _touches(g, _steady)
+
+
+func _touches(g: GeometryInstance3D, lights: Array) -> bool:
+	if lights.is_empty():
 		return false
 	var box := g.global_transform * g.get_aabb()
-	for l: Array in _lights:
+	for l: Array in lights:
 		var p: Vector3 = l[0]
 		var r: float = l[1]
 		var c := p.clamp(box.position, box.end)

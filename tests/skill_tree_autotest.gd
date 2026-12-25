@@ -31,6 +31,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_backup()
 	t_prices()
+	t_words()
 	t_enforce_switch()
 	await t_foxy_locked()
 	t_unlock_rules()
@@ -63,17 +64,32 @@ func give(kind: String, n: int) -> void:
 
 # ---------------------------------------------------------------------------
 
+## Thanh dưới máu gọi thống nhất là "năng lượng" ở mọi chữ người chơi đọc.
+func t_words() -> void:
+	var old: Array[String] = []
+	if str(WeaponSkills.TREES).to_lower().contains("nội tại"):
+		old.append("cây kỹ năng")
+	for f in DirAccess.get_files_at("res://data/dialogue"):
+		if f.ends_with(".json") and FileAccess.get_file_as_string("res://data/dialogue/" + f).to_lower().contains("nội tại"):
+			old.append(f)
+	check(old.is_empty() and str(WeaponSkills.TREES).contains("6 điểm năng lượng"), "không còn chữ Nội tại (%s)" % [old])
+
+
+## Giá hiện tại của một ô (đọc từ game)
+func price(w: StringName, id: String) -> int:
+	var c: Dictionary = WeaponSkills.node(w, id)["cost"]
+	return int(c.values()[0]) if not c.is_empty() else 0
+
+
 func t_prices() -> void:
-	print("[1] Giá cây theo quy tắc 85% map của vũ khí + 15% map sau")
-	var want := {
-		&"Sword": {"amber": 185},
-		&"Fan": {"sand_gem": 220},
-		&"Gun": {"swamp_scale": 190},
-		&"Hammer": {"fire_stone": 852},
-	}
+	# Không ghi cứng giá (nhóm cân bằng ngay trong WeaponSkills.TREES) – chỉ giữ luật: mỗi cây 1 loại nguyên liệu
+	print("[1] Giá cây: mỗi vũ khí chỉ dùng nguyên liệu của map mình")
+	var want := {&"Sword": "amber", &"Fan": "sand_gem", &"Gun": "swamp_scale", &"Hammer": "fire_stone"}
 	for w in want:
 		var got := WeaponSkills.total_cost(w)
-		check(got == want[w], "%s: %s" % [w, got])
+		check(got.keys() == [want[w]], "%s: %s" % [w, got])
+		for id in ["e", "hold", "ult", "dash"]:
+			check(price(w, id) > 0, "%s/%s: có giá (%d)" % [w, id, price(w, id)])
 	for w in WeaponSkills.WEAPONS:
 		var basic := WeaponSkills.node(w, "basic")
 		check(basic["cost"].is_empty() and basic["req"].is_empty(), "%s: ô Cơ bản mở sẵn" % w)
@@ -121,11 +137,13 @@ func t_foxy_locked() -> void:
 	print("[3] Foxy3D khi cây còn khóa")
 	WeaponSkills.reset_all()
 	await _spawn_foxy()
-	check(p.sword_damage == 13 and p.fan_damage == 5 and p.hammer_damage == 45, "không còn giảm sát thương khi cây khóa")
-	check(is_equal_approx(p.gun_fire_interval, 0.13) and p.gun_max_ammo == 20, "Súng giữ tốc bắn / băng đạn gốc")
+	var base: Foxy3D = (load(p.scene_file_path) as PackedScene).instantiate()   # số gốc của Foxy, chưa qua cây kỹ năng
+	check(p.sword_damage == base.sword_damage and p.fan_damage == base.fan_damage and p.hammer_damage == base.hammer_damage, "không còn giảm sát thương khi cây khóa")
+	check(is_equal_approx(p.gun_fire_interval, base.gun_fire_interval) and p.gun_max_ammo == base.gun_max_ammo, "Súng giữ tốc bắn / băng đạn gốc")
+	base.free()
 	p.passive_stacks = p.max_passive
 	p.ultimate_charge = p.ultimate_charge_max
-	check(not p.can_afford_e_passive(), "E bị khóa (đủ nội tại vẫn không dùng được)")
+	check(not p.can_afford_e_passive(), "E bị khóa (đủ năng lượng vẫn không dùng được)")
 	check(not p.can_afford_hold_passive(), "Hold bị khóa")
 	check(not p.can_cast_ultimate(), "R bị khóa (đủ Nộ vẫn không dùng được)")
 	check(not p.skill_ok("dash", Foxy3D.WEAPON_SWORD, false), "chém lướt bị khóa")
@@ -140,18 +158,22 @@ func t_unlock_rules() -> void:
 	give("amber", 0)
 	give("sand_gem", 0)
 	check(not bool(WeaponSkills.check(&"Sword", "e")[0]), "thiếu nguyên liệu → không mở được")
-	give("amber", 200)
+	var c_e := price(&"Sword", "e")
+	var c_hold := price(&"Sword", "hold")
+	var c_ult := price(&"Sword", "ult")
+	var c_dash := price(&"Sword", "dash")
+	give("amber", c_e + c_hold + c_ult + 15)
 	check(not WeaponSkills.unlock(&"Sword", "ult"), "R chưa mở E → không mở được")
 	check(not WeaponSkills.unlock(&"Sword", "dash"), "Chém lướt chưa mở Hold → không mở được")
-	check(WeaponSkills.unlock(&"Sword", "e") and GameMaterials.count("amber") == 168, "mở E trừ 32 Hổ phách (còn %d)" % GameMaterials.count("amber"))
+	check(WeaponSkills.unlock(&"Sword", "e") and GameMaterials.count("amber") == c_hold + c_ult + 15, "mở E trừ %d Hổ phách (còn %d)" % [c_e, GameMaterials.count("amber")])
 	check(WeaponSkills.unlock(&"Sword", "ult"), "mở E xong là mở được R ngay")
 	check(not WeaponSkills.unlock(&"Sword", "e"), "đã mở thì không mở lại")
 	check(WeaponSkills.unlock(&"Sword", "hold"), "mở Hold")
-	check(GameMaterials.count("amber") == 200 - 32 - 85 - 40, "E + R + Hold trừ đúng Hổ phách (còn %d)" % GameMaterials.count("amber"))
-	give("amber", 20)
+	check(GameMaterials.count("amber") == 15, "E + R + Hold trừ đúng Hổ phách (còn %d)" % GameMaterials.count("amber"))
+	give("amber", c_dash - 1)
 	give("sand_gem", 999)
-	check(not WeaponSkills.unlock(&"Sword", "dash"), "Chém lướt cần 28 Hổ phách – có Ngọc sa thạch cũng không mở được")
-	give("amber", 28)
+	check(not WeaponSkills.unlock(&"Sword", "dash"), "Chém lướt cần %d Hổ phách – có Ngọc sa thạch cũng không mở được" % c_dash)
+	give("amber", c_dash)
 	check(WeaponSkills.unlock(&"Sword", "dash") and GameMaterials.count("amber") == 0, "đủ Hổ phách → mở Chém lướt")
 	check(WeaponSkills.count_owned(&"Sword") == 5, "Kiếm mở đủ 5 ô")
 	sm().call("set_value", "progress", "weapon_fan", null)
@@ -209,7 +231,7 @@ func t_ui() -> void:
 	WeaponSkills.reset_all()
 	sm().call("set_value", "progress", "weapon_fan", null)
 	sm().call("set_value", "progress", "weapon_gun", true)
-	give("amber", 40)
+	give("amber", price(&"Sword", "e") + 8)
 	var layer := CanvasLayer.new()
 	root.add_child(layer)
 	var inv: Control = load("res://ui/inventory/inventory_ui.tscn").instantiate()

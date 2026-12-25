@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://data/endless/endless_item_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "gun_powder_pouch"
+display_name = "Bao Thuốc Súng"
+rarity = 0
+cost = 3
+tags = PackedStringArray("gun")
+base_stats = {"atk_pct": 0.08, "crit_rate": 0.04}
+effect_id = "gun_mag_burst"
+effect_params = {"bonus_ammo": [4, 7, 12], "last_shot_bonus": [0.45, 0.81, 1.35]}
+description = "+8% ATK, +4% Chí mạng. [Súng]: Tăng +4 đạn tối đa (3★: +12) và đạn cuối băng gây +45% ST (3★: +135%)."

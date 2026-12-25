@@ -1,0 +1,288 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://levels/endless/bosses/pharaoh_set.gd" id="1_3kpdg"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/desert_anubis_statue.tscn" id="2_hbxma"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/palm_tree_3d.tscn" id="3_b1ge7"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/sandstone_paving_v3.png" id="4_1sd5d"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_albedo.png" id="5_vsxxq"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_normal.png" id="6_idoqb"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_roughness.png" id="7_wfnlk"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_cover_pillar.tscn" id="8_khxjm"]
+[ext_resource type="Script" path="res://entities/enemies/desert/pharaoh_mummy_boss.gd" id="9_io20u"]
+[ext_resource type="Script" path="res://levels/desert/pyramid_boss_room_controller.gd" id="10_oa8dd"]
+[ext_resource type="Shader" path="res://assets/shaders/arena_overgrowth.gdshader" id="11_uqeah"]
+[ext_resource type="Texture2D" path="res://assets/textures/wind_noise_16_6.png" id="12_nvkfh"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/sand_v3.png" id="13_6gdu4"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f04vn"]
+albedo_color = Color(0.68, 0.52, 0.3, 1)
+albedo_texture = ExtResource("4_1sd5d")
+roughness = 0.8
+uv1_scale = Vector3(0.35, 0.35, 0.35)
+uv1_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_sig03"]
+size = Vector3(3.8, 1.16, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gkmli"]
+size = Vector3(3.8, 1.16, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_h1ato"]
+size = Vector3(0.32, 1.16, 2.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2pl17"]
+size = Vector3(0.32, 1.16, 2.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nmslx"]
+albedo_color = Color(0.84, 0.65, 0.22, 1)
+metallic = 0.72
+roughness = 0.42
+emission_enabled = true
+emission = Color(0.92, 0.66, 0.18, 1)
+emission_energy_multiplier = 0.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_e52jy"]
+size = Vector3(4.05, 0.16, 2.35)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lw7uh"]
+albedo_color = Color(1, 0.62, 0.16, 1)
+emission_enabled = true
+emission = Color(1, 0.62, 0.16, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_a8hpb"]
+size = Vector3(3.15, 0.12, 1.48)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mhw6w"]
+size = Vector3(3.85, 1.25, 2.15)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aflyb"]
+albedo_color = Color(0.82, 0.68, 0.48, 1)
+albedo_texture = ExtResource("5_vsxxq")
+roughness = 0.88
+roughness_texture = ExtResource("7_wfnlk")
+normal_enabled = true
+normal_scale = 0.9
+normal_texture = ExtResource("6_idoqb")
+uv1_scale = Vector3(0.24, 0.24, 0.24)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_0bcpy"]
+size = Vector3(3.96, 0.36, 2.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6py8l"]
+size = Vector3(3.4, 0.16, 0.85)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gro33"]
+size = Vector3(0.95, 0.08, 0.95)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5tgik"]
+size = Vector3(3.75, 0.08, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7po2b"]
+size = Vector3(3.75, 0.08, 0.14)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hyknk"]
+transparency = 1
+albedo_color = Color(1, 0.68, 0.18, 0.9)
+emission_enabled = true
+emission = Color(1, 0.68, 0.18, 0.9)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="TorusMesh" id="TorusMesh_88twu"]
+inner_radius = 0.75
+rings = 28
+ring_segments = 4
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4tc38"]
+render_priority = -20
+shader = ExtResource("11_uqeah")
+shader_parameter/tex = ExtResource("13_6gdu4")
+shader_parameter/noise_tex = ExtResource("12_nvkfh")
+shader_parameter/tex_scale = 0.09
+shader_parameter/tint = Color(0.84, 0.78, 0.7, 1)
+shader_parameter/tint2 = Color(0.72, 0.64, 0.54, 1)
+shader_parameter/glow_color = null
+shader_parameter/glow = null
+shader_parameter/edge_r = 16.0
+shader_parameter/wobble = 6.0
+shader_parameter/soft = 1.8
+shader_parameter/grow = null
+shader_parameter/opacity = null
+shader_parameter/water = null
+shader_parameter/rim = Color(0.8, 0.62, 0.36, 0.3)
+shader_parameter/rim_width = 0.8
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_5oxc8"]
+_surfaces = [{
+"aabb": AABB(-18.95, 0, -18.95, 37.9, 1e-05, 37.9),
+"attribute_data": PackedByteArray("AAAAAAAAAAAAAAAAAAAAPwAAAAAAAIA/VVWFQAAAAABVVYVAAAAAP1VVhUAAAIA/VVUFQQAAAABVVQVBAAAAP1VVBUEAAIA/AABIQQAAAAAAAEhBAAAAPwAASEEAAIA/VVWFQQAAAABVVYVBAAAAP1VVhUEAAIA/q6qmQQAAAACrqqZBAAAAP6uqpkEAAIA/AADIQQAAAAAAAMhBAAAAPwAAyEEAAIA/VVXpQQAAAABVVelBAAAAP1VV6UEAAIA/VVUFQgAAAABVVQVCAAAAP1VVBUIAAIA/AAAWQgAAAAAAABZCAAAAPwAAFkIAAIA/q6omQgAAAACrqiZCAAAAP6uqJkIAAIA/VVU3QgAAAABVVTdCAAAAP1VVN0IAAIA/AABIQgAAAAAAAEhCAAAAPwAASEIAAIA/q6pYQgAAAACrqlhCAAAAP6uqWEIAAIA/VVVpQgAAAABVVWlCAAAAP1VVaUIAAIA/AAB6QgAAAAAAAHpCAAAAPwAAekIAAIA/VVWFQgAAAABVVYVCAAAAP1VVhUIAAIA/q6qNQgAAAACrqo1CAAAAP6uqjUIAAIA/AACWQgAAAAAAAJZCAAAAPwAAlkIAAIA/VVWeQgAAAABVVZ5CAAAAP1VVnkIAAIA/q6qmQgAAAACrqqZCAAAAP6uqpkIAAIA/AACvQgAAAAAAAK9CAAAAPwAAr0IAAIA/VVW3QgAAAABVVbdCAAAAP1VVt0IAAIA/q6q/QgAAAACrqr9CAAAAP6uqv0IAAIA/AADIQgAAAAAAAMhCAAAAPwAAyEIAAIA/VVXQQgAAAABVVdBCAAAAP1VV0EIAAIA/q6rYQgAAAACrqthCAAAAP6uq2EIAAIA/AADhQgAAAAAAAOFCAAAAPwAA4UIAAIA/VVXpQgAAAABVVelCAAAAP1VV6UIAAIA/q6rxQgAAAACrqvFCAAAAP6uq8UIAAIA/AAD6QgAAAAAAAPpCAAAAPwAA+kIAAIA/qyoBQwAAAACrKgFDAAAAP6sqAUMAAIA/VVUFQwAAAABVVQVDAAAAP1VVBUMAAIA/AIAJQwAAAAAAgAlDAAAAPwCACUMAAIA/q6oNQwAAAACrqg1DAAAAP6uqDUMAAIA/VdURQwAAAABV1RFDAAAAP1XVEUMAAIA/AAAWQwAAAAAAABZDAAAAPwAAFkMAAIA/qyoaQwAAAACrKhpDAAAAP6sqGkMAAIA/VVUeQwAAAABVVR5DAAAAP1VVHkMAAIA/AIAiQwAAAAAAgCJDAAAAPwCAIkMAAIA/q6omQwAAAACrqiZDAAAAP6uqJkMAAIA/VdUqQwAAAABV1SpDAAAAP1XVKkMAAIA/AAAvQwAAAAAAAC9DAAAAPwAAL0MAAIA/qyozQwAAAACrKjNDAAAAP6sqM0MAAIA/VVU3QwAAAABVVTdDAAAAP1VVN0MAAIA/AIA7QwAAAAAAgDtDAAAAPwCAO0MAAIA/q6o/QwAAAACrqj9DAAAAP6uqP0MAAIA/VdVDQwAAAABV1UNDAAAAP1XVQ0MAAIA/AABIQwAAAAAAAEhDAAAAPwAASEMAAIA/"),
+"format": 34359742487,
+"index_count": 576,
+"index_data": PackedByteArray("AAAEAAEAAAADAAQAAQAFAAIAAQAEAAUAAwAHAAQAAwAGAAcABAAIAAUABAAHAAgABgAKAAcABgAJAAoABwALAAgABwAKAAsACQANAAoACQAMAA0ACgAOAAsACgANAA4ADAAQAA0ADAAPABAADQARAA4ADQAQABEADwATABAADwASABMAEAAUABEAEAATABQAEgAWABMAEgAVABYAEwAXABQAEwAWABcAFQAZABYAFQAYABkAFgAaABcAFgAZABoAGAAcABkAGAAbABwAGQAdABoAGQAcAB0AGwAfABwAGwAeAB8AHAAgAB0AHAAfACAAHgAiAB8AHgAhACIAHwAjACAAHwAiACMAIQAlACIAIQAkACUAIgAmACMAIgAlACYAJAAoACUAJAAnACgAJQApACYAJQAoACkAJwArACgAJwAqACsAKAAsACkAKAArACwAKgAuACsAKgAtAC4AKwAvACwAKwAuAC8ALQAxAC4ALQAwADEALgAyAC8ALgAxADIAMAA0ADEAMAAzADQAMQA1ADIAMQA0ADUAMwA3ADQAMwA2ADcANAA4ADUANAA3ADgANgA6ADcANgA5ADoANwA7ADgANwA6ADsAOQA9ADoAOQA8AD0AOgA+ADsAOgA9AD4APABAAD0APAA/AEAAPQBBAD4APQBAAEEAPwBDAEAAPwBCAEMAQABEAEEAQABDAEQAQgBGAEMAQgBFAEYAQwBHAEQAQwBGAEcARQBJAEYARQBIAEkARgBKAEcARgBJAEoASABMAEkASABLAEwASQBNAEoASQBMAE0ASwBPAEwASwBOAE8ATABQAE0ATABPAFAATgBSAE8ATgBRAFIATwBTAFAATwBSAFMAUQBVAFIAUQBUAFUAUgBWAFMAUgBVAFYAVABYAFUAVABXAFgAVQBZAFYAVQBYAFkAVwBbAFgAVwBaAFsAWABcAFkAWABbAFwAWgBeAFsAWgBdAF4AWwBfAFwAWwBeAF8AXQBhAF4AXQBgAGEAXgBiAF8AXgBhAGIAYABkAGEAYABjAGQAYQBlAGIAYQBkAGUAYwBnAGQAYwBmAGcAZABoAGUAZABnAGgAZgBqAGcAZgBpAGoAZwBrAGgAZwBqAGsAaQBtAGoAaQBsAG0AagBuAGsAagBtAG4AbABwAG0AbABvAHAAbQBxAG4AbQBwAHEAbwBzAHAAbwByAHMAcAB0AHEAcABzAHQAcgB2AHMAcgB1AHYAcwB3AHQAcwB2AHcAdQB5AHYAdQB4AHkAdgB6AHcAdgB5AHoAeAB8AHkAeAB7AHwAeQB9AHoAeQB8AH0AewB/AHwAewB+AH8AfACAAH0AfAB/AIAAfgCCAH8AfgCBAIIAfwCDAIAAfwCCAIMAgQCFAIIAgQCEAIUAggCGAIMAggCFAIYAhACIAIUAhACHAIgAhQCJAIYAhQCIAIkAhwCLAIgAhwCKAIsAiACMAIkAiACLAIwAigCOAIsAigCNAI4AiwCPAIwAiwCOAI8AjQCRAI4AjQCQAJEAjgCSAI8AjgCRAJIA"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 147,
+"vertex_data": PackedByteArray("AAAAAAAAAAAAABBBAAAAAAAAAACamV9BAAAAAAAAAACamZdBvl2WPwAAAACgxA5BOnzpPwAAAADkr11BW00eQAAAAACUTZZBbBQVQAAAAADkFwtB3XxnQAAAAAAk+1dBqPKcQAAAAAAyb5JB+GxcQAAAAADlCQVB0yKrQAAAAABYlE5BKg/oQAAAAABlD4xBAACQQAAAAABSavlAmpnfQAAAAACupEFBmpkXQQAAAAAZSoNBw1KvQAAAAABbfORAeh4IQQAAAADRZDFBk5M4QQAAAAB0i3BBkqXLQAAAAACSpctA7BseQQAAAADsGx5BEGVWQQAAAAAQZVZBW3zkQAAAAADDUq9A0WQxQQAAAAB6HghBdItwQQAAAACTkzhBUmr5QAAAAAAAAJBArqRBQQAAAACamd9AGUqDQQAAAACamRdB5QkFQQAAAAD4bFxAWJROQQAAAADTIqtAZQ+MQQAAAAAqD+hA5BcLQQAAAABsFBVAJPtXQQAAAADdfGdAMm+SQQAAAACo8pxAoMQOQQAAAAC+XZY/5K9dQQAAAAA6fOk/lE2WQQAAAABbTR5AAAAQQQAAAAAA1h4mmplfQQAAAAANo3YmmpmXQQAAAAANOKcmoMQOQQAAAAC+XZa/5K9dQQAAAAA6fOm/lE2WQQAAAABbTR7A5BcLQQAAAABsFBXAJPtXQQAAAADdfGfAMm+SQQAAAACo8pzA5QkFQQAAAAD4bFzAWJROQQAAAADTIqvAZQ+MQQAAAAAqD+jAUmr5QAAAAAAAAJDArqRBQQAAAACamd/AGUqDQQAAAACamRfBW3zkQAAAAADDUq/A0WQxQQAAAAB6HgjBdItwQQAAAACTkzjBkqXLQAAAAACSpcvA7BseQQAAAADsGx7BEGVWQQAAAAAQZVbBw1KvQAAAAABbfOTAeh4IQQAAAADRZDHBk5M4QQAAAAB0i3DBAACQQAAAAABSavnAmpnfQAAAAACupEHBmpkXQQAAAAAZSoPB+GxcQAAAAADlCQXB0yKrQAAAAABYlE7BKg/oQAAAAABlD4zBbBQVQAAAAADkFwvB3XxnQAAAAAAk+1fBqPKcQAAAAAAyb5LBvl2WPwAAAACgxA7BOnzpPwAAAADkr13BW00eQAAAAACUTZbBANaeJgAAAAAAABDBDaP2JgAAAACamV/BDTgnJwAAAACamZfBvl2WvwAAAACgxA7BOnzpvwAAAADkr13BW00ewAAAAACUTZbBbBQVwAAAAADkFwvB3XxnwAAAAAAk+1fBqPKcwAAAAAAyb5LB+GxcwAAAAADlCQXB0yKrwAAAAABYlE7BKg/owAAAAABlD4zBAACQwAAAAABSavnAmpnfwAAAAACupEHBmpkXwQAAAAAZSoPBw1KvwAAAAABbfOTAeh4IwQAAAADRZDHBk5M4wQAAAAB0i3DBkqXLwAAAAACSpcvA7BsewQAAAADsGx7BEGVWwQAAAAAQZVbBW3zkwAAAAADDUq/A0WQxwQAAAAB6HgjBdItwwQAAAACTkzjBUmr5wAAAAAAAAJDArqRBwQAAAACamd/AGUqDwQAAAACamRfB5QkFwQAAAAD4bFzAWJROwQAAAADTIqvAZQ+MwQAAAAAqD+jA5BcLwQAAAABsFBXAJPtXwQAAAADdfGfAMm+SwQAAAACo8pzAoMQOwQAAAAC+XZa/5K9dwQAAAAA6fOm/lE2WwQAAAABbTR7AAAAQwQAAAAAAQe6mmplfwQAAAABK+jinmpmXwQAAAAAT1HqnoMQOwQAAAAC+XZY/5K9dwQAAAAA6fOk/lE2WwQAAAABbTR5A5BcLwQAAAABsFBVAJPtXwQAAAADdfGdAMm+SwQAAAACo8pxA5QkFwQAAAAD4bFxAWJROwQAAAADTIqtAZQ+MwQAAAAAqD+hAUmr5wAAAAAAAAJBArqRBwQAAAACamd9AGUqDwQAAAACamRdBW3zkwAAAAADDUq9A0WQxwQAAAAB6HghBdItwwQAAAACTkzhBkqXLwAAAAACSpctA7BsewQAAAADsGx5BEGVWwQAAAAAQZVZBw1KvwAAAAABbfORAeh4IwQAAAADRZDFBk5M4wQAAAAB0i3BBAACQwAAAAABSavlAmpnfwAAAAACupEFBmpkXwQAAAAAZSoNB+GxcwAAAAADlCQVB0yKrwAAAAABYlE5BKg/owAAAAABlD4xBbBQVwAAAAADkFwtB3XxnwAAAAAAk+1dBqPKcwAAAAAAyb5JBvl2WvwAAAACgxA5BOnzpvwAAAADkr11BW00ewAAAAACUTZZBANYepwAAAAAAABBBDaN2pwAAAACamV9BDTinpwAAAACamZdB/3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+/")
+}]
+
+[node name="BossSet" type="Node3D" unique_id=246578087]
+script = ExtResource("1_3kpdg")
+decor = Array[Dictionary]([{
+"at": Array[Transform3D]([Transform3D(0.8444012, 0, 1.5233402, 0, 1.7417172, 0, -1.5233402, 0, 0.8444012, -18.716862, -0.05, -10.374926), Transform3D(0.8444012, 0, -1.5233402, 0, 1.7417172, 0, 1.5233402, 0, 0.8444012, 18.716862, -0.05, -10.374926)]),
+"scene": ExtResource("2_hbxma")
+}, {
+"at": Array[Transform3D]([Transform3D(0.10950635, 0, -0.9886753, 0, 0.99472135, 0, 0.9886753, 0, 0.10950635, -12.217178, -0.05, -17.447939), Transform3D(-0.7097555, 0, 0.6969345, 0, 0.99472135, 0, -0.6969345, 0, -0.7097555, 12.217178, -0.05, -17.447939), Transform3D(-0.36040115, 0, 0.92713624, 0, 0.99472135, 0, -0.92713624, 0, -0.36040115, -18.806784, -0.05, 9.999744), Transform3D(0.8033306, 0, 0.58662635, 0, 0.99472135, 0, -0.58662635, 0, 0.8033306, 18.806784, -0.05, 9.999744)]),
+"scene": ExtResource("3_b1ge7")
+}])
+motes = {
+"add": false,
+"color": Color(0.95, 0.8, 0.5, 0.6),
+"color2": Color(0.9, 0.72, 0.42, 0.5),
+"dir": Vector3(1.5, 0.1, 0.3),
+"size": 0.13
+}
+
+[node name="BossSarcophagus" type="Node3D" parent="." unique_id=731865145]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, -7.5)
+
+[node name="SarcophagusBase" type="StaticBody3D" parent="BossSarcophagus" unique_id=1443235374]
+
+[node name="WallN" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=134313029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, -0.92)
+material_override = SubResource("StandardMaterial3D_f04vn")
+mesh = SubResource("BoxMesh_sig03")
+
+[node name="WallS" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=2133062550]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, 0.92)
+material_override = SubResource("StandardMaterial3D_f04vn")
+mesh = SubResource("BoxMesh_gkmli")
+
+[node name="WallE" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=1928029440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.74, 0.58, 0)
+material_override = SubResource("StandardMaterial3D_f04vn")
+mesh = SubResource("BoxMesh_h1ato")
+
+[node name="WallW" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=50332747]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.74, 0.58, 0)
+material_override = SubResource("StandardMaterial3D_f04vn")
+mesh = SubResource("BoxMesh_2pl17")
+
+[node name="BaseRimGold" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=1973097245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+material_override = SubResource("StandardMaterial3D_nmslx")
+mesh = SubResource("BoxMesh_e52jy")
+
+[node name="InnerGlowCore" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusBase" unique_id=1478660514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+material_override = SubResource("StandardMaterial3D_lw7uh")
+mesh = SubResource("BoxMesh_a8hpb")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BossSarcophagus/SarcophagusBase" unique_id=642242688]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+shape = SubResource("BoxShape3D_mhw6w")
+
+[node name="SarcophagusLid" type="Node3D" parent="BossSarcophagus" unique_id=2111791839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.16, 0)
+
+[node name="LidSlab" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=904201294]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+material_override = SubResource("StandardMaterial3D_aflyb")
+mesh = SubResource("BoxMesh_0bcpy")
+
+[node name="LidCrownSpine" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=1257834405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+material_override = SubResource("StandardMaterial3D_nmslx")
+mesh = SubResource("BoxMesh_6py8l")
+
+[node name="LidRuneSeal" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=483822588]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0.52, 0)
+material_override = SubResource("StandardMaterial3D_lw7uh")
+mesh = SubResource("BoxMesh_gro33")
+
+[node name="LidTrim_-0_72" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=534363090]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, -0.72)
+material_override = SubResource("StandardMaterial3D_nmslx")
+mesh = SubResource("BoxMesh_5tgik")
+
+[node name="LidTrim_0_72" type="MeshInstance3D" parent="BossSarcophagus/SarcophagusLid" unique_id=1540228701]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0.72)
+material_override = SubResource("StandardMaterial3D_nmslx")
+mesh = SubResource("BoxMesh_7po2b")
+
+[node name="TombGlowLight" type="OmniLight3D" parent="BossSarcophagus" unique_id=591580418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.45, 0)
+light_color = Color(1, 0.74, 0.28, 1)
+light_energy = 0.0
+omni_range = 11.0
+
+[node name="TombShockwaveRing" type="MeshInstance3D" parent="BossSarcophagus" unique_id=1257138267]
+transform = Transform3D(0.5, 0, 0, 0, 0.2, 0, 0, 0, 0.5, 0, 0.12, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_hyknk")
+mesh = SubResource("TorusMesh_88twu")
+
+[node name="CoverPillars" type="Node3D" parent="." unique_id=504681210]
+
+[node name="CoverPillar_NW" type="StaticBody3D" parent="CoverPillars" unique_id=1028860371 groups=["solar_cover_pillar"] instance=ExtResource("8_khxjm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8, 0, -9.8)
+
+[node name="CoverPillar_NE" type="StaticBody3D" parent="CoverPillars" unique_id=860718718 groups=["solar_cover_pillar"] instance=ExtResource("8_khxjm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0, -9.8)
+
+[node name="CoverPillar_SW" type="StaticBody3D" parent="CoverPillars" unique_id=1718211880 groups=["solar_cover_pillar"] instance=ExtResource("8_khxjm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8, 0, 9.8)
+
+[node name="CoverPillar_SE" type="StaticBody3D" parent="CoverPillars" unique_id=1800501824 groups=["solar_cover_pillar"] instance=ExtResource("8_khxjm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0, 9.8)
+
+[node name="PharaohKhafraBoss" type="CharacterBody3D" parent="." unique_id=1346156562]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -7.5)
+script = ExtResource("9_io20u")
+arena_center = Vector3(0, 0, 0)
+arena_min = Vector2(-12.5, -12.5)
+arena_max = Vector2(12.5, 12.5)
+front_dir = Vector3(0, 0, 1)
+wave_ring_max_radius = 26.0
+display_name = "Pharaoh Khafra"
+size_class = 3
+max_hp = 1000.0
+damage = 2
+move_speed = 3.6
+turn_speed = 8.0
+detect_radius = 65.0
+leash_radius = 70.0
+leash_time = 15.0
+attack_range = 16.0
+windup_time = 1.25
+recover_time = 1.5
+patrol_radius = 0.0
+interruptible = false
+knockback_immune = true
+solid_to_player = false
+start_active = false
+sleep_distance = 0.0
+weapon_reactions = false
+model_path = "res://assets/models/enemies/desert/pharaoh_khafra/pharaoh_khafra.glb"
+model_scale = 1.3
+heal_drop_chance = 0.0
+
+[node name="PyramidBossRoomController" type="Node3D" parent="." unique_id=1994041483]
+script = ExtResource("10_oa8dd")
+sarcophagus_base_path = NodePath("../BossSarcophagus/SarcophagusBase")
+sarcophagus_lid_path = NodePath("../BossSarcophagus/SarcophagusLid")
+tomb_glow_light_path = NodePath("../BossSarcophagus/TombGlowLight")
+tomb_shockwave_path = NodePath("../BossSarcophagus/TombShockwaveRing")
+boss_path = NodePath("../PharaohKhafraBoss")
+boss_emerge_target = Vector3(0, 0, -3.5)
+hud = NodePath("../../HUD/GameHud")
+cinematic_time_scale = 0.8
+in_arena = true
+heal_half_size = 11.0
+
+[node name="Overgrowth" type="MeshInstance3D" parent="." unique_id=181262673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
+material_override = SubResource("ShaderMaterial_4tc38")
+cast_shadow = 0
+mesh = SubResource("ArrayMesh_5oxc8")

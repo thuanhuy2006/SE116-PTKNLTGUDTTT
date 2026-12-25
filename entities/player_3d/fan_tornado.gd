@@ -436,7 +436,11 @@ func _pull_enemies(_delta: float, deal_tick: bool) -> void:
 
 		if deal_tick and tick_damage > 0.0:
 			var hurt := enemy.get_node_or_null("HurtArea3D") as HurtArea3D
+			if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+				caster.call("begin_hit_source", "skill_e", &"Fan")
 			if hurt != null:
 				hurt.take_damage(Vector3.ZERO, tick_damage)
 			elif enemy.has_method("take_damage"):
 				enemy.call("take_damage", tick_damage)
+			if caster != null and is_instance_valid(caster) and caster.has_method("begin_hit_source"):
+				caster.call("end_hit_source")

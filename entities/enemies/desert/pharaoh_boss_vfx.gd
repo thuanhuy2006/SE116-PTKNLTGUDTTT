@@ -840,6 +840,28 @@ static func spawn_blink_vortex(host: Node, pos: Vector3, is_solar: bool) -> Node
 	return vfx
 
 
+## Tia Quang Pháo từ `from` tới `to`: vật chặn đầu tiên. `cover` = cột che thật (người chơi nấp được). Tảng đá Búa, Trụ Hồi
+## Máu, Cầu Cát, quái… không cản được Quang Pháo: tia đi xuyên qua. Vùng sáng trên sàn và sát thương đều hỏi hàm này.
+static func supernova_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array[RID]) -> Dictionary:
+	var ex := exclude.duplicate()
+	for _i in 12:
+		var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+		q.exclude = ex
+		var res := space.intersect_ray(q)
+		if res.is_empty():
+			break
+		var col := res.collider as Node
+		var n := col
+		while n != null:
+			if n.is_in_group(&"solar_cover_pillar") or n.is_in_group(&"solar_cover_blocker"):
+				return {"hit": true, "cover": true, "position": res.position}
+			n = n.get_parent()
+		if col is StaticBody3D and not (col.is_in_group(&"dragon_rock") or col.is_in_group(&"tail_hittable")):
+			return {"hit": true, "cover": false, "position": res.position}      # tường phòng / rìa sân
+		ex.append(res.rid)
+	return {"hit": false, "cover": false, "position": to}
+
+
 ## Quét tia vật lý 360° tính đa giác tầm nhìn của Quang Pháo Mặt Trời (bị chặn bởi tường & 4 Cột góc NW / SW / NE / SE)
 static func sample_supernova_visibility(
 	space: PhysicsDirectSpaceState3D,
@@ -862,18 +884,11 @@ static func sample_supernova_visibility(
 		var hit_pos := ray_origin + dir * max_radius
 
 		if space != null:
-			var q := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + dir * max_radius, 1)
-			q.exclude = exclude_rids
-			var res := space.intersect_ray(q)
-			if not res.is_empty():
-				hit_pos = res["position"]
+			var res := supernova_ray(space, ray_origin, hit_pos, exclude_rids)
+			if res.hit:
+				hit_pos = res.position
 				dist_v = maxf(Vector2(hit_pos.x - origin.x, hit_pos.z - origin.z).length(), 0.5)
-				var col := res.get("collider") as Node
-				while col != null:
-					if col.is_in_group(&"solar_cover_pillar") or col.is_in_group(&"solar_cover_blocker"):
-						is_pil = true
-						break
-					col = col.get_parent()
+				is_pil = res.cover
 
 		dirs.append(dir)
 		dists.append(dist_v)

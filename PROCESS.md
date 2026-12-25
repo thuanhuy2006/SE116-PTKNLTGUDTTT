@@ -911,6 +911,79 @@ Hiện trạng liên quan điện thoại:
     Ảnh chụp trước / sau giống nhau. Chưa đo trên điện thoại thật.
   - Mức Vừa còn lại chủ yếu do bóng mặt trời (tắt: 421 → 274 lần vẽ) và số điểm ảnh; shader mặt đất bản nhẹ trên PC chỉ +0–4 FPS → không đổi.
   - Bỏ bảng "TEST pha" + phím F5 / F6 / F7 + giữ Alt ở màn boss Núi (`MountainBossController`, `RedDragonBoss.debug_set_phase`).
+- **2026-12-24** – Vô Tận (nhánh `redesign_endless_mode`): đo thật trên REDMI Note 15 Pro (Chrome, mức Thấp, khóa 30 / 45) và
+  Chrome máy tính (Intel UHD, mức Vừa). Trước → sau:
+  - Điện thoại: Vua Đầm Lầy 24,2 → 30,0 FPS (lượt vẽ 367 → 148, khựng > 50 ms 35 → 6 lần) · Pharaoh 26,3 → 29,3 (khựng nặng
+    nhất 1,20 → 0,22 s) · Hỏa Long 40,1 → 43,0 (0,63 → 0,13 s) · Elderroot 43 (chưa đo bản trước) · trận thường
+    27–30 → 29–30 (0,53 → 0,2–0,3 s) · con quái đầu tiên 0,40–0,45 → 0,12 s. Vào sân 7–12,5 → 9–15 s (dao động theo nhiệt),
+    vào Boss 7–10 → 4–8 s. Bộ nhớ Chrome (PSS) ~239 MB.
+  - Máy tính: Vua Đầm Lầy 37 → 56 FPS (490 → 230 lượt vẽ), vào 36 → 13 s; Elderroot vào 29 → 10 s; trận thường 81–90 FPS;
+    E Kiếm lần đầu 1,7–3,0 → 0,28 s; đòn Búa lần đầu (tảng đá trồi) khựng 0,6–0,85 s – đã sửa ở đợt 2. Vào sân lần đầu vẫn ~20 s
+    (166 chương trình shader, ~110 ms mỗi cái).
+  - Gói điện thoại `.pck` 166,8 → 142,1 MB (bỏ .ogv, ảnh Vua Đầm Lầy + Destina ≤ 1024). Vẫn trên mốc 100 MB.
+  - Đã thử và BỎ: biên dịch đồng loạt bằng `KHR_parallel_shader_compile` (16,5 so với 18 s – không đáng), bật glow ở sân.
+  - Bẫy khi đo: Chrome điện thoại giữ gói cũ trong bộ nhớ đệm khi xuất đè cùng tên → máy chủ gửi `Cache-Control: no-store` và
+    đổi tên `.pck` mỗi bản. Máy tính nóng lên thì thời gian dịch shader dài gấp đôi → so bằng SỐ chương trình (`__glz.linked`).
+- **2026-12-24 (đợt 2)** – Vô Tận, đo Chrome máy tính (Intel UHD, mức Vừa) trước → sau:
+  - Vào sân lần đầu 18–21 → 13–14 s (166 → 141 chương trình shader). Đòn Búa lần đầu 0,83 → 0,03 s; con quái đầu tiên 0,26 → 0,02 s;
+    Quạt, Súng: 0 shader phải dịch lúc đánh.
+  - Elderroot: khựng nặng nhất 0,81–0,98 → 0,07 s, 59 FPS, vào 15 → 6,8 s. Pharaoh: vào 26 → 17 s, 54 FPS, khựng nặng nhất 0,24 s.
+  - Điện thoại (REDMI Note 15 Pro, Thấp): trận thường 30, Pharaoh 29,8, Elderroot 44,6 FPS (chạm mức khóa); vào sân 7–9,5 s, vào Boss ~5 s.
+  - Nguyên nhân tìm ra: (1) đèn chớp của chiêu tạo biến thể shader cho mọi vật trong tầm, kể cả unshaded → `FlashLight`; (2) tảng đá Búa mọc
+    giữa trận → `CameraOcclusionController` đọc ngược mesh từ GPU → `SPAWNED_OCCLUDERS`; (3) phòng Pharaoh có 2 đèn trời; (4) khung đầu của
+    `ShaderWarmup` không vẽ lượt màu → mục đầu tiên bị sót.
+  - Gói tải: itch.io tự nén `.pck` → người chơi tải ~105 MB (file 142 MB). Thử nén lại video chiêu R Quạt: chỉ bớt 1,7 MB mà kém nét 2 dB → BỎ.
+  - Còn lại: Pharaoh máy tính vẫn 4–5 cú khựng 0,15–0,24 s (dịch shader lúc đánh) và vào phòng 17 s (14 đèn điểm đặt sẵn).
+  - Cách đo: chèn vào `index.html` bản thử đoạn ghi `#define` của từng chương trình (`__glz.src`) + bọc hàm WebGL theo khung → biết cú khựng là
+    dịch shader hay đọc ngược GPU.
+
+### 2026-12-24 – Vô Tận: phòng Pharaoh và Hỏa Long trên máy tính
+
+Chrome, Intel UHD, mức Vừa (trước = bản `ddc22389`):
+
+| | Trước | Sau |
+|---|---|---|
+| Vào Pharaoh | 17 s | 8,5–9 s |
+| Pharaoh, nửa đầu | 54 FPS, khựng 0,21–0,24 s | 57–58 FPS, khựng 0,09 s |
+| Pharaoh, có khiên + 3 trụ | 33 FPS | 41 FPS |
+| Vào Hỏa Long | 14 s | 5 s |
+| Hỏa Long, nửa đầu | 46 FPS (lúc máy nóng), khựng 0,17 s | 56–57 FPS, khựng 0,11–0,14 s |
+| Hỏa Long, giai đoạn 2 | chưa đo | 52 FPS, khựng 0,06 s |
+
+- Nguyên nhân: hạt dùng `SphereMesh` mặc định (tàn lửa 507k + mây 374k + lửa rồng 1,3 triệu tam giác); đèn phòng × hiệu ứng = nhiều biến thể shader; bóng mặt trời ~200 lượt vẽ ở phòng kín; nhiễu tính cả ở chỗ trong suốt (`sand_pillar_dissolve`, `wind_ground_ring` – đã so từng điểm ảnh, không đổi).
+- Sửa lỗi của đợt trước: bỏ `TombFillLight` nhưng controller vẫn kéo sáng nền về 0,52 / 0,72 → phòng tối đi giữa trận.
+- REDMI Note 15 Pro, mức Thấp: Pharaoh 29–30 FPS cả hai giai đoạn; Hỏa Long 45 / 42 FPS (lúc đổi giai đoạn khựng một lần 0,26 s).
+- Còn lại: Pharaoh lúc có khiên bị giới hạn bởi card đồ họa (3 phễu cát + dải hồi máu phủ rộng).
+
+### 2026-12-24 (2) – Bộ nhớ tăng dần khi chơi lâu trên web
+
+- Đo 9 phút Vô Tận trên REDMI Note 15 Pro: FPS giữ nguyên (30 / 45), node – mesh – ảnh không tăng, nhưng thẻ Chrome từ 0,9 GB lên 2,3 GB. Nguyên nhân: Godot chép cả bài nhạc mỗi lần phát, bản cũ chờ trình duyệt dọn.
+- Sửa ở `tools/web/web_media.js` (dùng chung bộ đệm). REDMI, 5,5 phút: 1,57 → 1,07 GB, 2 phút cuối không tăng. Chrome máy tính sau 5 vòng sân + Boss: bộ nhớ JS 443 → 271 MB. So trên Web Audio thật (phát, phát lại, lặp, chồng nhau): lệch 0 ở mọi mẫu âm.
+- Thời gian vào map cốt truyện lần đầu (Chrome, Intel UHD, Vừa): Sa mạc 47 s, Rừng 35 s, Đầm lầy 33 s, Núi 32 s – chưa xử lý.
+
+### 2026-12-25 – Vô Tận dùng Hỏa Long mới của dev, đo Chrome máy tính (Intel UHD, mức Vừa, Giai đoạn 5)
+- Gộp `dev` (rồng viết lại: chồm / đập / quật đuôi / mưa thiên thạch / táp) vào nhánh Vô Tận: một script dùng chung, khác biệt ở nhóm
+  export "Đấu trường Vô Tận" + `in_arena`.
+- FPS xuất hiện / đánh / pha sau: 60 / 58 / 58; khung nặng nhất 64 / 182 / 99 ms; lượt vẽ p50 111 / 144 / 165. Dọn sẵn trong quầy 2,9 s.
+- Vệt lửa trên đất: khối cầu 4.224 → 144 tam giác mỗi hạt (cả cốt truyện); sân Vô Tận dùng hạt lửa phẳng.
+- Trượt sẵn trên `dev` (không do nhánh này): `smith_autotest` 2 mục, `progression_autotest` 4 mục.
+- Chưa đo trên điện thoại.
+
+### 2026-12-24 (3) – Vô Tận: Boss ra ngay trong sân, đo Chrome máy tính (Intel UHD, mức Vừa)
+- Bỏ đổi scene: phần nạp cảnh Boss 3–411 ms lúc Cửa hàng đang mở (trước: màn tải 5–17 s tùy phòng).
+- **Khựng lúc Boss hiện ra**: Pharaoh 2,6 s · Elderroot 2,4 s (+ 1,6 s lúc đánh) · Vua Đầm Lầy 1,95 s · Hỏa Long 0,42 s = dịch shader
+  lần đầu (11–12 chương trình). Sửa: `EndlessArena._warm_boss_set` → `ShaderWarmup.trickle` vẽ dần vật liệu của Boss (chôn dưới
+  sàn, từng cái một, cả bản có đèn chớp) CHỈ khi bảng chọn / Cửa hàng đang mở. Khung nặng nhất lúc Boss hiện ra còn 55 / 197 /
+  183 / 97 ms; shader mới lúc đánh 0–3. Đổi lại lúc mở bảng đầu Giai đoạn có vài nhịp khựng (nặng nhất 0,3–1,0 s, xong trong
+  2–7 s) – bảng đứng yên nên ít thấy.
+- **Hỏa Long gầm gọi sét**: mỗi khúc tia là một mesh mới (~70 mesh / nhịp). Giờ mỗi tia là 1 MultiMesh dùng chung khối hộp; script +
+  vật lý lúc gầm 37 → 22 ms / khung (bản máy tính). Web, đo xen kẽ mới / cũ / mới: khung > 50 ms ở pha sau 0 / 21 / 3, lượt vẽ
+  nhiều nhất 376 → ~205.
+- FPS trung bình (hiện ra / đánh / pha sau): Pharaoh 73 / 54 / 31 · Elderroot 55 / 55 / 52 · Vua Đầm Lầy 61 / 47 / 44 ·
+  Hỏa Long 75 / 64 / 63–68. Cùng một bản, máy bận thì số dao động tới ±40% → so hai bản phải đo xen kẽ.
+- **Còn**: Pharaoh lúc có khiên ~31–38 FPS (quái kèm + Trụ Hồi Máu, ~340 lượt vẽ). Vào sân 21–26 s trên máy đo này.
+- **CHƯA đo điện thoại** cho phần Boss trong sân (gói đã xuất được, máy chưa cắm).
+- Test: `endless_boss_in_arena` (decor / pharaoh / elderroot / mire / dragon), `endless_boss_warm`.
 
 ## Nguồn tham khảo
 

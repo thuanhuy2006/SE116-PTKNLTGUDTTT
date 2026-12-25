@@ -152,7 +152,6 @@ mouse_filter = 2
 script = ExtResource("2_btn")
 id = &"weapon_sword"
 icon = ExtResource("4_sword")
-label_text = "Kiếm"
 label_side = 1
 icon_ratio = 0.62
 
@@ -166,7 +165,6 @@ mouse_filter = 2
 script = ExtResource("2_btn")
 id = &"weapon_fan"
 icon = ExtResource("5_fan")
-label_text = "Quạt"
 label_side = 1
 icon_ratio = 0.62
 
@@ -180,7 +178,6 @@ mouse_filter = 2
 script = ExtResource("2_btn")
 id = &"weapon_gun"
 icon = ExtResource("6_gun")
-label_text = "Súng"
 label_side = 1
 icon_ratio = 0.62
 
@@ -194,7 +191,6 @@ mouse_filter = 2
 script = ExtResource("2_btn")
 id = &"weapon_hammer"
 icon = ExtResource("7_hammer")
-label_text = "Búa"
 label_side = 1
 icon_ratio = 0.62
 

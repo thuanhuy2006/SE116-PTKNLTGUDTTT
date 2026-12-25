@@ -94,13 +94,16 @@ func damage_light(amount: int, from_pos: Vector3) -> void:
 	damage(amount, from_pos)
 
 
+func is_immune() -> bool:
+	# Thần Lôi (Ultimate Búa) của Foxy3D: bất tử hoàn toàn
+	return _invuln > 0.0 or _quiet_immune > 0.0 or immune \
+			or (_body != null and _body.has_method("is_damage_immune") and bool(_body.call("is_damage_immune")))
+
+
 func damage(amount: int, from_pos: Vector3) -> void:
 	last_light = light_next
 	light_next = false
-	if _invuln > 0.0 or _quiet_immune > 0.0 or hp <= 0 or immune:
-		return
-	# Thần Lôi (Ultimate Búa) của Foxy3D: bất tử hoàn toàn
-	if _body != null and _body.has_method("is_damage_immune") and bool(_body.call("is_damage_immune")):
+	if hp <= 0 or is_immune():
 		return
 	# Endless: giảm sát thương + Giáp Ảo, rồi Tim Phượng Hoàng chặn đòn chí tử. Cốt truyện: không có modifier.
 	var mod := _combat_modifier()

@@ -8,4 +8,4 @@ id = "stat_crit_rate"
 display_name = "Tỉ lệ Chí mạng"
 values = {"crit_rate": [0.05, 0.09, 0.15, 0.22]}
 costs = PackedInt32Array(3, 5, 8, 12)
-description = "Cộng dồn (trần 100%, dư chuyển nhẹ sang ST Chí mạng)."
+description = "Tổng tối đa 100%, phần dư đổi một nửa thành ST chí mạng."

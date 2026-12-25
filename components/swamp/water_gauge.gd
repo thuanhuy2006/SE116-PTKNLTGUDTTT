@@ -255,6 +255,8 @@ func _spark(col: Color) -> void:
 	p.initial_velocity_max = 4.0
 	p.gravity = Vector3(0, -6, 0)
 	var sm := SphereMesh.new()
+	sm.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	sm.rings = 3
 	sm.radius = 0.07
 	sm.height = 0.14
 	var m := StandardMaterial3D.new()

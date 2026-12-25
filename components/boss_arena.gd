@@ -115,7 +115,9 @@ func _on_defeated() -> void:
 	boss_defeated.emit()
 	var bpos := (_boss as Node3D).global_position
 	var rematch := reward_weapon != &"" and reward_save_key != "" and WeaponPickup.has_weapon(reward_save_key)
-	get_tree().call_group("hud", "flash_message", rematch_text if rematch else defeat_text, 4.0)
+	var line := rematch_text if rematch else defeat_text
+	if line != "":
+		get_tree().call_group("hud", "flash_message", line, 4.0)
 	# vệt tím ngoài hành tinh tan dần
 	var c := get_node_or_null(corruption) as Node3D
 	if c:

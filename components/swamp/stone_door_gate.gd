@@ -149,6 +149,8 @@ func _dust() -> void:
 	p.scale_amount_min = 1.0
 	p.scale_amount_max = 2.2
 	var sm := SphereMesh.new()
+	sm.radial_segments = 12   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+	sm.rings = 6
 	sm.radius = 0.3
 	sm.height = 0.6
 	var m := StandardMaterial3D.new()

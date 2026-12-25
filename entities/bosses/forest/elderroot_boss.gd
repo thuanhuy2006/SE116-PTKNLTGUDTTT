@@ -205,6 +205,10 @@ enum State { DORMANT, INTRO, CHASE, CLAW, ROOT, ROAR, SHIELD, STUN, DEAD, LEAP, 
 @export var arena_center := Vector3.ZERO
 ## bật: tâm sàn = chỗ boss đứng lúc vào scene (bỏ qua `arena_center`)
 @export var arena_center_from_boss := true
+## Trận trong Đấu trường Vô Tận: cảnh xuất hiện ngắn tại sân, chuyển pha và gục không cắt cảnh, rễ dừng ở mép sân
+@export var in_arena := false
+## Pha 2 trời tối tới mức nào (1 = tối hẳn như trảng rừng)
+@export_range(0.0, 1.0) var dark_strength := 1.0
 ## bán kính sàn: mọi vệt rễ (trừ rễ xoáy) là dây cung của vòng này – xuất phát trên vòng, đâm thẳng tới mép bên kia
 @export var arena_radius := 13.0
 ## boss không đi / nhào ra xa tâm sàn quá bán kính này (chừa khe ≥ 3 m tới mép / cổng – Foxy không bị ép kẹt)
@@ -463,7 +467,10 @@ func start_fight() -> void:
 	_summon_cd = flower_first_delay
 	if not _intro_done:
 		_intro_done = true
-		_play_intro()
+		if in_arena:
+			_arena_intro()
+		else:
+			_play_intro()
 	elif _next_th >= 2:
 		_model.visible = true
 		_start_final()
@@ -2796,6 +2803,8 @@ class SeedStrike extends Node3D:
 		p.initial_velocity_min = 2.0
 		p.initial_velocity_max = 5.0
 		var m := SphereMesh.new()
+		m.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+		m.rings = 3
 		m.radius = 0.08
 		m.height = 0.16
 		m.material = _mat(Color(1.0, 0.7, 0.3, 1.0))
@@ -3966,7 +3975,8 @@ func _enter_phase2() -> void:
 	face.y = 0.0
 	var fdir := face.normalized() if face.length() > 0.1 else Vector3.BACK
 	var side := fdir.cross(Vector3.UP).normalized()
-	_cine_begin()
+	if not in_arena:
+		_cine_begin()
 	_cam_set(target + fdir * 10.0 + side * 3.5 + Vector3.UP * 1.0, target + Vector3.UP * 4.5)
 	# nhảy lùi về mép bắc
 	_play("Idle", 0.4)
@@ -3989,13 +3999,13 @@ func _enter_phase2() -> void:
 	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
 	_corruption_on(false)
 	_cam_to(target + fdir * 7.0 + side * 2.4 + Vector3.UP * 0.6, target + Vector3.UP * 5.8, 1.4)
-	await get_tree().create_timer(roar_time).timeout
+	await get_tree().create_timer(0.9 if in_arena else roar_time).timeout
 	if my != _phase_id or state != State.TRANSITION:
 		return
 	get_tree().call_group("hud", "flash_message", phase2_banner, 2.4)
 	if is_instance_valid(_prev_cam):
 		_cam_to(_prev_cam.global_position, _player.global_position if _player else arena_center, 0.6)
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(0.1 if in_arena else 0.65).timeout
 	if my != _phase_id or state != State.TRANSITION:
 		return
 	_cine_end()
@@ -4115,7 +4125,8 @@ func _erupt_update() -> void:
 		var angs: Array = [-25.0, 0.0, 25.0] if n == 3 else ([0.0, 25.0] if _rng.randf() < 0.5 else [0.0, -25.0])
 		for a in angs:
 			var dir := base.rotated(Vector3.UP, deg_to_rad(a))
-			_add_bulge_lane(Vector3(hands.x, global_position.y, hands.z), dir, erupt_length)
+			var from := Vector3(hands.x, global_position.y, hands.z)
+			_add_bulge_lane(from, dir, minf(erupt_length, _to_rim(from, dir)) if in_arena else erupt_length)
 	elif _t >= erupt_windup + 1.0:
 		_erupt_count += 1
 		if _erupt_count >= erupts_per_rest:
@@ -4224,6 +4235,13 @@ func _start_final() -> void:
 	_tint.set_shader_parameter("tint", Color(1, 1, 1, 0.0))
 	if _anim:
 		_anim.speed_scale = 1.0
+	if in_arena:      # hạ luôn, không cảnh kết liễu
+		hp = 0.0
+		boss_health_changed.emit(hp, max_hp)
+		_hitstop(0.12)
+		_wood_chips(Vector3.FORWARD, 24)
+		_die()
+		return
 	_cine_end()
 	_start_finisher()
 
@@ -4354,6 +4372,45 @@ func _play_intro() -> void:
 	if not await _iwait(0.8, my):
 		return
 	_intro_end(false)
+
+
+## Cảnh xuất hiện trong Đấu trường (~3 s): camera chơi lia tới, Elderroot trồi lên, gầm, camera về rồi đánh
+func _arena_intro() -> void:
+	_intro_id += 1
+	var my := _intro_id
+	_set_state(State.INTRO)
+	if _player:
+		_player.set("cinematic_lock", true)
+		_player.set("velocity", Vector3.ZERO)
+		if _player.has_method("focus_camera_on"):
+			_player.call("focus_camera_on", global_position + Vector3(0, 2.0, 1.5), 0.7)
+	_model.visible = true
+	var L := 2.2
+	_play("Spawn_Intro", maxf(_clip_len("Spawn_Intro") / L, 1.0))
+	_dust_ring(global_position, 5.0, 0.6)
+	_dust_puff(global_position, 22)
+	_spark(Color(0.45, 0.85, 0.3), 26)
+	_shake(0.3)
+	if not await _iwait(L * 0.6, my):
+		return
+	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.92)
+	_shake(0.35)
+	if not await _iwait(L * 0.4, my):
+		return
+	for _i in 20:      # camera về tới Foxy rồi mới đánh
+		if _player == null or not bool(_player.get("_focusing")):
+			break
+		if not await _iwait(0.1, my):
+			return
+	_intro_end(false)
+
+
+## Khoảng từ `origin` theo `dir` tới mép sân (`arena_radius`)
+func _to_rim(origin: Vector3, dir: Vector3) -> float:
+	var q := origin - arena_center
+	q.y = 0.0
+	var qd := q.dot(dir)
+	return -qd + sqrt(maxf(qd * qd - q.length_squared() + arena_radius * arena_radius, 0.0))
 
 
 func _is_skip_input(event: InputEvent) -> bool:
@@ -4492,21 +4549,21 @@ func _dark_env(on: bool, time: float) -> void:
 			_env_orig["sun_c"] = _sun.light_color
 	var tw: Tween = create_tween().set_parallel() if time > 0.0 else null
 	for k in DARK_ENV:
-		var v: Variant = DARK_ENV[k] if on else _env_orig[k]
+		var v: Variant = lerp(_env_orig[k], DARK_ENV[k], dark_strength) if on else _env_orig[k]
 		if tw:
 			tw.tween_property(_env, k, v, time)
 		else:
 			_env.set(k, v)
 	if _sky:
 		for k in DARK_SKY:
-			var v2: Variant = DARK_SKY[k] if on else _env_orig["sky:" + k]
+			var v2: Variant = lerp(_env_orig["sky:" + k], DARK_SKY[k], dark_strength) if on else _env_orig["sky:" + k]
 			if tw:
 				tw.tween_property(_sky, k, v2, time)
 			else:
 				_sky.set(k, v2)
 	if _sun:
-		var e: float = float(_env_orig["sun_e"]) * (0.35 if on else 1.0)
-		var c: Color = Color(0.72, 0.55, 1.0) if on else _env_orig["sun_c"]
+		var e: float = float(_env_orig["sun_e"]) * (lerpf(1.0, 0.35, dark_strength) if on else 1.0)
+		var c: Color = (_env_orig["sun_c"] as Color).lerp(Color(0.72, 0.55, 1.0), dark_strength) if on else _env_orig["sun_c"]
 		if tw:
 			tw.tween_property(_sun, "light_energy", e, time)
 			tw.tween_property(_sun, "light_color", c, time)
@@ -4526,6 +4583,8 @@ func _dark_env(on: bool, time: float) -> void:
 		_spores.initial_velocity_min = 0.1
 		_spores.initial_velocity_max = 0.4
 		var sm := SphereMesh.new()
+		sm.radial_segments = 6   # cầu mặc định của Godot 4.224 tam giác – nhân số hạt thì rất nặng
+		sm.rings = 3
 		sm.radius = 0.06
 		sm.height = 0.12
 		var m := StandardMaterial3D.new()

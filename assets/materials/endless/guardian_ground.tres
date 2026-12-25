@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/guardian_arena_ground.gdshader" id="1_qks7w"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_dirt_rd.jpg" id="2_6rcyk"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_grass_rd.jpg" id="3_o0hwk"]
+[ext_resource type="Texture2D" path="res://assets/textures/wind_noise_16_6.png" id="4_7w1gj"]
+[ext_resource type="Texture2D" path="res://assets/textures/endless/guardian_stone.png" id="5_qdtw0"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_qks7w")
+shader_parameter/grass_tex = ExtResource("3_o0hwk")
+shader_parameter/dirt_tex = ExtResource("2_6rcyk")
+shader_parameter/stone_tex = ExtResource("5_qdtw0")
+shader_parameter/noise_tex = ExtResource("4_7w1gj")
+shader_parameter/grass_tint = null
+shader_parameter/dirt_tint = null
+shader_parameter/rock_tint = null
+shader_parameter/crack_color = null
+shader_parameter/depth_dark = null
+shader_parameter/corruption = null

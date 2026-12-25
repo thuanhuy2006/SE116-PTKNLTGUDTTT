@@ -25,6 +25,10 @@ extends Node3D
 @export var hud_path: NodePath
 @export var arena_trigger_path: NodePath
 @export var rocks_parent_path: NodePath
+## Trận trong Đấu trường Vô Tận (levels/endless/bosses/dragon_set.tscn): camera + ngắm như lúc đánh quái thường, không mây, không
+## đá chắn cầu thang, không khóa chuột, không cắt cảnh dạy dựng đá / cảnh chết; cảnh Boss gọi `begin_in_arena`
+@export var in_arena := false
+@export var arena_zoom := 1.6
 ## Chỗ rồng trồi lên (mép bắc sân, dưới vực) và chỗ rồng đáp
 @export var emerge_point := Vector3(0, 0, -34)
 @export var land_point := Vector3(0, 0, -8)
@@ -123,7 +127,8 @@ const ProxyBatch := preload("res://components/perf/proxy_batch.gd")
 
 func _ready() -> void:
 	add_to_group(&"rock_wall_handler")   # màn Rồng tự dựng đá (Foxy3D không dựng tường đá chung)
-	add_to_group(&"touch_look")          # bản điện thoại: vuốt nửa phải màn hình xoay camera (TouchHost)
+	if not in_arena:
+		add_to_group(&"touch_look")          # bản điện thoại: vuốt nửa phải màn hình xoay camera (TouchHost)
 	boss = get_node_or_null(boss_path) as RedDragonBoss
 	hud = get_node_or_null(hud_path)
 	_rocks_parent = get_node_or_null(rocks_parent_path)
@@ -133,6 +138,11 @@ func _ready() -> void:
 	player = lvl.get("player") as Node3D if lvl and "player" in lvl else null
 	if player == null:
 		player = get_tree().get_first_node_in_group("player") as Node3D
+	if in_arena:
+		if boss:
+			boss.defeated.connect(_on_defeated)
+			boss.set("_fire_demo_done", true)
+		return
 	# chạy cả khi tạm dừng (Esc / túi đồ) để thả chuột ra, rồi khóa lại khi chơi tiếp
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_crosshair()
@@ -149,15 +159,12 @@ func _ready() -> void:
 		if boss.has_signal("first_fire_demo_started"):
 			boss.first_fire_demo_started.connect(_on_first_fire_demo)
 			boss.fire_charging.connect(_on_fire_charging)
-			boss.set("_fire_demo_done", _rock_demo_seen)
+			boss.set("_fire_demo_done", _rock_demo_seen or endless_mode())
 	var trig := get_node_or_null(arena_trigger_path) as Area3D
 	if trig:
 		trig.body_entered.connect(_on_trigger)
 	if player:
-		if player.has_signal("hammer_ground_slam"):
-			player.connect("hammer_ground_slam", _on_hammer_slam)
-		if "gun_auto_aim_radius" in player:
-			_gun_radius = player.get("gun_auto_aim_radius")
+		_connect_player()
 		var h := player.get_node_or_null("Health")
 		if h:
 			h.died.connect(_on_player_died)
@@ -167,9 +174,47 @@ func _ready() -> void:
 	_sun = root.find_child("Sun", true, false) as DirectionalLight3D
 	_build_clouds()
 	_collect_occluders.call_deferred()
-	# đánh lại: rồng đứng sẵn giữa sân
-	if _intro_seen and boss:
+	# đánh lại / chế độ Vô Tận: rồng đứng sẵn giữa sân
+	if (_intro_seen or endless_mode()) and boss:
 		boss.skip_intro(land_point)
+
+
+func _connect_player() -> void:
+	if player.has_signal("hammer_ground_slam"):
+		player.connect("hammer_ground_slam", _on_hammer_slam)
+	if "gun_auto_aim_radius" in player:
+		_gun_radius = player.get("gun_auto_aim_radius")
+
+
+## Đấu trường Vô Tận: rồng bay vào từ `from`, đáp xuống, gầm rồi đánh luôn (~4 s, camera chơi lia tới rồi về)
+func begin_in_arena(p: Node3D, game_hud: Node, from: Vector3) -> void:
+	player = p
+	hud = game_hud
+	_connect_player()
+	HudContract.bind(hud, boss)
+	_lock_player(true)
+	player.call("set_camera_zoom", arena_zoom, 0.8)
+	player.call("focus_camera_on", land_point + Vector3(0, 1.0, 2.0), 1.3)
+	boss.fly_in(from, land_point)
+	while is_instance_valid(boss) and boss.act == RedDragonBoss.Act.INTRO:
+		if int(await boss.intro_step) == 3:
+			break
+	for _i in 20:      # camera về tới Foxy rồi mới đánh
+		if not is_inside_tree() or not bool(player.get("_focusing")):
+			break
+		await get_tree().create_timer(0.1).timeout
+	if not is_inside_tree():
+		return
+	_fighting = true
+	_lock_player(false)
+	boss.start_fight()
+
+
+## Đang trong lượt chơi Vô Tận: không cắt cảnh, không lời thoại, hết máu không nạp lại màn (EndlessBossBridge mở hộp
+## Hồi sinh), hạ rồng không thưởng Đá hỏa tinh / không lời thoại kết.
+func endless_mode() -> bool:
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	return erm != null and bool(erm.get("is_active"))
 
 
 # ================================================================== vào trận / cắt cảnh
@@ -178,7 +223,7 @@ func _on_trigger(b: Node3D) -> void:
 	if _fighting or _cutscene or _lost or boss == null or not b.is_in_group("player"):
 		return
 	_raise_gate()
-	if _intro_seen:
+	if _intro_seen or endless_mode():
 		_begin_fight(false)
 	else:
 		_intro_seen = true
@@ -550,6 +595,10 @@ func _build_crosshair() -> void:
 
 
 func _process(delta: float) -> void:
+	if in_arena:
+		if _fighting and _gun_radius > 0.0 and is_instance_valid(player) and is_instance_valid(boss):
+			player.set("gun_auto_aim_radius", gun_aim_radius if boss.gun_air_open() else _gun_radius)
+		return
 	_update_mouse_lock()
 	if get_tree().paused:
 		return
@@ -739,7 +788,7 @@ func _on_hammer_slam(_center: Vector3, facing: Vector3, _from_dash: bool) -> voi
 # ================================================================== thua / thắng
 
 func _on_player_died() -> void:
-	if _lost:
+	if _lost or endless_mode():
 		return
 	_lost = true
 	_lock_player(true)
@@ -767,7 +816,7 @@ func _exit_tree() -> void:
 ## Cảnh chết của rồng, 3 góc máy: (đang bay) sau lưng Foxy ngước nhìn rồng rơi → cận đầu rồng gượng dậy gầm → toàn thân đổ gục.
 ## Foxy được dời ngầm ra chỗ thoáng cách rồng 15 m, bất tử suốt cảnh.
 func _on_dying(from_air: bool, land: Vector3) -> void:
-	if _lost or player == null or not is_instance_valid(player):
+	if endless_mode() or _lost or player == null or not is_instance_valid(player):
 		return
 	_cutscene = true
 	_lock_player(true)
@@ -843,8 +892,13 @@ func _dying_frame() -> bool:
 
 
 func _on_defeated() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not in_arena:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_fighting = false
+	if endless_mode():
+		for r in get_tree().get_nodes_in_group("dragon_rock"):
+			r.call("shatter")
+		return
 	get_tree().call_group("hud", "flash_message", "Hỏa Long đã bị đánh bại!", 4.0)
 	# thưởng boss: 40 Đá hỏa tinh như mọi boss (rơi giữa sàn, tự bay về Foxy)
 	if reward_material > 0:
@@ -892,8 +946,8 @@ func _build_clouds() -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = 1.0
 	mesh.height = 2.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
+	mesh.radial_segments = 12
+	mesh.rings = 6
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = cloud_color
 	mat.roughness = 1.0
