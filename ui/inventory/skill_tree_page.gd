@@ -14,8 +14,6 @@ extends Control
 signal unlocked(weapon: StringName, id: String)
 signal close_requested
 
-const SLOT := preload("res://ui/inventory/inventory_slot.gd")
-const ICONS := preload("res://ui/inventory/skill_icons.gd")
 const SQUARE := 116.0                       # cạnh ô vuông kỹ năng
 const NODE_SIZE := Vector2(196, 172)        # khối = ô vuông + tên + mô tả ngắn (bấm chữ cũng chọn)
 const COL_W := 212.0
@@ -83,15 +81,15 @@ func _init() -> void:
 	name = "SkillTreePage"
 	size = Vector2(1440, 800)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title_font = SLOT.make_trajan_font(3)
-	_body_font = SLOT.make_book_font(false, false, 400)
-	_bold_font = SLOT.make_book_font(true, false, 700)
+	_title_font = InventorySlot.make_trajan_font(3)
+	_body_font = InventorySlot.make_book_font(false, false, 400)
+	_bold_font = InventorySlot.make_book_font(true, false, 700)
 	_build()
 
 
 func _build() -> void:
 	# ----- trang trái -----
-	var title := _label("KỸ NĂNG", SLOT.make_trajan_font(4), 44, C_HEADER)
+	var title := _label("KỸ NĂNG", InventorySlot.make_trajan_font(4), 44, C_HEADER)
 	title.position = Vector2(62, 38)
 	title.size = Vector2(600, 62)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -172,7 +170,7 @@ func _build() -> void:
 	_info_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_info_icon)
 
-	_info_title = _label("", SLOT.make_trajan_font(2), 40, C_HEADER)
+	_info_title = _label("", InventorySlot.make_trajan_font(2), 40, C_HEADER)
 	_info_title.position = Vector2(INFO_X - 20, 388)
 	_info_title.size = Vector2(INFO_W + 40, 60)
 	_info_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -180,7 +178,7 @@ func _build() -> void:
 	add_child(_info_title)
 
 	# loại kỹ năng (Tấn công thường / Chiến kỹ / …) – dòng nhạt dưới tên, như ô ở trang trái
-	_info_kind = _label("", SLOT.make_book_font(false, true, 400), 22, C_INK_SOFT)
+	_info_kind = _label("", InventorySlot.make_book_font(false, true, 400), 22, C_INK_SOFT)
 	_info_kind.position = Vector2(INFO_X, 456)
 	_info_kind.size = Vector2(INFO_W, 32)
 	_info_kind.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -241,7 +239,7 @@ func _build() -> void:
 	_unlock_btn.pressed.connect(try_unlock)
 	add_child(_unlock_btn)
 
-	var hint := _label(InventoryUI.touch_words("[Chuột trái] Chọn kỹ năng   •   [K] Đóng"), SLOT.make_book_font(false, true, 400), 17, C_INK_SOFT)
+	var hint := _label(InventoryUI.touch_words("[Chuột trái] Chọn kỹ năng   •   [K] Đóng"), InventorySlot.make_book_font(false, true, 400), 17, C_INK_SOFT)
 	hint.position = Vector2(INFO_X, 734)
 	hint.size = Vector2(INFO_W, 26)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -424,7 +422,7 @@ class TreeLines extends Control:
 	func _draw() -> void:
 		if page == null:
 			return
-		var glow: Color = ICONS.glow_color(page.weapon)
+		var glow: Color = SkillIcons.glow_color(page.weapon)
 		for nd in WeaponSkills.nodes(page.weapon):
 			for r in nd["req"]:
 				var rn := WeaponSkills.node(page.weapon, str(r))
@@ -504,7 +502,7 @@ class SkillNodeButton extends Button:
 		var r := _sq()
 		var s := r.size.x
 		var k := s / SQUARE        # tỉ lệ (ảnh lớn ở trang phải to hơn)
-		var glow: Color = ICONS.glow_color(weapon)
+		var glow: Color = SkillIcons.glow_color(weapon)
 		var lit := bright()
 		var hov := is_hovered() and not icon_only
 		# quầng sáng ngoài ô
@@ -552,7 +550,7 @@ class SkillNodeButton extends Button:
 		if tex:
 			draw_texture_rect(tex, art, false, Color.WHITE if lit else Color(0.5, 0.5, 0.5, 0.55))
 		else:
-			ICONS.draw(self, art, weapon, node_id, not lit)
+			SkillIcons.draw(self, art, weapon, node_id, not lit)
 		if not lit:
 			# phủ tối + ổ khóa giữa ô
 			var dim := StyleBoxFlat.new()
@@ -611,7 +609,7 @@ class SkillNodeButton extends Button:
 		var pad := -2.0
 		var arm := 20.0
 		var t := 4.0
-		var c: Color = SLOT.CORNER_COLOR
+		var c: Color = InventorySlot.CORNER_COLOR
 		var x0 := r.position.x + pad
 		var y0 := r.position.y + pad
 		var x1 := r.end.x - pad
@@ -653,7 +651,7 @@ class WeaponTab extends Button:
 			sb.shadow_size = 4
 		draw_style_box(sb, r)
 		if active:
-			draw_rect(Rect2(10, size.y - 6, size.x - 20, 3), ICONS.glow_color(weapon).darkened(0.1))
+			draw_rect(Rect2(10, size.y - 6, size.x - 20, 3), SkillIcons.glow_color(weapon).darkened(0.1))
 		var f := get_theme_font("font")
 		var fs := get_theme_font_size("font_size")
 		var col := C_INK if not locked else Color(C_INK, 0.35)

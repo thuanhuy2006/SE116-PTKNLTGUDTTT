@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessReviveModal
+extends EndlessModalBase
 
 ## Hồi sinh bằng Vàng (TICKET-04): hiện khi Foxy hết máu trong trận (game tạm dừng). Giá Cost(n) theo số lần đã
 ## hồi sinh (Bảo Hiểm Sinh Mệnh: lần đầu miễn phí, sau giảm 35%). Nút Hồi sinh mờ khi thiếu Vàng.

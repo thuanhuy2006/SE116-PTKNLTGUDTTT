@@ -4,10 +4,10 @@ extends Control
 
 ## Cột nút hành động của màn hình tiêu đề: Control chỉ nắm bố cục và kích thước,
 ## không biết nút làm gì. Nền do host sở hữu; component không có Backdrop.
-## Bố cục cố định của màn hình tiêu đề: năm nút 300x58 (thêm "Chế độ Vô Tận" – TICKET-01 Endless),
-## font 28 đặt trong scene, spacing 14, cột soi gương VBox cũ với anchors centre và offset
-## (-150, -60, 150, 302) nên đỉnh cột luôn ở H/2 - 60. Không đọc viewport, không có
-## tỉ lệ 16:9 của prototype đã nghỉ. Spacing để int vì `separation` của
+## Bố cục cố định của màn hình tiêu đề: năm nút căn phải (size_flags_horizontal = SIZE_SHRINK_END,
+## custom_minimum_size = Vector2(0, 50), font 30 đặt trong scene, spacing 10), cột neo phải-giữa
+## với offset (-388, -36, -48, 254) nên cột rộng 340 và đỉnh cột luôn ở H/2 - 36. Không đọc viewport,
+## không có tỉ lệ 16:9 của prototype đã nghỉ. Spacing để int vì `separation` của
 ## VBoxContainer là int. Host đặt instance full rect; anchors của cột lo vị trí.
 ## Component không connect `pressed`, không đổi scene / quit / chuột / pause / save; host lo phần đó.
 

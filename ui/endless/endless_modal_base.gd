@@ -1,3 +1,4 @@
+class_name EndlessModalBase
 extends Control
 
 ## Lớp nền cho các modal của Chế độ Vô Tận (Chọn Vũ khí, Chọn Lõi, Cửa hàng, Hồi sinh, Tổng kết) – TICKET-04.

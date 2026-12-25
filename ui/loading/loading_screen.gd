@@ -23,7 +23,6 @@ const TEXT := "ĐANG TẢI..."
 ## Phần thanh dành cho nạp scene (phần còn lại cho vẽ trước shader)
 const LOAD_SHARE := 0.3
 const FADE_OUT := 0.3
-const BarScript := preload("res://ui/loading/loading_bar.gd")
 const TEXT_SHADER := preload("res://ui/loading/loading_text.gdshader")
 const FONT_SIZE := 26
 
@@ -177,7 +176,7 @@ func _build() -> void:
 	_label.material = sm
 	_label.resized.connect(_fit_text_gradient)
 	_root.add_child(_label)
-	_bar = BarScript.new()
+	_bar = LoadingBar.new()
 	_bar.name = "Bar"
 	_bar.anchor_left = 0.23
 	_bar.anchor_right = 0.77

@@ -4,16 +4,22 @@ Status: accepted
 
 The menu screens apply ADR 0004: the scene tree is the specification and the script is an adjustment layer. This ADR records the split that the menu migration follows: one flow host per screen, passive scene-authored components, the acceptance scan lists, the overlay preview rule, the child-control signal pattern, and the world map's data-driven exception. It is the contract for the menu migration.
 
-## One flow host per menu screen
+## One flow host per screen and gameplay UI layer
 
-Each menu screen has exactly one flow host script, and the existing HUD keeps the same arrangement. The host list is:
+Each menu screen has exactly one flow host script, and gameplay-layer UI overlays follow the same host-vs-component split. The sanctioned host list is:
 
-- `ui/hud/hud_host.gd` for the HUD
-- `ui/title/title_screen.gd` for the title screen (including the Endless Mode entry overlay)
-- `ui/level_select/level_select.gd` for the world map
-- `ui/options/options_screen.gd` for the settings overlay
+- Menu and HUD hosts:
+  - `ui/hud/hud_host.gd` for the HUD
+  - `ui/title/title_screen.gd` for the title screen (including the Endless Mode entry overlay)
+  - `ui/level_select/level_select.gd` for the world map
+  - `ui/options/options_screen.gd` for the settings overlay
+- Gameplay-layer UI hosts:
+  - `ui/touch/touch_host.gd` (`TouchHost`) for gameplay touch-input bridging (`TouchControls` visibility, input injection, and layout sync)
+  - `EndlessUIFlow` (under `levels/endless/`) for Endless Mode modal orchestration, pause/mouse-mode ownership, and `EndlessRunManager` reads/mutations
+  - `autoload/dialogue_manager.gd` (`DialogueManager`) for dialogue and tutorial flow, pause, `InputMap` lookups, and input advancement into passive `DialogueBox` and `TutorialOverlay` components
+  - `autoload/game_manager.gd` (`GameManager`) for inventory (`InventoryUI`) and loading screen (`LoadingScreen`) orchestration, scene transitions, pause, and input toggling
 
-Hosts are game and flow code, not components. A host may call the autoloads (`GameManager`, `AudioManager`, `SettingsManager`, `SaveManager`), connect signals, set `disabled`, visibility, focus, and `process_mode`, and handle input. It is the only script allowed to read menu state and to turn a control signal into a game action.
+Hosts are game and flow code, not components. A host may call the sanctioned autoloads (`GameManager`, `AudioManager`, `SettingsManager`, `SaveManager`, `EndlessRunManager`, `DialogueManager`), connect signals, set `disabled`, visibility, focus, and `process_mode`, and handle input. Menu hosts must not couple directly to gameplay-layer hosts such as `TouchHost` (read shared capability or preference APIs from `SettingsManager` instead). A host is the only script allowed to read game or menu state and turn a control signal into a game action.
 
 Every permanent UI component script not in that host list is a component. Temporary asset placeholders (`ui/common/forest_silhouette.gd` and `ui/level_select/lock_icon.gd`) are not components and stay outside the registry until the art arrives; they carry a TODO and are not an ADR exception. The menu component folders are `ui/components/`, `ui/title/`, `ui/level_select/`, and `ui/options/`. A component owns composition only: where an element sits, how it scales, and how it draws a value it was given.
 
@@ -21,7 +27,7 @@ Every permanent UI component script not in that host list is a component. Tempor
 
 The acceptance suites scan component scripts for tokens that belong to a host. The menu scan adds the menu autoloads and `InputMap` to the HUD token list. A component script contains none of these:
 
-- Autoload and input-map references: `GameManager`, `AudioManager`, `SettingsManager`, `SaveManager`, `InputMap`
+- Autoload and input-map references: `GameManager`, `AudioManager`, `SettingsManager`, `SaveManager`, `EndlessRunManager`, `DialogueManager`, `InputMap`
 - Flow and process calls: `get_tree`, `change_scene`, `quit`, `mouse_mode`, `paused`, `process_mode`
 - Localization: `tr(`
 - Input handlers: `_input`, `_unhandled_input`
@@ -59,11 +65,11 @@ This is the only visible tree built in script in the menu screens. Every other s
 
 ## TitleMenu action column
 
-`TitleMenu` keeps the title screen's pre-migration action column: fixed 300x58 buttons at font size 28, column spacing 14, and the old `VBoxContainer` centre anchors. The anchors are 0.5 on both axes with offsets -150..150 horizontally and -60..302 vertically, so the column top sits at half the viewport height minus 60.
+`TitleMenu` uses a right-anchored vertical action column over the title backdrop: right-center anchors (`anchor_left = 1.0`, `anchor_right = 1.0`, `anchor_top = 0.5`, `anchor_bottom = 0.5`) with offsets `(-388, -36, -48, 254)` (column width 340, 48 px right margin, column top at half viewport height minus 36) and column spacing 10.
 
-The column holds five buttons: `NewGameButton`, `ContinueButton`, `EndlessModeButton`, `SettingsButton`, `ExitButton`. `EndlessModeButton` (Endless Mode, TICKET-01) sits directly under Continue; adding it grew the column by one button and one gap (58 + 14), which is why the bottom offset moved from 230 to 302. The title host opens `EndlessEntryOverlay` (`ui/title/endless_entry_overlay.tscn`), a passive component like `ConfirmOverlay`: the host pushes the record lines and the continue label through setters and owns visibility, disabled, and focus.
+The column holds five buttons: `NewGameButton`, `ContinueButton`, `EndlessModeButton`, `SettingsButton`, `ExitButton`, each authored with `custom_minimum_size = Vector2(0, 50)`, `size_flags_horizontal = SIZE_SHRINK_END`, right alignment, and font size 30 (total preview height `5 * 50 + 4 * 10 = 290`). The title host opens `EndlessEntryOverlay` (`ui/title/endless_entry_overlay.tscn`), a passive component like `ConfirmOverlay`: the host pushes the record lines and the continue label through setters and owns visibility, disabled, and focus.
 
-The scene authors the button size, font size, and spacing; the exported `button_size` and `button_spacing` reapply them at runtime. There is no viewport-height ratio and no `resized` listener. The 16:9 viewport-height column belonged to the retired prototype, not the title screen.
+The scene authors the button size, font size, and spacing; the exported `button_size` (`Vector2(0, 50)`) and `button_spacing` (`10`) reapply them at runtime. There is no viewport-height ratio and no `resized` listener. The 16:9 viewport-height column belonged to the retired prototype, not the title screen.
 
 ## Recorded decisions
 

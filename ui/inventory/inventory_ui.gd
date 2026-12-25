@@ -12,13 +12,11 @@ extends Control
 signal closed
 signal slot_selected(index: int, item_data: Dictionary)
 
-const SLOT_SCRIPT := preload("res://ui/inventory/inventory_slot.gd")
 const ROUGH_PAPER_SHADER_PATH := "res://assets/shaders/rough_parchment_page.gdshader"   # chỉ công cụ dựng ảnh dùng
 const PAGE_LEFT_TEX := preload("res://assets/ui/baked/book_page_left.webp")
 const PAGE_RIGHT_TEX := preload("res://assets/ui/baked/book_page_right.webp")
 ## Bề rộng ảnh mỗi trang (đơn vị khung sách 1440 × 800)
 const PAGE_BAKE_W := 736.0
-const SKILL_PAGE_SCRIPT := preload("res://ui/inventory/skill_tree_page.gd")
 ## Tab đang mở: túi đồ hoặc Cây kỹ năng (12/2026 – 2 nhãn sổ bên trái cuốn sách; phím K mở thẳng tab kỹ năng)
 const TAB_ITEMS := "items"
 const TAB_SKILLS := "skills"
@@ -240,7 +238,7 @@ func _build_ui() -> void:
 	inv_title.size = Vector2(600, 62)
 	inv_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	inv_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	inv_title.add_theme_font_override("font", SLOT_SCRIPT.make_trajan_font(4))
+	inv_title.add_theme_font_override("font", InventorySlot.make_trajan_font(4))
 	inv_title.add_theme_font_size_override("font_size", 44)
 	inv_title.add_theme_color_override("font_color", COLOR_HEADER)
 	inv_title.add_theme_color_override("font_shadow_color", COLOR_INK_LETTERPRESS)
@@ -265,7 +263,7 @@ func _build_ui() -> void:
 
 	_slots.clear()
 	for i in 16:
-		var slot: Button = SLOT_SCRIPT.new()
+		var slot: Button = InventorySlot.new()
 		slot.name = "Slot_%02d" % i
 		slot.pressed.connect(select_slot.bind(i))
 		_grid.add_child(slot)
@@ -294,7 +292,7 @@ func _build_ui() -> void:
 	_preview_box.custom_minimum_size = PREVIEW_SIZE
 	_preview_box.size = PREVIEW_SIZE
 	_preview_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_preview_box.add_theme_stylebox_override("panel", SLOT_SCRIPT.make_flat_style(COLOR_SLOT_FLAT, 10))
+	_preview_box.add_theme_stylebox_override("panel", InventorySlot.make_flat_style(COLOR_SLOT_FLAT, 10))
 	_right_content.add_child(_preview_box)
 	_preview_box.owner = self
 	_preview_box.unique_name_in_owner = true
@@ -328,7 +326,7 @@ func _build_ui() -> void:
 	_item_title = Label.new()
 	_item_title.name = "ItemTitle"
 	_item_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_item_title.add_theme_font_override("font", SLOT_SCRIPT.make_trajan_font(2))
+	_item_title.add_theme_font_override("font", InventorySlot.make_trajan_font(2))
 	_item_title.add_theme_font_size_override("font_size", 48)
 	_item_title.add_theme_color_override("font_color", COLOR_TITLE)
 	_item_title.add_theme_color_override("font_shadow_color", COLOR_INK_LETTERPRESS)
@@ -348,7 +346,7 @@ func _build_ui() -> void:
 	_drop_badge = PanelContainer.new()
 	_drop_badge.name = "DropLocationBadge"
 	_drop_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var badge_style := SLOT_SCRIPT.make_flat_style(COLOR_BADGE_BG, 99)
+	var badge_style := InventorySlot.make_flat_style(COLOR_BADGE_BG, 99)
 	badge_style.content_margin_left = 22
 	badge_style.content_margin_right = 22
 	badge_style.content_margin_top = 7
@@ -367,7 +365,7 @@ func _build_ui() -> void:
 	# Tag vị trí rơi: Phông sách cổ Constantia Bold, 20px, không in nghiêng
 	_drop_label = Label.new()
 	_drop_label.name = "DropLocationLabel"
-	_drop_label.add_theme_font_override("font", SLOT_SCRIPT.make_book_font(true, false, 700))
+	_drop_label.add_theme_font_override("font", InventorySlot.make_book_font(true, false, 700))
 	_drop_label.add_theme_font_size_override("font_size", 20)
 	_drop_label.add_theme_color_override("font_color", COLOR_BADGE_TEXT)
 	badge_row.add_child(_drop_label)
@@ -380,7 +378,7 @@ func _build_ui() -> void:
 	_effect_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_effect_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_effect_label.custom_minimum_size = Vector2(520, 0)
-	_effect_label.add_theme_font_override("font", SLOT_SCRIPT.make_book_font(false, true, 400))
+	_effect_label.add_theme_font_override("font", InventorySlot.make_book_font(false, true, 400))
 	_effect_label.add_theme_font_size_override("font_size", 24)
 	_effect_label.add_theme_color_override("font_color", COLOR_EFFECT)
 	_effect_label.add_theme_constant_override("line_spacing", 9)
@@ -397,7 +395,7 @@ func _build_ui() -> void:
 	footer_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	footer_hint.add_theme_font_override("font", SLOT_SCRIPT.make_book_font(false, true, 400))
+	footer_hint.add_theme_font_override("font", InventorySlot.make_book_font(false, true, 400))
 	footer_hint.add_theme_font_size_override("font_size", 17)
 	footer_hint.add_theme_color_override("font_color", COLOR_HINT_FOOTER)
 	_right_content.add_child(footer_hint)
@@ -413,7 +411,7 @@ func _build_ui() -> void:
 	_book_frame.add_child(_flip_overlay)
 
 	# --- Cây kỹ năng: tờ giấy trải ngang 2 trang (ẩn khi ở tab túi đồ) + 2 nhãn sổ bên trái ---
-	_skill_page = SKILL_PAGE_SCRIPT.new()
+	_skill_page = SkillTreePage.new()
 	_skill_page.visible = false
 	_book_frame.add_child(_skill_page)
 	_skill_page.connect("close_requested", close)
@@ -424,7 +422,7 @@ func _build_ui() -> void:
 		b.text = str(t[1])
 		b.position = Vector2(-58, ty)
 		b.size = Vector2(70, 150)
-		b.add_theme_font_override("font", SLOT_SCRIPT.make_book_font(true, false, 700))
+		b.add_theme_font_override("font", InventorySlot.make_book_font(true, false, 700))
 		b.add_theme_font_size_override("font_size", 20)
 		b.pressed.connect(set_tab.bind(str(t[0])))
 		_book_frame.add_child(b)
@@ -853,7 +851,7 @@ class PreviewArtworkCanvas extends Control:
 		var icon_type := String(_data.get("icon_type", "amber"))
 		var col: Color = _data.get("color", Color("#E88823"))
 		var acc: Color = _data.get("accent", Color("#FFD27D"))
-		SLOT_SCRIPT.draw_material_artwork(self, rect, icon_type, col, acc)
+		InventorySlot.draw_material_artwork(self, rect, icon_type, col, acc)
 
 
 ## Vẽ gáy sách giữa 2 trang giấy bằng dải đổ bóng chuyển sắc mềm (không còn 3 vạch cứng).

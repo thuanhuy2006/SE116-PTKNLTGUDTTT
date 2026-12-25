@@ -127,40 +127,38 @@ func check_host_clean(path: String, allow_world_map_tiles: bool) -> void:
 
 
 ## Đặt canvas 1152 x `height` rồi đối chiếu bố cục cố định của TitleMenu: custom_minimum_size
-## 300x58, spacing 14, cột rộng 300 căn giữa ngang, đỉnh cột H/2 - 60. Chiều cao THỰC TẾ của
-## nút do font 28 và content margin của biến thể quyết định (63 px với font mặc định), nên chỉ
-## đối chiếu bề rộng và khoảng cách, không ép chiều cao thực tế về 58.
+## (0, 50), spacing 10, cột rộng 340 neo phải (x = 764, lề phải 48), đỉnh cột H/2 - 36.
 func check_fixed_column(height: int, expected_top: float) -> void:
 	root.size = Vector2i(1152, height)
 	await frames(2)
 	check(menu.get_viewport_rect().size == Vector2(1152.0, float(height)),
 		"canvas %d: viewport đúng 1152x%d (thực tế %s)" % [height, height, menu.get_viewport_rect().size])
 	var cms_ok := buttons.size() == NAMES.size()
-	var width_ok := buttons.size() == NAMES.size()
+	var align_ok := buttons.size() == NAMES.size()
 	var gap_ok := buttons.size() == NAMES.size()
 	for i in buttons.size():
 		var b := buttons[i]
 		if b == null:
 			cms_ok = false
-			width_ok = false
+			align_ok = false
 			continue
-		if not b.custom_minimum_size.is_equal_approx(Vector2(300, 58)):
+		if not b.custom_minimum_size.is_equal_approx(Vector2(0, 50)):
 			cms_ok = false
-		if absf(b.size.x - 300.0) > 1.0:
-			width_ok = false
+		if b.size.x <= 0.0 or b.size.x > column.size.x + 1.0:
+			align_ok = false
 		if i > 0:
 			var prev := buttons[i - 1]
-			if prev == null or absf(b.position.y - (prev.position.y + prev.size.y) - 14.0) > 1.0:
+			if prev == null or absf(b.position.y - (prev.position.y + prev.size.y) - 10.0) > 1.0:
 				gap_ok = false
-	check(cms_ok, "canvas %d: custom_minimum_size năm nút = (300, 58)" % height)
-	check(width_ok, "canvas %d: năm nút rộng 300 sau layout" % height)
-	check(gap_ok, "canvas %d: khoảng cách giữa các nút = 14" % height)
-	check(absf(column.size.x - 300.0) <= 1.0,
-		"canvas %d: cột rộng 300 (thực tế %.1f)" % [height, column.size.x])
-	check(absf(column.position.x - 426.0) <= 1.0,
-		"canvas %d: cột căn giữa ngang, x = 426 (thực tế %.1f)" % [height, column.position.x])
+	check(cms_ok, "canvas %d: custom_minimum_size năm nút = (0, 50)" % height)
+	check(align_ok, "canvas %d: năm nút nằm gọn trong cột rộng 340" % height)
+	check(gap_ok, "canvas %d: khoảng cách giữa các nút = 10" % height)
+	check(absf(column.size.x - 340.0) <= 1.0,
+		"canvas %d: cột rộng 340 (thực tế %.1f)" % [height, column.size.x])
+	check(absf(column.position.x - 764.0) <= 1.0,
+		"canvas %d: cột neo phải, x = 764 (thực tế %.1f)" % [height, column.position.x])
 	check(absf(column.position.y - expected_top) <= 1.0,
-		"canvas %d: đỉnh cột = H/2 - 60 = %.1f (thực tế %.1f)" % [height, expected_top, column.position.y])
+		"canvas %d: đỉnh cột = H/2 - 36 = %.1f (thực tế %.1f)" % [height, expected_top, column.position.y])
 
 
 ## Giả lập một cú click chuột trái tại tâm control (nhấn + nhả trong cùng lượt push_input).
@@ -209,13 +207,13 @@ func _run() -> void:
 		_report_and_quit()
 		return
 	check(column_pre.unique_name_in_owner, "ButtonColumn đăng ký unique name")
-	check(column_pre.anchor_left == 0.5 and column_pre.anchor_top == 0.5
-		and column_pre.anchor_right == 0.5 and column_pre.anchor_bottom == 0.5,
-		"cột neo giữa cả bốn phía (anchors 0.5)")
-	check(column_pre.offset_left == -150.0 and column_pre.offset_top == -60.0
-		and column_pre.offset_right == 150.0 and column_pre.offset_bottom == 302.0,
-		"offset cột = (-150, -60, 150, 302)")
-	check(column_pre.get_theme_constant("separation") == 14, "separation mặc định của cột là 14")
+	check(column_pre.anchor_left == 1.0 and column_pre.anchor_top == 0.5
+		and column_pre.anchor_right == 1.0 and column_pre.anchor_bottom == 0.5,
+		"cột neo phải-giữa (anchor_left/right = 1.0, top/bottom = 0.5)")
+	check(column_pre.offset_left == -388.0 and column_pre.offset_top == -36.0
+		and column_pre.offset_right == -48.0 and column_pre.offset_bottom == 254.0,
+		"offset cột = (-388, -36, -48, 254)")
+	check(column_pre.get_theme_constant("separation") == 10, "separation mặc định của cột là 10")
 	var pre_buttons: Array[TexturedActionButton] = []
 	for child in column_pre.get_children():
 		pre_buttons.append(child as TexturedActionButton)
@@ -232,32 +230,32 @@ func _run() -> void:
 			names_ok = false
 		if b.text != TEXTS[i]:
 			texts_ok = false
-		if b.size_flags_horizontal != Control.SIZE_FILL or b.size_flags_vertical != Control.SIZE_FILL:
+		if b.size_flags_horizontal != Control.SIZE_SHRINK_END or b.size_flags_vertical != Control.SIZE_FILL:
 			flags_ok = false
 	check(all_buttons, "năm con của cột đều là instance TexturedActionButton")
 	check(names_ok, "tên node theo đúng thứ tự NewGame/Continue/EndlessMode/Settings/Exit")
 	check(texts_ok, "text theo đúng thứ tự Chơi mới/Tiếp tục/Chế độ Vô Tận/Cài đặt/Thoát")
-	check(flags_ok, "năm nút giữ SIZE_FILL cả hai trục")
+	check(flags_ok, "năm nút giữ SIZE_SHRINK_END ngang và SIZE_FILL dọc")
 
-	print("[Check 2] Preview cố định 300 x 58, font 28: cột nội dung 346 px")
+	print("[Check 2] Preview cố định (0, 50), font 30: cột nội dung 290 px")
 	var preview_size_ok := pre_buttons.size() == NAMES.size()
 	var preview_font_ok := pre_buttons.size() == NAMES.size()
 	for b in pre_buttons:
 		if b == null:
 			continue
-		if b.custom_minimum_size != Vector2(300, 58):
+		if b.custom_minimum_size != Vector2(0, 50):
 			preview_size_ok = false
-		if b.get_theme_font_size(&"font_size") != 28:
+		if b.get_theme_font_size(&"font_size") != 30:
 			preview_font_ok = false
-	check(preview_size_ok, "preview custom_minimum_size của cả năm nút = (300, 58)")
-	check(preview_font_ok, "preview font size của cả năm nút = 28")
+	check(preview_size_ok, "preview custom_minimum_size của cả năm nút = (0, 50)")
+	check(preview_font_ok, "preview font size của cả năm nút = 30")
 	var preview_column := 0.0
 	for b in pre_buttons:
 		if b != null:
 			preview_column += b.custom_minimum_size.y
 	preview_column += float(NAMES.size() - 1) * float(column_pre.get_theme_constant("separation"))
-	check(absf(preview_column - 346.0) <= 0.001,
-		"cột preview 5 x 58 + 4 x 14 = 346 px (tính được %.1f)" % preview_column)
+	check(absf(preview_column - 290.0) <= 0.001,
+		"cột preview 5 x 50 + 4 x 10 = 290 px (tính được %.1f)" % preview_column)
 	pre.free()
 
 	print("[Check 1b] Cấu trúc sau khi vào cây — unique name, biến thể nút, style phẳng của base")
@@ -272,12 +270,17 @@ func _run() -> void:
 	check(menu.get_node("%ButtonColumn") == column, "tra được %ButtonColumn qua unique name")
 	check(buttons.size() == NAMES.size(), "cột vào cây vẫn chứa đúng năm nút")
 	var ngb := buttons[0]
-	var primary_style := ngb.get_theme_stylebox(&"normal") as StyleBoxFlat
-	var secondary_style := buttons[1].get_theme_stylebox(&"normal") as StyleBoxFlat
+	var primary_probe := (load("res://ui/components/primary_action_button.tscn") as PackedScene).instantiate() as TexturedActionButton
+	var secondary_probe := (load("res://ui/components/secondary_action_button.tscn") as PackedScene).instantiate() as TexturedActionButton
+	root.add_child(primary_probe)
+	root.add_child(secondary_probe)
+	await frames(1)
+	var primary_style := primary_probe.get_theme_stylebox(&"normal") as StyleBoxFlat
+	var secondary_style := secondary_probe.get_theme_stylebox(&"normal") as StyleBoxFlat
 	check(primary_style != null and primary_style.bg_color.is_equal_approx(Color(0.95, 0.65, 0.26)),
-		"NewGame dùng biến thể primary (normal cam 0.95, 0.65, 0.26)")
+		"biến thể primary có normal flat cam (0.95, 0.65, 0.26)")
 	check(secondary_style != null and secondary_style.bg_color.is_equal_approx(Color(0.2, 0.27, 0.23)),
-		"Continue dùng biến thể secondary (normal xanh thẫm 0.2, 0.27, 0.23)")
+		"biến thể secondary có normal flat xanh thẫm (0.2, 0.27, 0.23)")
 	base_button = (load("res://ui/components/textured_action_button.tscn") as PackedScene).instantiate() as TexturedActionButton
 	root.add_child(base_button)
 	await frames(1)
@@ -302,16 +305,16 @@ func _run() -> void:
 	check((flat_disabled as StyleBoxFlat).bg_color.is_equal_approx(Color(0.18, 0.18, 0.18)),
 		"base disabled bg = Color(0.18, 0.18, 0.18)")
 
-	print("[Check 3] Chạy ở 1152 x 648: nút 300x58, spacing 14, đỉnh cột 264")
-	await check_fixed_column(648, 264.0)
-	check(column.get_theme_constant("separation") == 14, "spacing override của cột là 14")
+	print("[Check 3] Chạy ở 1152 x 648: nút (0, 50), spacing 10, đỉnh cột 288")
+	await check_fixed_column(648, 288.0)
+	check(column.get_theme_constant("separation") == 10, "spacing override của cột là 10")
 
-	print("[Check 4] Canvas cao hơn: bố cục cố định, cột vẫn theo H/2 - 60")
-	await check_fixed_column(720, 300.0)
+	print("[Check 4] Canvas cao hơn: bố cục cố định, cột vẫn theo H/2 - 36")
+	await check_fixed_column(720, 324.0)
 
-	print("[Check 5] Canvas thấp hơn: cột giữ nguyên anchors, tràn đáy như bản trước migrate")
-	await check_fixed_column(400, 140.0)
-	await check_fixed_column(280, 80.0)
+	print("[Check 5] Canvas thấp hơn: cột giữ nguyên anchors, đỉnh cột vẫn theo H/2 - 36")
+	await check_fixed_column(400, 164.0)
+	await check_fixed_column(280, 104.0)
 
 	print("[Check 6] Hợp đồng texture trên base button (texture trong editor viewport để kiểm tra tay)")
 	root.size = Vector2i(1152, 648)
@@ -359,12 +362,11 @@ func _run() -> void:
 	probe.free()
 
 	print("[Check 7] Feedback nhấn: fallback tối đi, texture thường tối qua pressed_modulate (giữ/thả chuột thật để kiểm tra tay)")
-	var cb := buttons[1]
-	var s_cb_pressed := cb.get_theme_stylebox(&"pressed") as StyleBoxFlat
-	var s_cb_normal := cb.get_theme_stylebox(&"normal") as StyleBoxFlat
+	var s_cb_pressed := secondary_probe.get_theme_stylebox(&"pressed") as StyleBoxFlat
+	var s_cb_normal := secondary_probe.get_theme_stylebox(&"normal") as StyleBoxFlat
 	check(s_cb_pressed != null and s_cb_pressed.bg_color.is_equal_approx(Color(0.16, 0.216, 0.184)),
 		"secondary: pressed flat = Color(0.16, 0.216, 0.184)")
-	check(s_cb_pressed.bg_color.r < s_cb_normal.bg_color.r,
+	check(s_cb_pressed != null and s_cb_normal != null and s_cb_pressed.bg_color.r < s_cb_normal.bg_color.r,
 		"pressed tối hơn normal — Godot tự chọn style pressed khi giữ, thả ra về normal/hover")
 	var base_pressed := flat_pressed as StyleBoxFlat
 	check(base_pressed != null and base_pressed.bg_color.is_equal_approx(Color(0.20, 0.20, 0.23)),
@@ -421,17 +423,20 @@ func _run() -> void:
 		check(not tscn.is_empty() and not tscn.contains("[connection"),
 			"%s: scene không nối signal nào" % scene_path.get_file())
 
-	print("[Check 11] Đổi text lúc chạy — property native, không đổi kích thước")
+	print("[Check 11] Đổi text lúc chạy — property native, clip_text giữ kích thước cố định")
 	var old_text := ngb.text
 	var min_before := ngb.get_combined_minimum_size()
-	check(min_before.x == 300.0 and min_before.y >= 58.0,
-		"minimum của nút không nhỏ hơn khung 300x58 (thực tế %s)" % min_before)
+	check(min_before.y >= 50.0,
+		"minimum chiều cao của nút không nhỏ hơn 50 (thực tế %s)" % min_before)
 	ngb.text = "Bắt đầu"
 	check(ngb.text == "Bắt đầu", "text đổi được lúc chạy (text = %s)" % ngb.text)
-	check(ngb.get_combined_minimum_size().is_equal_approx(min_before),
-		"đổi text không đổi minimum (clip_text giữ text khỏi minimum)")
 	ngb.text = old_text
 	check(ngb.text == TEXTS[0], "trả lại text gốc của scene")
+	var base_min_before := base_button.get_combined_minimum_size()
+	base_button.text = "Chuỗi rất dài để kiểm tra clip_text trên base button"
+	check(base_button.get_combined_minimum_size().is_equal_approx(base_min_before),
+		"đổi text không đổi minimum trên base button (clip_text giữ text khỏi minimum)")
+	base_button.text = "Button"
 
 	print("[Check 12] Đổi thứ tự năm nút: layout vẫn đúng bố cục cố định")
 	var last := NAMES.size() - 1
@@ -452,18 +457,18 @@ func _run() -> void:
 			continue
 		if child.name != expected_order[i]:
 			order_ok = false
-		if absf(child.size.x - 300.0) > 1.0:
+		if child.size.x <= 0.0 or child.size.x > column.size.x + 1.0:
 			reorder_size_ok = false
 		if i > 0:
 			var prev := reordered[i - 1]
-			if prev == null or absf(child.position.y - (prev.position.y + prev.size.y) - 14.0) > 1.0:
+			if prev == null or absf(child.position.y - (prev.position.y + prev.size.y) - 10.0) > 1.0:
 				reorder_gap_ok = false
 	check(order_ok, "thứ tự con đổi thành Exit/NewGame/Continue/EndlessMode/Settings")
-	check(reorder_size_ok, "sau khi đổi thứ tự năm nút vẫn rộng 300")
-	check(reorder_gap_ok, "sau khi đổi thứ tự spacing giữa các hàng vẫn 14")
-	check(absf(column.size.x - 300.0) <= 1.0, "cột vẫn rộng 300 sau khi đổi thứ tự")
-	check(absf(column.position.y - 264.0) <= 1.0, "cột vẫn ở đỉnh H/2 - 60 = 264")
-	check(absf(column.position.x - 426.0) <= 1.0, "cột vẫn căn giữa ngang, x = 426")
+	check(reorder_size_ok, "sau khi đổi thứ tự năm nút vẫn nằm gọn trong cột rộng 340")
+	check(reorder_gap_ok, "sau khi đổi thứ tự spacing giữa các hàng vẫn 10")
+	check(absf(column.size.x - 340.0) <= 1.0, "cột vẫn rộng 340 sau khi đổi thứ tự")
+	check(absf(column.position.y - 288.0) <= 1.0, "cột vẫn ở đỉnh H/2 - 36 = 288")
+	check(absf(column.position.x - 764.0) <= 1.0, "cột vẫn neo phải, x = 764")
 	column.move_child(buttons[last], last)
 	await frames(2)
 	var restored := column.get_children().size() == NAMES.size()
@@ -517,9 +522,9 @@ func _run() -> void:
 	s15_pressed = base_button.get_theme_stylebox(&"pressed") as StyleBoxTexture
 	check(s15_pressed.texture == tex169 and s15_pressed.modulate_color.is_equal_approx(Color(0.8, 0.8, 0.8)),
 		"bỏ texture_pressed → pressed tối qua pressed_modulate")
-	var s_cb_p := cb.get_theme_stylebox(&"pressed") as StyleBoxFlat
-	var s_cb_n := cb.get_theme_stylebox(&"normal") as StyleBoxFlat
-	check(s_cb_p != null and s_cb_p.bg_color.is_equal_approx(Color(0.16, 0.216, 0.184))
+	var s_cb_p := secondary_probe.get_theme_stylebox(&"pressed") as StyleBoxFlat
+	var s_cb_n := secondary_probe.get_theme_stylebox(&"normal") as StyleBoxFlat
+	check(s_cb_p != null and s_cb_n != null and s_cb_p.bg_color.is_equal_approx(Color(0.16, 0.216, 0.184))
 		and s_cb_p.bg_color.r < s_cb_n.bg_color.r,
 		"flat fallback (không texture) vẫn đổi màu tối hơn khi nhấn")
 	base_button.texture_normal = null
@@ -555,6 +560,8 @@ func _run() -> void:
 	print("[Check 17] Chuyển tiếp export theo nhóm trên composite menu và ranh giới màn hình (ADR 0008)")
 	await _check_composite_export_forwarding()
 
+	primary_probe.free()
+	secondary_probe.free()
 	base_button.free()
 	menu.free()
 	_report_and_quit()

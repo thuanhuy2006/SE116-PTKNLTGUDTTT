@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessSummaryScreen
+extends EndlessModalBase
 
 ## Màn Tổng kết Run (TICKET-04): Giai đoạn / trận đạt được, số Boss đã hạ, Kỷ lục mới, tổng kết Vũ khí /
 ## Thiên Phú / Lõi / Trang bị, nút Chơi lại và Về Menu chính. Đọc EndlessRunManager.last_summary.

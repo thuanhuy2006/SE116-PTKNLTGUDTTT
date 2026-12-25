@@ -1,3 +1,4 @@
+class_name DamageNumbers
 extends CanvasLayer
 
 ## SỐ SÁT THƯƠNG / HỒI MÁU / CHỮ NỔI vẽ trên màn hình (12/2026) – thay cho Label3D cũ (camera xa nên chữ 3D bị bé, màu
@@ -24,7 +25,7 @@ static func of(tree: SceneTree) -> Node:
 		return null
 	var n: Node = _cur if is_instance_valid(_cur) and not _cur.is_queued_for_deletion() else tree.root.get_node_or_null(NODE_NAME)
 	if n == null:
-		n = load("res://ui/hud/damage_numbers.gd").new()
+		n = DamageNumbers.new()
 		n.name = NODE_NAME
 		tree.root.add_child.call_deferred(n)
 		_cur = n

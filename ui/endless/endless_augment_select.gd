@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessAugmentSelect
+extends EndlessModalBase
 
 ## Chọn 1 / 3 Lõi Công Nghệ (TICKET-04): GĐ 1–4 rút Bể Tiêu Chuẩn, GĐ 5+ Bể Nâng Cao (EndlessRunManager lo việc
 ## rút). Mỗi ô có 1 nút Đổi miễn phí (1 lần / ô / Giai đoạn). Chọn → choose_augment() → Auto-Save.

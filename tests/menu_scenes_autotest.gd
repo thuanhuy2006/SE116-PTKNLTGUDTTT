@@ -139,11 +139,12 @@ func _check_title_menu() -> void:
 	check(column.grow_horizontal == Control.GROW_DIRECTION_END
 		and column.grow_vertical == Control.GROW_DIRECTION_END,
 		"ButtonColumn khai báo grow_horizontal = 1 và grow_vertical = 1")
-	check(column.anchor_left == 0.5 and column.anchor_top == 0.5
-		and column.anchor_right == 0.5 and column.anchor_bottom == 0.5,
-		"ButtonColumn neo giữa cả bốn phía (anchors 0.5)")
-	check(column.offset_top == -60.0 and column.offset_bottom == 302.0,
-		"offset dọc của cột = (-60, 302) nên đỉnh cột ở H/2 - 60")
+	check(column.anchor_left == 1.0 and column.anchor_top == 0.5
+		and column.anchor_right == 1.0 and column.anchor_bottom == 0.5,
+		"ButtonColumn neo phải-giữa (anchor_left/right = 1.0, top/bottom = 0.5)")
+	check(column.offset_left == -388.0 and column.offset_right == -48.0
+		and column.offset_top == -36.0 and column.offset_bottom == 254.0,
+		"offset của cột = (-388, -36, -48, 254) nên đỉnh cột ở H/2 - 36")
 	var children := column.get_children()
 	check(children.size() == 5, "ButtonColumn có đúng năm nút (thêm Chế độ Vô Tận)")
 	var typed_ok := children.size() == 5
@@ -156,13 +157,13 @@ func _check_title_menu() -> void:
 			size_ok = false
 			font_ok = false
 			continue
-		if not button.custom_minimum_size.is_equal_approx(Vector2(300, 58)):
+		if not button.custom_minimum_size.is_equal_approx(Vector2(0, 50)):
 			size_ok = false
-		if button.get_theme_font_size(&"font_size") != 28:
+		if button.get_theme_font_size(&"font_size") != 30:
 			font_ok = false
 	check(typed_ok, "năm con của cột là instance TexturedActionButton")
-	check(size_ok, "năm nút tác giả custom_minimum_size = (300, 58)")
-	check(font_ok, "năm nút tác giả font size 28")
+	check(size_ok, "năm nút tác giả custom_minimum_size = (0, 50)")
+	check(font_ok, "năm nút tác giả font size 30")
 	scene.free()
 
 
@@ -394,10 +395,10 @@ func _check_composite_export_forwarding() -> void:
 		var col := tm.get_node("ButtonColumn") as VBoxContainer
 		var first_btn := col.get_child(0) as Control
 		var b_size: Variant = tm.get("button_size")
-		check(tm.get("button_spacing") == 14
-			and col.get_theme_constant("separation") == 14
-			and b_size is Vector2 and (b_size as Vector2).is_equal_approx(Vector2(300, 58))
-			and first_btn.custom_minimum_size.is_equal_approx(Vector2(300, 58)),
+		check(tm.get("button_spacing") == 10
+			and col.get_theme_constant("separation") == 10
+			and b_size is Vector2 and (b_size as Vector2).is_equal_approx(Vector2(0, 50))
+			and first_btn.custom_minimum_size.is_equal_approx(Vector2(0, 50)),
 			"title_menu.tscn: export button_spacing/button_size khớp ButtonColumn authored")
 		tm.free()
 

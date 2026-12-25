@@ -1,3 +1,4 @@
+class_name LoadingBar
 extends Control
 
 ## Thanh tải của LoadingScreen, vẽ bằng code (nét ở mọi độ phân giải): khung viền vàng 2 lớp bo góc, 2 đầu hoa văn

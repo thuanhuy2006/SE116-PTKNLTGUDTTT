@@ -21,7 +21,6 @@ extends Node
 const SCENE := preload("res://ui/touch/touch_controls.tscn")
 const ICON_DAY := preload("res://assets/ui/icon-day.svg")
 const ICON_NIGHT := preload("res://assets/ui/icon-night.svg")
-const SKILL_ICONS := preload("res://ui/inventory/skill_icons.gd")
 ## Biểu tượng cây kỹ năng vẽ sẵn (tools/build_ui_bakes.gd -- skills): vũ khí → [Đánh thường, E, R]
 const WEAPON_ART := {
 	&"Sword": [preload("res://assets/ui/baked/skills/sword_basic.webp"), preload("res://assets/ui/baked/skills/sword_e.webp"),
@@ -234,7 +233,7 @@ func _refresh_buttons() -> void:
 ## Nộ → xám; Súng đang bật đạn đại bác → nút E sáng nhịp
 func _refresh_combat(w: StringName) -> void:
 	var art: Array = WEAPON_ART[w]
-	var glow := SKILL_ICONS.glow_color(w)
+	var glow := SkillIcons.glow_color(w)
 	var atk := controls.button(&"attack")
 	if atk != null:
 		atk.set_icon(art[0])

@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessShopOverlay
+extends EndlessModalBase
 
 ## Cửa hàng & Kho đồ giữa các trận (TICKET-04, bố cục gọn + Đội hình Echo ở TICKET-06):
 ## Bố cục vừa khung 1152×648:

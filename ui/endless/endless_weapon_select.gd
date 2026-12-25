@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessWeaponSelect
+extends EndlessModalBase
 
 ## Chọn Vũ khí đầu Giai đoạn 1–4 (TICKET-04): liệt kê vũ khí chưa mở (4 → 3 → 2 → 1) kèm mô tả bộ chiêu và
 ## thanh Thiên Phú 0/5. GĐ 4 chỉ còn 1 vũ khí → nút xác nhận mở khóa. Bấm → EndlessRunManager.choose_weapon().

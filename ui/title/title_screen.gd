@@ -1,3 +1,4 @@
+class_name TitleScreen
 extends Control
 
 ## Host luồng màn hình tiêu đề (GDD 8.3): gradient, silhouette, tiêu đề, năm nút,
@@ -10,7 +11,6 @@ extends Control
 ## - Thoát: đóng trò chơi.
 ## Đặc tả nguồn: ADR 0004 (host sở hữu luồng) + ADR 0006 (một host cho mỗi màn hình menu).
 
-const EndlessEntryOverlayScript := preload("res://ui/title/endless_entry_overlay.gd")
 
 ## Thông báo khi Đấu trường Endless chưa có trong bản build (TICKET-03 thêm scene).
 const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dựng – run đã được lưu."
@@ -19,7 +19,7 @@ const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dự
 @onready var hover_pointer: TextureRect = %HoverPointer
 @onready var options_screen: OptionsScreen = %OptionsScreen
 @onready var confirm_overlay: ConfirmOverlay = %ConfirmOverlay
-@onready var endless_overlay: EndlessEntryOverlayScript = %EndlessEntryOverlay
+@onready var endless_overlay: EndlessEntryOverlay = %EndlessEntryOverlay
 
 var _hovered_button: TexturedActionButton = null
 

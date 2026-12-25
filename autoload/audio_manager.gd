@@ -527,8 +527,14 @@ func _bind_button_sfx(btn: BaseButton) -> void:
 	if btn == null or btn.has_meta(&"_sfx_bound"):
 		return
 	btn.set_meta(&"_sfx_bound", true)
-	btn.pressed.connect(func() -> void:
-		play_sfx(&"ui_click", -4.0, 0.04)
+	# Gắn vào button_down và gui_input (ui_accept) thay vì pressed để giữ hợp đồng nút thụ động không nối pressed.
+	btn.button_down.connect(func() -> void:
+		if not btn.disabled:
+			play_sfx(&"ui_click", -4.0, 0.04)
+	)
+	btn.gui_input.connect(func(ev: InputEvent) -> void:
+		if not btn.disabled and ev.is_action_pressed(&"ui_accept"):
+			play_sfx(&"ui_click", -4.0, 0.04)
 	)
 	btn.mouse_entered.connect(func() -> void:
 		if not btn.disabled:

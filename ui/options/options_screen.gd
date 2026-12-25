@@ -11,7 +11,6 @@ extends Control
 
 signal closed
 
-const TouchLayoutOverlayScript := preload("res://ui/options/touch_layout_overlay.gd")
 
 const TOUCH_CONTROL_NAMES := {
 	&"stick": "Joystick di chuyển",
@@ -32,7 +31,7 @@ const TOUCH_CONTROL_NAMES := {
 @onready var dim: ColorRect = $Dim
 @onready var panel: OptionsPanel = %OptionsPanel
 @onready var keybinds: KeybindOverlay = %KeybindOverlay
-@onready var touch_layout: TouchLayoutOverlayScript = %TouchLayoutOverlay
+@onready var touch_layout: TouchLayoutOverlay = %TouchLayoutOverlay
 
 ## Hành động đang chờ người chơi nhấn phím mới; rỗng khi không chờ.
 var _waiting_action: StringName = &""
@@ -96,7 +95,7 @@ func close() -> void:
 
 
 func _use_touch_controls() -> bool:
-	return TouchHost.wanted() or SettingsManager.is_mobile()
+	return SettingsManager.is_touch_enabled()
 
 
 func _on_controls_pressed() -> void:
