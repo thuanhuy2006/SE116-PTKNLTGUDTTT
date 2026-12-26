@@ -30,9 +30,9 @@ func _run() -> void:
 	if OS.get_cmdline_user_args().has("skills"):
 		quit()
 		return
-	# lần đầu chưa có ảnh thì 2 script dưới không biên dịch được (preload ảnh) → đặt ảnh tạm trước
+	# Lần đầu chưa có ảnh thì script dưới không biên dịch được (preload ảnh) → đặt ảnh tạm trước
 	var missing := false
-	for f in ["book_page_left", "book_page_right", "dialogue_leaves"]:
+	for f in ["dialogue_leaves"]:
 		if not FileAccess.file_exists(OUT + f + ".webp"):
 			Image.create(4, 4, false, Image.FORMAT_RGBA8).save_webp(OUT + f + ".webp")
 			missing = true
@@ -40,12 +40,7 @@ func _run() -> void:
 		print("Đã đặt ảnh tạm – chạy `--import` rồi chạy lại công cụ này")
 		quit(1)
 		return
-	var inv: GDScript = load("res://ui/inventory/inventory_ui.gd")
 	var dlg: GDScript = load("res://ui/dialogue/dialogue_box.gd")
-	var book: Vector2 = inv.get("BOOK_SIZE")
-	var w := float(inv.get("PAGE_BAKE_W"))
-	await _bake(inv.call("make_live_page", true), Vector2(w, book.y), Vector2.ZERO, 1.0, "book_page_left")
-	await _bake(inv.call("make_live_page", false), Vector2(w, book.y), Vector2(book.x - w, 0.0), 1.0, "book_page_right")
 	var lc: GDScript = dlg.get_script_constant_map()["LeafCorners"]
 	var lcc := lc.get_script_constant_map()
 	var leaves: Control = lc.new()

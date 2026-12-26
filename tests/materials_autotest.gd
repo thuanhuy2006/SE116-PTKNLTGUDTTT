@@ -169,18 +169,20 @@ func _run() -> void:
 	check("forest_chest_gives_amber", got)
 
 	# --- túi đồ: đúng 3 nguyên liệu, đúng số lượng
-	var inv := (load("res://ui/inventory/inventory_ui.tscn") as PackedScene).instantiate()
-	inv.set("animate_transitions", false)
+	var gm := root.get_node("GameManager")
+	var inv := (load("res://ui/inventory/inventory_ui.tscn") as PackedScene).instantiate() as InventoryUI
 	root.add_child(inv)
 	await frames(2)
-	inv.call("open", GameMaterials.count("amber"))
+	gm.set("inv_animate_transitions", false)
+	gm.call("bind_inventory", inv)
+	gm.call("open_inventory", "items", GameMaterials.count("amber"))
 	var grid := inv.find_child("MaterialGrid", true, false)
 	var q := []
 	if grid:
 		for i in 3:
 			q.append(str((grid.get_child(i) as Node).call("get_quantity_text")))
 	check("inventory_counts", q == ["2", "6", "15"], str(q))
-	inv.call("close")
+	gm.call("close_inventory")
 	for sec in kept:
 		sm.call("set_value", sec[0], sec[1], kept[sec])
 	print("DONE fails=%d" % _fails)

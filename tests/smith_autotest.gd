@@ -129,9 +129,13 @@ func _run() -> void:
 	check("skill_button_shown", (fx.get("skill_btn") as Control).visible)
 	check("no_mark_after", not (smith.get("_mark") as Node3D).visible)
 	# ---- túi đồ có Bí kíp
+	var gm := root.get_node("GameManager")
 	var inv := lv.get_node_or_null("InventoryLayer/InventoryUI")
+	if inv == null:
+		inv = gm.call("_ensure_inventory_layer", lv)
 	if inv:
-		inv.call("sync_from_game_state", -1)
+		gm.call("bind_inventory", inv, inv.get_parent() as CanvasLayer)
+		gm.call("sync_inventory_state", -1)
 		var has := false
 		for m in inv.get("_materials"):
 			if m["id"] == "skill_book":
@@ -140,6 +144,7 @@ func _run() -> void:
 	# ---- K mở tab Cây kỹ năng của túi đồ (dừng game), K đóng
 	await key(KEY_K)
 	await frames(10)
+	inv = lv.get_node_or_null("InventoryLayer/InventoryUI")
 	await shot("skill_panel")
 	check("skill_panel_open", inv != null and inv.visible and inv.get("tab") == "skills" and paused)
 	await key(KEY_K)
@@ -148,7 +153,7 @@ func _run() -> void:
 	# ---- Chơi mới → mất Bí kíp (nhận lại theo cốt truyện)
 	root.get_node("GameManager").call("reset_progress")
 	check("new_game_clears_book", sm.call("get_value", "progress", "skill_book", false) != true)
-	fx.call("refresh_skill")
+	call_group("hud", "refresh_skill_button")
 	check("new_game_hides_skill_button", not (fx.get("skill_btn") as Control).visible)
 	print("DONE fails=%d" % _fails)
 	sm.call("set_value", "progress", "skill_book", null)

@@ -287,24 +287,8 @@ func _on_bag_pressed() -> void:
 
 func _toggle_skill_panel() -> void:
 	var gm := get_node_or_null("/root/GameManager")
-	if gm != null and gm.has_method("toggle_skill_tree") and bool(gm.call("toggle_skill_tree")):
-		var box := get_node_or_null("/root/DialogueBox")
-		if box != null and box.has_method("hide_toast"):
-			box.call("hide_toast")
-		return
-	var scene := get_tree().current_scene
-	var inv := scene.get_node_or_null("InventoryLayer/InventoryUI") if scene != null else null
-	if inv == null:
-		return
-	var layer := inv.get_parent() as CanvasLayer
-	if inv.visible and str(inv.get("tab")) == "skills":
-		inv.call("close")
-		if layer != null and not inv.visible:
-			layer.visible = false
-	else:
-		if layer != null:
-			layer.visible = true
-		inv.call("open_skills")
+	if gm != null and gm.has_method("toggle_skill_tree"):
+		gm.call("toggle_skill_tree")
 	var box := get_node_or_null("/root/DialogueBox")
 	if box != null and box.has_method("hide_toast"):
 		box.call("hide_toast")

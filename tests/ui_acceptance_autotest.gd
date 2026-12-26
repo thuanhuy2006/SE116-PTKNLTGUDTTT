@@ -50,6 +50,11 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/options/keybind_overlay.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/options/touch_layout_overlay.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/level_select/level_tile.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/inventory/inventory_ui.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/inventory/inventory_slot.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/inventory/skill_tree_page.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/inventory/skill_node_card.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/inventory/skill_icons.gd", "connects": 0, "tool": false},
 ]
 
 
