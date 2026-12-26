@@ -23,6 +23,7 @@ const SAVE_KEY := "has_swarm"
 const POOL_COLOR := Color(1.0, 0.78, 0.4, 0.3)
 const CHILL := Color(0.66, 0.86, 1.0)
 const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
+const FOXY_LIFT := preload("res://components/firefly/foxy_lift.gd")
 
 @export var max_count := 8
 @export var start_with_swarm := false
@@ -95,6 +96,9 @@ var _dark_hinted := false
 var _harmless := false
 var _shock_t := 0.0
 var _burning := false
+## Đèn / lồng đang soi Foxy (null = không) · Foxy tự sáng nhẹ khi đứng chỗ tối
+var _near_light: Node3D
+var _lift: FOXY_LIFT
 
 
 func _ready() -> void:
@@ -159,6 +163,10 @@ func _ready() -> void:
 	_mind_rect.visible = false
 	cl.add_child(_mind_rect)
 	_build_mist()
+	_lift = FOXY_LIFT.new()
+	_lift.name = "FoxyLift"
+	add_child(_lift)
+	_lift.setup(owner.get("player") as Node if owner else null)
 
 
 ## Đứng trong ánh đèn đã thắp / cạnh lồng đã mở: đom đóm bay về đàn, vùng sáng nở dần ra (đèn đang bị quái dập thì không)
@@ -186,6 +194,12 @@ func _refill(light: Node3D, delta: float) -> void:
 ## Có ánh sáng không: phải có đàn và còn ít nhất 1 con
 func is_lit() -> bool:
 	return has_swarm and count > 0
+
+
+## Chỗ Foxy đang đứng sáng tới đâu, 0..1 (FoxyLift dùng): trong vùng đèn / lồng = 1; ngoài đó thì theo đàn đom đóm – còn trên nửa là sáng đủ,
+## cạn dần thì tối dần
+func light_on_foxy() -> float:
+	return 1.0 if is_instance_valid(_near_light) else smoothstep(0.0, 0.5, level())
 
 
 ## Lượng sáng còn lại 0..1, tụt mượt theo thời gian
@@ -336,6 +350,7 @@ func _process(delta: float) -> void:
 	_was_resp = resp
 	in_fog = _in_fog(p)
 	var near_light := _near_lit_light(p)
+	_near_light = near_light
 	var sheltered := near_light != null
 	_refill(near_light, delta)
 	# đom đóm tàn dần Ở MỌI NƠI, cả ngoài sương (trừ trong ánh đèn / lồng và lối sương hướng dẫn) – ra khỏi ánh đèn là
@@ -373,6 +388,8 @@ func _process(delta: float) -> void:
 	else:
 		_hurt_t = 0.0
 	_update_mind(delta)
+	_lift.setup(_player)
+	_lift.update(light_on_foxy(), delta)
 	_animate(delta)
 	_update_dying(delta)
 	_update_homing(delta)

@@ -194,6 +194,39 @@ func _tree() -> void:
 			break
 	press("down", false)
 	check(maxz > 111.8, "đi ngược về được (z=%.1f)" % maxz)
+	await _rails(t)
+
+
+## Lan can vô hình: đã lên cầu thì kiểu gì cũng không rơi sang bên
+func _rails(t: Node3D) -> void:
+	var immune: bool = p.get_node("Health").get("immune")
+	p.get_node("Health").set("immune", true)
+	for c: Array in [["đi chéo suốt cầu", 0.0, "left", ""], ["đi chéo bên kia", 0.0, "right", ""], ["đi chéo + nhảy", 0.0, "left", "jump"], ["đi chéo + lướt", 0.0, "right", "dash"],
+			["bước lên lệch 1,2 m", 1.2, "", ""], ["bước lên lệch bên kia", -1.2, "", ""]]:
+		put(t.global_position.x + c[1], 112.3)
+		await frames(15)
+		press("up", true)
+		var fell := false
+		var off := 0.0
+		for i in 420:
+			var l: Vector3 = t.to_local(p.global_position)
+			if c[2] != "" and l.z > 2.6:
+				press(c[2], l.z < 18.0)
+			if c[3] != "":
+				press(c[3], i % 40 < 3 and l.z > 2.6 and l.z < 17.0)
+			await physics_frame
+			l = t.to_local(p.global_position)
+			if l.z > 2.6 and l.z < 18.0:
+				off = maxf(off, absf(l.x))
+			fell = fell or (l.y < -0.5 and l.z > 2.0)
+			if fell or l.z > 21.0:
+				break
+		for a: String in ["up", "left", "right", "jump", "dash"]:
+			press(a, false)
+		check(not fell and t.to_local(p.global_position).z > 20.5 and off < 0.6, "cầu cây: %s – không rơi (lệch xa nhất %.2f m)" % [c[0], off])
+		await frames(100)
+	check(t.get("_rail").collision_layer == 0, "qua cầu rồi thì lan can tắt")
+	p.get_node("Health").set("immune", immune)
 
 
 func _smith() -> void:

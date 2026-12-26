@@ -161,10 +161,12 @@ func _bramble(parent: Node3D, n: String, x: float, z: float, w: float, tx: float
 
 
 ## Vùng popup gợi ý trên HUD (HintStone không có đá): vào vùng thì hiện, ra thì ẩn
-func _hint_zone(parent: Node3D, x: float, z: float, size: float, text: String) -> void:
+func _hint_zone(parent: Node3D, x: float, z: float, size: float, text: String, until := NodePath()) -> void:
 	var h := b._area("HintZone_%d_%d" % [int(x), int(z)], ForestMainBuilder.S_HINT, Vector3(size, 4, size))
 	h.position = b._p(x, z, 2.0) - b._offset(parent)
 	h.set("text", text)
+	if not until.is_empty():
+		h.set("until_path", until)
 	b._add(parent, h)
 
 
@@ -262,6 +264,8 @@ const HINT_LEN := 8.0
 const GLOW_STEP_OUT := 4.5
 ## Cây nấm cạnh đèn cách chân đèn (m)
 const LAMP_SHROOM_DIST := 1.5
+## Nấm cách lồng đom đóm ít nhất bấy nhiêu mét (vùng sáng của lồng 5 m)
+const CAGE_SHROOM := 6.6
 
 
 func _path_glow() -> void:
@@ -273,6 +277,7 @@ func _path_glow() -> void:
 	var clumps := PackedVector3Array()
 	clumps = _route_clumps(L.MAIN_ROUTE, clumps, per_kind, rng)
 	clumps = _route_clumps(L.P6_BRANCH, clumps, per_kind, rng)
+	_push_from_cages(clumps, per_kind)
 	# viền bãi đánh P6: hắt sáng vào bãi (đêm tối, đàn đom đóm cạn giữa trận vẫn phải thấy quái)
 	for i in 14:
 		var a := TAU * (i + 0.5) / 14.0
@@ -458,7 +463,37 @@ func _is_ground(q: Vector2) -> bool:
 	return b._fk[j * b._fw + i] == ForestMainBuilder.K_GROUND
 
 
-## Chỗ đặt nấm: trên đất đi được, cách cụm khác ≥ `gap` m, cách lồng / đèn ≥ 3 m
+## Nấm xanh lọt vào vùng sáng của lồng (5 m) thì ánh xanh lẫn vào ánh vàng, không thấy lồng tỏa sáng → đẩy thẳng ra ngoài `CAGE_SHROOM` m
+## (sửa tại chỗ `clumps` + `per_kind`, không đụng tới dãy ngẫu nhiên nên các cụm khác giữ nguyên chỗ)
+func _push_from_cages(clumps: PackedVector3Array, per_kind: Array) -> void:
+	for i in clumps.size():
+		var at := Vector2(clumps[i].x, clumps[i].z)
+		for c: Array in CAGES:
+			var cg := Vector2(c[0], c[1])
+			if at.distance_to(cg) >= CAGE_SHROOM:
+				continue
+			var best := Vector2.INF
+			for deg: float in [0, 12, -12, 24, -24, 36, -36, 50, -50, 65, -65, 80, -80, 100, -100, 125, -125, 150, -150, 180]:
+				var q := cg + (at - cg).normalized().rotated(deg_to_rad(deg)) * CAGE_SHROOM
+				if _is_ground(q) and _lamps.all(func(l: Array) -> bool: return q.distance_to(l[0]) >= 5.0) \
+						and range(clumps.size()).all(func(k: int) -> bool: return k == i or Vector2(clumps[k].x, clumps[k].z).distance_to(q) >= 3.8):
+					best = q
+					break
+			if best == Vector2.INF:
+				push_warning("cụm nấm (%.1f, %.1f) cạnh lồng không có chỗ dời" % [at.x, at.y])
+				break
+			var to := Vector3(best.x, b._fine_y(best.x, best.y), best.y)
+			var by := to - clumps[i]
+			clumps[i] = to
+			for items: Array in per_kind:
+				for it: Array in items:
+					if it[1] == i:
+						it[0] = (it[0] as Transform3D).translated(by)
+			print("  nấm cạnh lồng (%.1f, %.1f) → (%.1f, %.1f)" % [at.x, at.y, best.x, best.y])
+			break
+
+
+## Chỗ đặt nấm: trên đất đi được, cách cụm khác ≥ `gap` m, cách lồng / đèn ≥ 3 m (rồi `_push_from_cages` dời cụm gần lồng ra)
 func _glow_free(q: Vector2, clumps: PackedVector3Array, gap: float) -> bool:
 	if absf(q.x - 31.3) < 2.4 and q.y > 84.0 and q.y < 111.5:     # chỗ cây đổ làm cầu P2
 		return false
@@ -501,7 +536,7 @@ func _zone1_2() -> void:
 	_log_obstacle(g0, "FallenLog", 124, 156.5, 8.0)
 	# hướng dẫn nút bấm (chạy / nhảy qua khúc gỗ / chém / lướt) = các bước "guide" trong data/dialogue/forest.json, trigger scene forest_night.tscn
 	var g1 := b._group(gp, "Z1_BiaRung")
-	_hint_zone(g1, 82, 146, 7.0, "Chém vào lồng để gọi đom đóm")
+	_hint_zone(g1, 82, 146, 7.0, "Chém vào lồng để gọi đom đóm", ^"../../Fireflies/Cages/Cage01")
 	_enemy(g1, ForestMainBuilder.S_RABBIT, 93, 153)
 	_enemy(g1, ForestMainBuilder.S_RABBIT, 96, 149)
 	_enemy(g1, ForestMainBuilder.S_RABBIT, 90, 157)
