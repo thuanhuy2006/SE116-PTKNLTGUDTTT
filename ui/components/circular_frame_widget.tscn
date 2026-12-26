@@ -1,6 +1,10 @@
 [gd_scene format=3 uid="uid://d3ghmv8u2k5nq"]
 
 [ext_resource type="Script" uid="uid://4unuf8o5dyw7" path="res://ui/components/circular_frame_widget.gd" id="1_frame"]
+[ext_resource type="Shader" path="res://ui/components/circle_mask.gdshader" id="2_mask"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_circle_mask"]
+shader = ExtResource("2_mask")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aperture_preview"]
 bg_color = Color(1, 1, 1, 1)
@@ -24,6 +28,7 @@ offset_right = 96.0
 offset_bottom = 96.0
 mouse_filter = 2
 script = ExtResource("1_frame")
+circle_mask_material = SubResource("ShaderMaterial_circle_mask")
 
 [node name="ApertureClip" type="Panel" parent="."]
 clip_children = 1

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="med-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF1C4" />
+      <stop offset="45%" stop-color="#E0B454" />
+      <stop offset="100%" stop-color="#6B471C" />
+    </linearGradient>
+    <radialGradient id="med-enamel" cx="42%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#3F7058" />
+      <stop offset="55%" stop-color="#223D31" />
+      <stop offset="100%" stop-color="#101E17" />
+    </radialGradient>
+    <radialGradient id="node-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF8DC" />
+      <stop offset="55%" stop-color="#F0C258" />
+      <stop offset="100%" stop-color="#9A6820" />
+    </radialGradient>
+  </defs>
+
+  <!-- Outer beveled ring -->
+  <circle cx="64" cy="64" r="56" fill="#1E130B" />
+  <circle cx="64" cy="64" r="52" fill="url(#med-gold)" />
+  <circle cx="64" cy="64" r="44" fill="#1E130B" />
+  <circle cx="64" cy="64" r="41" fill="url(#med-enamel)" />
+
+  <!-- Subtle inner gold ring -->
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#E0B454" stroke-width="1.4" opacity="0.42" />
+
+  <!-- Cardinal diamond studs on gold bezel -->
+  <polygon points="64,6 69,13 64,20 59,13" fill="#FFF1C4" stroke="#1E130B" stroke-width="1.4" />
+  <polygon points="64,108 69,115 64,122 59,115" fill="#E0B454" stroke="#1E130B" stroke-width="1.4" />
+  <polygon points="6,64 13,59 20,64 13,69" fill="#FFF1C4" stroke="#1E130B" stroke-width="1.4" />
+  <polygon points="108,64 115,59 122,64 115,69" fill="#E0B454" stroke="#1E130B" stroke-width="1.4" />
+
+  <!-- Skill tree branches -->
+  <g stroke="#1E130B" stroke-width="9" stroke-linecap="round">
+    <line x1="64" y1="90" x2="64" y2="38" />
+    <line x1="64" y1="68" x2="40" y2="48" />
+    <line x1="64" y1="68" x2="88" y2="48" />
+  </g>
+  <g stroke="url(#med-gold)" stroke-width="4.5" stroke-linecap="round">
+    <line x1="64" y1="90" x2="64" y2="38" />
+    <line x1="64" y1="68" x2="40" y2="48" />
+    <line x1="64" y1="68" x2="88" y2="48" />
+  </g>
+
+  <!-- Tree nodes -->
+  <circle cx="64" cy="91" r="8.5" fill="url(#node-glow)" stroke="#1E130B" stroke-width="2.6" />
+  <circle cx="40" cy="48" r="8.5" fill="url(#node-glow)" stroke="#1E130B" stroke-width="2.6" />
+  <circle cx="88" cy="48" r="8.5" fill="url(#node-glow)" stroke="#1E130B" stroke-width="2.6" />
+  <circle cx="64" cy="36" r="9.5" fill="url(#node-glow)" stroke="#1E130B" stroke-width="2.6" />
+  <!-- Center star junction -->
+  <polygon points="64,58 73,67 64,76 55,67" fill="#FFF8DC" stroke="#1E130B" stroke-width="2.4" />
+  <circle cx="64" cy="67" r="3" fill="#FFFFFF" />
+</svg>

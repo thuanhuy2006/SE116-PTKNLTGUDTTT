@@ -2,122 +2,54 @@
 class_name PlayerStatusCluster
 extends Control
 
-## Cụm trạng thái người chơi (trên-trái): cột ba gauge giấu đầu sau avatar tròn theo bậc
-## giật cấp (ADR 0007). Toàn bộ kích thước là tỷ lệ chiều cao viewport (ADR 0009, ratio =
-## value / 648), giải trong apply_viewport_height; GameHud gọi hàm này và đặt vị trí cụm
-## theo margin_ratio. Cột gauge vẽ trước avatar (phía sau khung), bắt đầu ở tâm ngang avatar
-## (leading_inset = 0.5 × đường kính), giật bậc chiều rộng từ thanh trên xuống thanh dưới.
-## Đặc tả nguồn: ADR 0009 + ADR 0004 + ADR 0007 + ADR 0008.
-##
-## Tool script: trong editor _ready CHỈ seed chiều cao canvas cơ sở để preview cụm khi mở
-## đứng riêng; runtime không giải layout trong _ready, GameHud vẫn đẩy apply_viewport_height.
-## Setter của tỷ lệ/hình dạng giải lại ngay từ chiều cao đã lưu và phát layout_changed khi
-## kích thước cụm có thể đổi; margin_ratio chỉ lưu và phát layout_changed để GameHud đặt lại.
+## Cụm trạng thái người chơi (trên-trái) dùng khung cáo ngang 8 tinh thể (frame_player_fox.webp
+## và mask_player_fox_apertures.webp). Toàn bộ hiệu ứng đổ màu và hào quang dùng hai shader
+## GL Compatibility gắn sẵn trong scene: BehindReadyAura (hào quang mặt trời khi nộ đầy 100% và
+## quầng sáng sau mỗi tinh thể đạt 4/4) cùng GaugeFills (rãnh HP ống trụ có vệt mất máu, huy
+## hiệu nộ chân cáo và 8 tinh thể 4 điểm mỗi viên). Hạt lửa CrystalFire_0..7 đặt phía sau
+## GaugeFills và Frame để giữ sắc nét từng mặt cắt tinh thể.
+## Đặc tả nguồn: ADR 0004, ADR 0008, ADR 0009 và Ticket 06.
 
-## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi; không mang dữ liệu
-## (ADR 0004 Rule 1).
+## Báo chủ sở hữu giải lại bố cục khi tham số do nó đọc đổi; không mang dữ liệu.
 signal layout_changed
 
-## Khóa ProjectSettings cho chiều cao viewport cơ sở. Project KHÔNG ghi đè khóa này: Godot
-## đăng ký nó với mặc định của engine (1152x648), nên seed preview composite đứng riêng dùng
-## đúng mặc định đó.
 const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
+const FRAME_ASPECT := 957.0 / 403.0
+const REF_CLUSTER_H := 148.0
+const CRYSTAL_COUNT := 8
 
-@export var avatar_diameter_ratio: float = 0.148148:
+## Tọa độ UV chuẩn hóa đo từ frame_player_fox_8c.webp (957x403).
+const AVATAR_CENTER_UV := Vector2(0.2440, 0.4417)
+const AVATAR_RADIUS_H_UV := 0.2599
+const AVATAR_OVERBLEED := 1.05
+const PAW_CENTER_UV := Vector2(0.1087, 0.7407)
+const PAW_KEYCAP_CENTER_UV := Vector2(0.1641, 0.8734)
+const PAW_KEYCAP_SIZE_UV := Vector2(0.0580, 0.1250)
+const HP_RECT_UV := Rect2(0.3459, 0.5285, 0.5496, 0.1365)
+const CRYSTAL_CENTERS_UV: Array[Vector2] = [
+	Vector2(0.4843, 0.4116),
+	Vector2(0.5340, 0.4116),
+	Vector2(0.5838, 0.4117),
+	Vector2(0.6336, 0.4117),
+	Vector2(0.6835, 0.4116),
+	Vector2(0.7333, 0.4117),
+	Vector2(0.7830, 0.4117),
+	Vector2(0.8331, 0.4120),
+]
+
+const BLINK_ALPHA_LOW := 0.35
+const BLINK_HALF_PERIOD := 0.08
+
+## Tỷ lệ chiều cao cụm theo chiều cao viewport (148 / 648 -> 351 x 148, chừa khoảng trống trên WeaponBar y = 186).
+@export var cluster_height_ratio: float = 0.228395:
 	set(v):
-		if v == avatar_diameter_ratio:
+		if v == cluster_height_ratio:
 			return
-		avatar_diameter_ratio = v
+		cluster_height_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
-## Độ dịch đỉnh cột thanh xuống từ mép trên cụm (27 / 648).
-@export var column_top_offset_ratio: float = 0.041667:
-	set(v):
-		if v == column_top_offset_ratio:
-			return
-		column_top_offset_ratio = v
-		_reapply_layout()
-		layout_changed.emit()
-## Khoảng cách dọc giữa ba thanh (3 / 648).
-@export var gauge_spacing_ratio: float = 0.004630:
-	set(v):
-		if v == gauge_spacing_ratio:
-			return
-		gauge_spacing_ratio = v
-		_reapply_layout()
-		layout_changed.emit()
-## Bán kính bo góc phải các thanh theo chiều cao viewport (3 / 648).
-@export var right_corner_radius_ratio: float = 0.004630:
-	set(v):
-		right_corner_radius_ratio = v
-		_reapply_layout()
-## Kích thước đầy đủ (gồm đoạn giấu) của thanh sức khỏe (318 x 20 @ 648p).
-@export var health_width_ratio: float = 0.490741:
-	set(v):
-		if v == health_width_ratio:
-			return
-		health_width_ratio = v
-		_reapply_layout()
-		layout_changed.emit()
-@export var health_height_ratio: float = 0.030864:
-	set(v):
-		if v == health_height_ratio:
-			return
-		health_height_ratio = v
-		_reapply_layout()
-		layout_changed.emit()
-## Kích thước đầy đủ của thanh năng lượng tối thượng (298 x 16 @ 648p).
-@export var ultimate_width_ratio: float = 0.490741:
-	set(v):
-		if v == ultimate_width_ratio:
-			return
-		ultimate_width_ratio = v
-		_reapply_layout()
-		layout_changed.emit()
-@export var ultimate_height_ratio: float = 0.009259:
-	set(v):
-		if v == ultimate_height_ratio:
-			return
-		ultimate_height_ratio = v
-		_reapply_layout()
-		layout_changed.emit()
-## Kích thước đầy đủ của thanh tài nguyên vũ khí (278 x 16 @ 648p).
-@export var weapon_width_ratio: float = 0.429012:
-	set(v):
-		if v == weapon_width_ratio:
-			return
-		weapon_width_ratio = v
-		_reapply_layout()
-		layout_changed.emit()
-@export var weapon_height_ratio: float = 0.024691:
-	set(v):
-		if v == weapon_height_ratio:
-			return
-		weapon_height_ratio = v
-		_reapply_layout()
-		layout_changed.emit()
-## Khung vàng thanh HP / Nội tại (frame_bar_gold.png): mép trên / dưới viền thẳng theo tỷ lệ chiều cao ảnh,
-## dùng tính khe giữa 2 khung cho viền không chồng lên thanh. frame_gap_extra = khe thêm (canvas @648p).
-@export var frame_rail_top_ratio: float = 24.0 / 124.0:
-	set(v):
-		frame_rail_top_ratio = v
-		_reapply_layout()
-@export var frame_rail_bottom_ratio: float = 98.0 / 124.0:
-	set(v):
-		frame_rail_bottom_ratio = v
-		_reapply_layout()
-## Ô trống khung bắt đầu cách tâm avatar bao nhiêu (theo đường kính avatar)
-@export var frame_start_ratio: float = 0.3:
-	set(v):
-		frame_start_ratio = v
-		_reapply_layout()
-@export var frame_gap_extra: float = 1.0:
-	set(v):
-		frame_gap_extra = v
-		_reapply_layout()
-		layout_changed.emit()
-## Chỉ lưu rồi phát layout_changed: GameHud đọc khi đặt vị trí cụm, setter không đụng cây
-## cha. Chỉ phát khi giá trị thực sự đổi để inspector gán lại số cũ không gây churn.
+
+## Lề trái-trên (25 / 648 @ 648p); GameHud đọc qua layout_changed.
 @export var margin_ratio: float = 0.038580:
 	set(v):
 		if v == margin_ratio:
@@ -125,22 +57,28 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		margin_ratio = v
 		layout_changed.emit()
 
-## Tham chiếu node do scene gán (ADR 0004 Rule 1: "node references assigned by the scene"):
-## .tscn gán đường dẫn gauge sức khỏe. Script tránh literal tên node vì quét passivity
-## (check 12) cấm token trùng với tên node do chính hợp đồng ấn định — tên node giữ nguyên
-## phía scene cùng unique name (check 14 vẫn resolve). Setter giải lại node + hình học để sửa
-## đường dẫn trong inspector thấy ngay; đường dẫn trống thì _health_bar = null và layout bỏ qua.
-@export var health_bar_path: NodePath:
+@export var frame_texture: Texture2D = null:
 	set(v):
-		health_bar_path = v
-		if not is_node_ready():
-			return # lúc nạp scene: @onready sẽ giải sau _ready
-		_health_bar = _resolve_health_bar()
-		_apply_health_gauge()
-		_reapply_layout()
+		frame_texture = v
+		_apply_frame_textures()
+
+@export var mask_texture: Texture2D = null:
+	set(v):
+		mask_texture = v
+		_apply_frame_textures()
+
+@export var ult_potion_texture: Texture2D = null:
+	set(v):
+		ult_potion_texture = v
+		_apply_frame_textures()
+
+@export var crystal_texture: Texture2D = null:
+	set(v):
+		crystal_texture = v
+		_apply_frame_textures()
 
 @export_group("Avatar")
-## Ảnh đại diện trong khung tròn; rỗng thì dùng màu nền dự phòng và caption.
+## Ảnh đại diện trong ô tròn phía sau viền đồng; rỗng thì dùng màu dự phòng và chữ caption.
 @export var avatar_texture: Texture2D = null:
 	set(v):
 		avatar_texture = v
@@ -157,243 +95,542 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		_apply_avatar()
 
 @export_group("HP Bar")
-## Giá trị xem trước của thanh sinh lực ở thanh trên cùng.
+## Giá trị xem trước của thanh sinh lực ngang.
 @export var health_value: float = 100.0:
 	set(v):
 		health_value = v
-		_apply_gauge_preview_value(_health_bar, health_value, health_max_value)
+		if is_node_ready():
+			_sync_hp_preview()
 ## Mức tối đa xem trước của thanh sinh lực.
 @export var health_max_value: float = 100.0:
 	set(v):
 		health_max_value = v
-		_apply_gauge_preview_value(_health_bar, health_value, health_max_value)
+		if is_node_ready():
+			_sync_hp_preview()
 ## Hiện hay ẩn nhãn số trên thanh sinh lực.
 @export var health_show_value: bool = true:
 	set(v):
 		health_show_value = v
-		_apply_gauge_show_value(_health_bar, health_show_value)
-## Tô sáng thanh sinh lực khi đạt đầy mức tối đa.
+		_apply_hp_readout()
+## Giữ tương thích nhóm export ADR 0008.
 @export var health_highlight_full: bool = false:
 	set(v):
 		health_highlight_full = v
-		_apply_gauge_highlight_full(_health_bar, health_highlight_full)
+		_sync_shaders()
+@export var health_fill_color: Color = Color(0.88, 0.14, 0.20, 1.0):
+	set(v):
+		health_fill_color = v
+		_sync_shaders()
+@export var health_damage_color: Color = Color(0.45, 0.09, 0.13, 1.0):
+	set(v):
+		health_damage_color = v
+		_sync_shaders()
+@export var health_bg_color: Color = Color(0.11, 0.05, 0.06, 0.92):
+	set(v):
+		health_bg_color = v
+		_sync_shaders()
+@export var enable_damage_animation: bool = true:
+	set(v):
+		enable_damage_animation = v
+		if not v and is_node_ready():
+			_cut_hp_indicator()
+@export var damage_animation_delay_ms: int = 500:
+	set(v):
+		damage_animation_delay_ms = maxi(0, v)
+@export var damage_drain_duration: float = 0.5:
+	set(v):
+		damage_drain_duration = maxf(0.0, v)
 
 @export_group("Ultimate Meter")
-## Giá trị xem trước của thanh năng lượng tối thượng.
+## Giá trị xem trước của huy hiệu nộ chân cáo.
 @export var ultimate_value: float = 0.0:
 	set(v):
 		ultimate_value = v
-		_apply_gauge_preview_value(_ultimate_meter, ultimate_value, ultimate_max_value)
-## Mức tối đa xem trước của thanh năng lượng tối thượng.
+		if is_node_ready():
+			_sync_ult_preview()
+## Mức tối đa xem trước của huy hiệu nộ.
 @export var ultimate_max_value: float = 100.0:
 	set(v):
 		ultimate_max_value = v
-		_apply_gauge_preview_value(_ultimate_meter, ultimate_value, ultimate_max_value)
-## Hiện hay ẩn nhãn số trên thanh năng lượng tối thượng.
-@export var ultimate_show_value: bool = false:
-	set(v):
-		ultimate_show_value = v
-		_apply_gauge_show_value(_ultimate_meter, ultimate_show_value)
-## Tô sáng thanh năng lượng tối thượng khi nạp đầy.
+		if is_node_ready():
+			_sync_ult_preview()
+@export var ultimate_show_value: bool = false
 @export var ultimate_highlight_full: bool = true:
 	set(v):
 		ultimate_highlight_full = v
-		_apply_gauge_highlight_full(_ultimate_meter, ultimate_highlight_full)
+		_sync_shaders()
+		_sync_particles()
+@export var ultimate_glow_when_full: bool = true:
+	set(v):
+		ultimate_glow_when_full = v
+		_sync_shaders()
+		_sync_particles()
+@export_range(0, 3) var ultimate_full_effect: int = 2:
+	set(v):
+		ultimate_full_effect = v
+		_sync_shaders()
+		_sync_particles()
+@export var ultimate_key_label: String = "R":
+	set(v):
+		ultimate_key_label = v
+		_apply_ult_key_label()
+@export var ultimate_glow_color: Color = Color(1.0, 0.74, 0.16, 1.0):
+	set(v):
+		ultimate_glow_color = v
+		_sync_shaders()
 
 @export_group("Weapon Gauge")
-## Giá trị xem trước của thanh tài nguyên vũ khí.
+## Giá trị xem trước của 8 tinh thể năng lượng (mỗi tinh thể 4 điểm, tối đa 32 điểm).
 @export var weapon_value: float = 20.0:
 	set(v):
 		weapon_value = v
-		_apply_gauge_preview_value(_weapon_gauge, weapon_value, weapon_max_value)
-## Mức tối đa xem trước của thanh tài nguyên vũ khí.
+		if is_node_ready():
+			_sync_weapon_preview()
+## Mức tối đa xem trước của thanh tinh thể năng lượng.
 @export var weapon_max_value: float = 20.0:
 	set(v):
 		weapon_max_value = v
-		_apply_gauge_preview_value(_weapon_gauge, weapon_value, weapon_max_value)
-## Hiện hay ẩn nhãn số trên thanh tài nguyên vũ khí.
-@export var weapon_show_value: bool = true:
-	set(v):
-		weapon_show_value = v
-		_apply_gauge_show_value(_weapon_gauge, weapon_show_value)
-## Tô sáng thanh tài nguyên vũ khí khi đầy.
+		if is_node_ready():
+			_sync_weapon_preview()
+@export var weapon_show_value: bool = false
 @export var weapon_highlight_full: bool = true:
 	set(v):
 		weapon_highlight_full = v
-		_apply_gauge_highlight_full(_weapon_gauge, weapon_highlight_full)
+		_sync_shaders()
+		_sync_particles()
+@export var weapon_glow_when_full: bool = true:
+	set(v):
+		weapon_glow_when_full = v
+		_sync_shaders()
+		_sync_particles()
+@export_range(0, 3) var weapon_full_effect: int = 1:
+	set(v):
+		weapon_full_effect = v
+		_sync_shaders()
+		_sync_particles()
+@export var weapon_crystal_color: Color = Color(0.22, 0.72, 1.0, 1.0):
+	set(v):
+		weapon_crystal_color = v
+		_sync_shaders()
+		_tint_crystal_particles()
+@export var weapon_crystal_empty_color: Color = Color(0.13, 0.18, 0.24, 0.88):
+	set(v):
+		weapon_crystal_empty_color = v
+		_sync_shaders()
 @export_group("")
 
-## Chiều cao viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
+## Dữ liệu runtime hiện hành (tách riêng khỏi export xem trước để không bị ghi đè).
+var hp_current: float = 100.0
+var hp_max: float = 100.0
+var ultimate_current: float = 0.0
+var ultimate_max: float = 100.0
+var weapon_current: float = 20.0
+var weapon_max: float = 20.0
+
 var _viewport_height := 0.0
+var _hp_damage_value := 100.0
+var _hp_damage_alpha := 1.0
+var _hp_heal_flash := 0.0
+var _blink_tween: Tween
+var _phase_tween: Tween
+var _drain_tween: Tween
+var _heal_tween: Tween
+var _crystal_fires: Array[CPUParticles2D] = []
 
+@onready var _aura_rect: ColorRect = %BehindReadyAura
+@onready var _crystal_fire_root: Control = %CrystalFire
 @onready var _avatar: CircularFrameWidget = %Avatar
-@onready var _column: VBoxContainer = %GaugeColumn
-@onready var _health_bar: GaugeWidget = _resolve_health_bar()
-@onready var _ultimate_meter: GaugeWidget = %UltimateMeter
-@onready var _weapon_gauge: GaugeWidget = %WeaponGauge
-## Khung vàng 3 lát quanh thanh HP (+ vạch Nộ dính dưới) và thanh Nội tại; thiếu node thì bỏ qua
-@onready var _health_frame: ThreeSliceFrame = get_node_or_null("HealthFrame") as ThreeSliceFrame
-@onready var _weapon_frame: ThreeSliceFrame = get_node_or_null("WeaponFrame") as ThreeSliceFrame
-
-## Ba gauge lộ ra cho GameHud đẩy giá trị (set_value đi qua đây, không đụng node nội bộ).
-var health_bar: GaugeWidget:
-	get:
-		return _health_bar
-
-var ultimate_meter: GaugeWidget:
-	get:
-		return _ultimate_meter
-
-var weapon_gauge: GaugeWidget:
-	get:
-		return _weapon_gauge
+@onready var _gauge_fills: ColorRect = %GaugeFills
+@onready var _frame_rect: TextureRect = %Frame
+@onready var _hp_readout: Label = %HpReadout
+@onready var _ult_key_label: Label = %UltKeyLabel
+@onready var _ult_sparks: CPUParticles2D = %UltReadySparks
 
 
-## Chỉ trong editor: seed chiều cao canvas cơ sở cho preview khi mở scene đứng riêng.
-## Runtime KHÔNG giải layout trong _ready — GameHud đẩy apply_viewport_height.
 func _ready() -> void:
+	_collect_crystal_fires()
+	_ensure_unique_materials()
+	hp_max = health_max_value
+	hp_current = clampf(health_value, 0.0, hp_max) if hp_max > 0.0 else 0.0
+	_hp_damage_value = hp_current
+	ultimate_max = ultimate_max_value
+	ultimate_current = clampf(ultimate_value, 0.0, ultimate_max) if ultimate_max > 0.0 else 0.0
+	weapon_max = weapon_max_value
+	weapon_current = clampf(weapon_value, 0.0, weapon_max) if weapon_max > 0.0 else 0.0
+	_apply_frame_textures()
 	_apply_avatar()
-	_apply_health_gauge()
-	_apply_ultimate_gauge()
-	_apply_weapon_gauge()
+	_apply_ult_key_label()
+	_apply_hp_readout()
+	_tint_crystal_particles()
+	_sync_shaders()
+	_sync_particles()
 	if Engine.is_editor_hint():
 		apply_viewport_height(float(ProjectSettings.get_setting(VIEWPORT_HEIGHT_SETTING)))
 
 
-## Giải tỷ lệ ra canvas units rồi dựng hình học: avatar + cột ba thanh giấu đầu giật cấp.
-## Làm tròn tới đơn vị canvas nguyên để VBoxContainer không làm tròn trần lệch 1 px và giữ
-## khớp tuyệt đối với số preview authored ở 648p (không sinh diff khi mở/lưu trong editor).
+func _collect_crystal_fires() -> void:
+	_crystal_fires.clear()
+	if _crystal_fire_root == null:
+		return
+	for i in CRYSTAL_COUNT:
+		var p := _crystal_fire_root.get_node_or_null("CrystalFire_%d" % i) as CPUParticles2D
+		if p != null:
+			_crystal_fires.append(p)
+
+
+func _ensure_unique_materials() -> void:
+	if _gauge_fills != null and _gauge_fills.material is ShaderMaterial:
+		_gauge_fills.material = (_gauge_fills.material as ShaderMaterial).duplicate()
+	if _aura_rect != null and _aura_rect.material is ShaderMaterial:
+		_aura_rect.material = (_aura_rect.material as ShaderMaterial).duplicate()
+
+
+## Giải tỷ lệ chiều cao cụm và đặt lại toàn bộ lớp theo tỷ lệ khung 957x403.
 func apply_viewport_height(h: float) -> void:
 	_viewport_height = h
-	var d := roundf(avatar_diameter_ratio * h)
-	var tuck := d * 0.5
-	var col_top := roundf(column_top_offset_ratio * h)
-	var spacing := roundi(gauge_spacing_ratio * h)
-	var corner_r := roundf(right_corner_radius_ratio * h)
-	var hw := roundf(health_width_ratio * h)
-	var hh := roundf(health_height_ratio * h)
-	var uw := roundf(ultimate_width_ratio * h)
-	var uh := roundf(ultimate_height_ratio * h)
-	var ww := roundf(weapon_width_ratio * h)
-	var wh := roundf(weapon_height_ratio * h)
-	var col_w := maxf(hw, maxf(uw, ww))
-	# Có khung vàng: khe giữa (HP + Nộ) và thanh Nội tại phải đủ chỗ cho viền dưới khung trên + viền trên khung dưới
-	if _health_frame != null and _weapon_frame != null and _health_frame.texture != null and _weapon_frame.texture != null:
-		var ts1 := _health_frame.tex_size()
-		var s1 := (hh + uh) / maxf(_health_frame.aperture.size.y, 1.0)
-		var s2 := wh / maxf(_weapon_frame.aperture.size.y, 1.0)
-		var rail_below := (ts1.y * frame_rail_bottom_ratio - _health_frame.aperture.end.y) * s1
-		var rail_above := (_weapon_frame.aperture.position.y - ts1.y * frame_rail_top_ratio) * s2
-		spacing = maxi(spacing, ceili(rail_below + rail_above + frame_gap_extra * h / 648.0))
-	# Vạch Nộ dính liền dưới thanh HP (không khoảng cách); khoảng cách thường chỉ còn giữa Nộ và thanh vũ khí
-	var col_h := hh + uh + wh + float(spacing)
-	_avatar.diameter = d
-	_apply_avatar()
-	_avatar.position = Vector2.ZERO
-	_avatar.size = Vector2.ONE * d
-	_column.add_theme_constant_override("separation", 0)
-	var gap := _column.get_node_or_null("UltimateGap") as Control
-	if gap != null:
-		gap.custom_minimum_size = Vector2(1.0, float(spacing))
-	_column.position = Vector2(tuck, col_top)
-	_column.size = Vector2(col_w, col_h)
-	_apply_gauge_layout(_health_bar, Vector2(hw, hh), tuck, corner_r)
-	_apply_gauge_layout(_ultimate_meter, Vector2(uw, uh), tuck, corner_r)
-	_apply_gauge_layout(_weapon_gauge, Vector2(ww, wh), tuck, corner_r)
-	var bottom := col_top + col_h
-	var right := tuck + col_w
-	# khung ôm phần thanh lộ ra: bắt đầu ngay sát vòng avatar (mũi nhọn trái nằm dưới vòng)
-	var fx := frame_start_ratio * d
-	if _health_frame != null and _health_frame.texture != null:
-		_health_frame.fit_aperture(Rect2(tuck + fx, col_top, hw - fx, hh + uh))
-		right = maxf(right, _health_frame.position.x + _health_frame.size.x)
-	if _weapon_frame != null and _weapon_frame.texture != null:
-		var wy := col_top + hh + uh + float(spacing)
-		var s2 := _weapon_frame.fit_aperture(Rect2(tuck + fx, wy, ww - fx, wh))
-		bottom = maxf(bottom, wy + wh + _weapon_frame.overhang_bottom(s2))
-		right = maxf(right, _weapon_frame.position.x + _weapon_frame.size.x)
-	size = Vector2(right, maxf(d, bottom))
+	var cluster_h := roundf(cluster_height_ratio * h)
+	var cluster_w := roundf(cluster_h * FRAME_ASPECT)
+	var scale_k := cluster_h / REF_CLUSTER_H
+	size = Vector2(cluster_w, cluster_h)
+
+	if _aura_rect != null:
+		_aura_rect.position = Vector2(-0.15 * cluster_w, -0.15 * cluster_h)
+		_aura_rect.size = Vector2(1.30 * cluster_w, 1.30 * cluster_h)
+
+	if _gauge_fills != null:
+		_gauge_fills.position = Vector2.ZERO
+		_gauge_fills.size = Vector2(cluster_w, cluster_h)
+
+	if _frame_rect != null:
+		_frame_rect.position = Vector2.ZERO
+		_frame_rect.size = Vector2(cluster_w, cluster_h)
+
+	if _avatar != null:
+		var av_r := (AVATAR_RADIUS_H_UV * cluster_h) * AVATAR_OVERBLEED
+		_avatar.diameter = av_r * 2.0
+		_avatar.position = Vector2(
+			AVATAR_CENTER_UV.x * cluster_w - av_r,
+			AVATAR_CENTER_UV.y * cluster_h - av_r,
+		)
+		_avatar.size = Vector2(av_r * 2.0, av_r * 2.0)
+		_apply_avatar()
+
+	if _hp_readout != null:
+		_hp_readout.position = Vector2(HP_RECT_UV.position.x * cluster_w, HP_RECT_UV.position.y * cluster_h)
+		_hp_readout.size = Vector2(HP_RECT_UV.size.x * cluster_w, HP_RECT_UV.size.y * cluster_h)
+		_hp_readout.add_theme_font_size_override("font_size", maxi(8, roundi(cluster_h * 0.088)))
+		_hp_readout.add_theme_constant_override("outline_size", maxi(1, roundi(cluster_h * 0.018)))
+
+	if _ult_key_label != null:
+		var kw := PAW_KEYCAP_SIZE_UV.x * cluster_w
+		var kh := PAW_KEYCAP_SIZE_UV.y * cluster_h
+		_ult_key_label.position = Vector2(
+			PAW_KEYCAP_CENTER_UV.x * cluster_w - kw * 0.5,
+			PAW_KEYCAP_CENTER_UV.y * cluster_h - kh * 0.52,
+		)
+		_ult_key_label.size = Vector2(kw, kh)
+		_ult_key_label.add_theme_font_size_override("font_size", maxi(8, roundi(cluster_h * 0.088)))
+		_ult_key_label.add_theme_constant_override("outline_size", maxi(1, roundi(cluster_h * 0.015)))
+
+	if _ult_sparks != null:
+		_ult_sparks.position = Vector2(PAW_CENTER_UV.x * cluster_w, PAW_CENTER_UV.y * cluster_h)
+		_ult_sparks.emission_ring_radius = 0.195 * cluster_h
+		_ult_sparks.emission_ring_inner_radius = 0.115 * cluster_h
+		_ult_sparks.gravity = Vector2(0.0, -8.0 * scale_k)
+		_ult_sparks.initial_velocity_min = 10.0 * scale_k
+		_ult_sparks.initial_velocity_max = 26.0 * scale_k
+		_ult_sparks.scale_amount_min = 0.18 * scale_k
+		_ult_sparks.scale_amount_max = 0.38 * scale_k
+
+	for i in mini(_crystal_fires.size(), CRYSTAL_CENTERS_UV.size()):
+		var p := _crystal_fires[i]
+		p.position = Vector2(
+			CRYSTAL_CENTERS_UV[i].x * cluster_w,
+			(CRYSTAL_CENTERS_UV[i].y - 0.024) * cluster_h,
+		)
+		p.emission_rect_extents = Vector2(4.6 * scale_k, 5.8 * scale_k)
+		p.gravity = Vector2(0.0, -24.0 * scale_k)
+		p.initial_velocity_min = 14.0 * scale_k
+		p.initial_velocity_max = 28.0 * scale_k
+		p.damping_min = 5.0 * scale_k
+		p.damping_max = 10.0 * scale_k
+		p.scale_amount_min = 0.16 * scale_k
+		p.scale_amount_max = 0.34 * scale_k
 
 
-## Đặt cỡ, độ giấu đầu và góc bo phải cho từng thanh; giữ SIZE_SHRINK_BEGIN để VBox không kéo bằng nhau.
-func _apply_gauge_layout(gauge: GaugeWidget, gauge_size: Vector2, tuck: float, corner_r: float) -> void:
-	if gauge == null:
-		return # đường dẫn gauge bị xóa: bỏ qua, không nổ inspector
-	gauge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	gauge.custom_minimum_size = gauge_size
-	gauge.size = gauge_size
-	gauge.leading_inset = tuck
-	gauge.right_corner_radius = corner_r
+## Luôn cắt tròn avatar bằng shader mask vì khung đồng vẽ phía trên che mép ngoài.
+func set_touch_layout(_on: bool) -> void:
+	if _avatar != null:
+		_avatar.shader_mask = true
 
 
-## Giải gauge sức khỏe từ health_bar_path do scene gán; null khi đường dẫn trống. Trong editor
-## dùng get_node_or_null để đường dẫn sai không nổ inspector; runtime dùng get_node để cấu hình
-## sai vẫn báo lỗi rõ thay vì âm thầm mất gauge.
-func _resolve_health_bar() -> GaugeWidget:
-	if health_bar_path.is_empty():
-		return null
-	if Engine.is_editor_hint():
-		return get_node_or_null(health_bar_path) as GaugeWidget
-	return get_node(health_bar_path) as GaugeWidget
+## Cập nhật máu hiện tại / tối đa, kích hoạt vệt mất máu trễ hoặc hủy ngay khi hồi máu.
+func set_hp(current: float, max_val: float) -> void:
+	var new_current := clampf(current, 0.0, max_val) if max_val > 0.0 else 0.0
+	var previous := hp_current
+	if new_current == hp_current and max_val == hp_max:
+		return
+	hp_current = new_current
+	hp_max = max_val
+	if new_current > previous:
+		_cut_hp_indicator()
+	elif new_current < previous:
+		if not enable_damage_animation:
+			_cut_hp_indicator()
+		else:
+			_hp_damage_value = maxf(_hp_damage_value, previous)
+			_restart_hp_grace()
+	_apply_hp_readout()
+	_sync_shaders()
 
 
-## Nạp lại hình học từ chiều cao đã lưu (setter export gọi). Chưa có chiều cao hoặc chưa vào
-## tree thì không làm gì: runtime chờ GameHud đẩy apply_viewport_height.
+## Cập nhật mức nộ chân cáo; đủ 100% thì bật hào quang mặt trời và tia sáng vàng.
+func set_ultimate(current: float, max_val: float) -> void:
+	ultimate_max = max_val
+	ultimate_current = clampf(current, 0.0, max_val) if max_val > 0.0 else 0.0
+	_sync_shaders()
+	_sync_particles()
+
+
+## Cập nhật năng lượng 8 tinh thể vũ khí (luôn 4 điểm mỗi tinh thể; chỉ phát sáng khi đủ 4/4).
+func set_weapon_resource(current: float, max_val: float) -> void:
+	weapon_max = max_val
+	weapon_current = clampf(current, 0.0, max_val) if max_val > 0.0 else 0.0
+	_sync_shaders()
+	_sync_particles()
+
+
+## Đổi tông màu tinh thể năng lượng theo vũ khí đang cầm.
+func set_weapon_color(base_color: Color, _full_color: Color = Color.WHITE) -> void:
+	weapon_crystal_color = base_color
+
+
+## Nháy xanh ngắn trên thanh HP khi nhận hồi máu.
+func flash_heal() -> void:
+	if not is_inside_tree():
+		return
+	if _heal_tween != null and _heal_tween.is_valid():
+		_heal_tween.kill()
+	_hp_heal_flash = 1.0
+	_sync_shaders()
+	_heal_tween = create_tween()
+	_heal_tween.tween_method(_set_heal_flash, 1.0, 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Vùng chữ nhật toàn cục của rãnh HP (dùng đặt số hồi máu và đồng bộ HUD Vô Tận).
+func get_hp_trough_global_rect() -> Rect2:
+	var gpos := global_position
+	return Rect2(
+		gpos + Vector2(HP_RECT_UV.position.x * size.x, HP_RECT_UV.position.y * size.y),
+		Vector2(HP_RECT_UV.size.x * size.x, HP_RECT_UV.size.y * size.y),
+	)
+
+
+func _set_heal_flash(v: float) -> void:
+	_hp_heal_flash = v
+	_sync_shaders()
+
+
+func _sync_hp_preview() -> void:
+	if not Engine.is_editor_hint():
+		return
+	_kill_hp_tweens()
+	hp_max = health_max_value
+	hp_current = clampf(health_value, 0.0, hp_max) if hp_max > 0.0 else 0.0
+	_hp_damage_value = hp_current
+	_apply_hp_readout()
+	_sync_shaders()
+
+
+func _sync_ult_preview() -> void:
+	if not Engine.is_editor_hint():
+		return
+	ultimate_max = ultimate_max_value
+	ultimate_current = clampf(ultimate_value, 0.0, ultimate_max) if ultimate_max > 0.0 else 0.0
+	_sync_shaders()
+	_sync_particles()
+
+
+func _sync_weapon_preview() -> void:
+	if not Engine.is_editor_hint():
+		return
+	weapon_max = weapon_max_value
+	weapon_current = clampf(weapon_value, 0.0, weapon_max) if weapon_max > 0.0 else 0.0
+	_sync_shaders()
+	_sync_particles()
+
+
 func _reapply_layout() -> void:
 	if not is_node_ready() or _viewport_height <= 0.0:
 		return
 	apply_viewport_height(_viewport_height)
 
 
-## Đẩy ảnh, màu nền và caption xuống CircularFrameWidget Avatar.
-## Bố cục cảm ứng (điện thoại): avatar cắt tròn bằng shader thay cho clip_children (đắt trên GPU điện thoại)
-func set_touch_layout(on: bool) -> void:
-	if _avatar != null:
-		_avatar.shader_mask = on
+func _apply_frame_textures() -> void:
+	if not is_node_ready():
+		return
+	if _frame_rect != null:
+		_frame_rect.texture = frame_texture
+		_frame_rect.visible = frame_texture != null
+	if _gauge_fills != null and _gauge_fills.material is ShaderMaterial:
+		var gm := _gauge_fills.material as ShaderMaterial
+		gm.set_shader_parameter("mask_tex", mask_texture)
+		gm.set_shader_parameter("ult_potion_tex", ult_potion_texture)
+		gm.set_shader_parameter("crystal_tex", crystal_texture)
 
 
 func _apply_avatar() -> void:
 	if not is_node_ready() or _avatar == null:
 		return
+	_avatar.shader_mask = true
 	_avatar.texture = avatar_texture
 	_avatar.fallback_color = avatar_color
 	_avatar.caption = avatar_caption
 
 
-func _apply_health_gauge() -> void:
-	_apply_gauge_show_value(_health_bar, health_show_value)
-	_apply_gauge_highlight_full(_health_bar, health_highlight_full)
-	_apply_gauge_preview_value(_health_bar, health_value, health_max_value)
-
-
-func _apply_ultimate_gauge() -> void:
-	_apply_gauge_show_value(_ultimate_meter, ultimate_show_value)
-	_apply_gauge_highlight_full(_ultimate_meter, ultimate_highlight_full)
-	_apply_gauge_preview_value(_ultimate_meter, ultimate_value, ultimate_max_value)
-
-
-func _apply_weapon_gauge() -> void:
-	_apply_gauge_show_value(_weapon_gauge, weapon_show_value)
-	_apply_gauge_highlight_full(_weapon_gauge, weapon_highlight_full)
-	_apply_gauge_preview_value(_weapon_gauge, weapon_value, weapon_max_value)
-
-
-## Đẩy riêng giá trị xem trước xuống một GaugeWidget qua set_preview_value (ADR 0008).
-func _apply_gauge_preview_value(gauge: GaugeWidget, val: float, max_val: float) -> void:
-	if not is_node_ready() or gauge == null:
+func _apply_ult_key_label() -> void:
+	if not is_node_ready() or _ult_key_label == null:
 		return
-	gauge.set_preview_value(val, max_val)
+	_ult_key_label.text = ultimate_key_label
+	_ult_key_label.visible = ultimate_key_label != ""
 
 
-## Đẩy riêng cờ hiện số xuống một GaugeWidget mà không cắt tween mất máu đang chạy.
-func _apply_gauge_show_value(gauge: GaugeWidget, show_val: bool) -> void:
-	if not is_node_ready() or gauge == null:
+func _apply_hp_readout() -> void:
+	if not is_node_ready() or _hp_readout == null:
 		return
-	gauge.show_value = show_val
+	_hp_readout.text = "%d / %d" % [maxi(0, roundi(hp_current)), maxi(0, roundi(hp_max))]
+	_hp_readout.visible = health_show_value
 
 
-## Đẩy riêng cờ tô sáng khi đầy xuống một GaugeWidget mà không ghi đè giá trị runtime.
-func _apply_gauge_highlight_full(gauge: GaugeWidget, hl_full: bool) -> void:
-	if not is_node_ready() or gauge == null:
+func _hp_ratio() -> float:
+	return clampf(hp_current / hp_max, 0.0, 1.0) if hp_max > 0.0 else 0.0
+
+
+func _hp_damage_ratio() -> float:
+	return clampf(_hp_damage_value / hp_max, 0.0, 1.0) if hp_max > 0.0 else 0.0
+
+
+func _ult_ratio() -> float:
+	return clampf(ultimate_current / ultimate_max, 0.0, 1.0) if ultimate_max > 0.0 else 0.0
+
+
+func _sync_shaders() -> void:
+	if not is_node_ready():
 		return
-	gauge.highlight_full = hl_full
+	var hp_r := _hp_ratio()
+	var dmg_r := maxf(hp_r, _hp_damage_ratio())
+	var ult_r := _ult_ratio()
+	var energy := clampf(weapon_current, 0.0, float(CRYSTAL_COUNT * 4))
+	var ult_glow := 1.0 if (ultimate_glow_when_full and ultimate_full_effect > 0) else 0.0
+	var cryst_glow := 1.0 if (weapon_glow_when_full and weapon_full_effect > 0) else 0.0
+
+	if _gauge_fills != null and _gauge_fills.material is ShaderMaterial:
+		var gm := _gauge_fills.material as ShaderMaterial
+		gm.set_shader_parameter("hp_ratio", hp_r)
+		gm.set_shader_parameter("hp_damage_ratio", dmg_r)
+		gm.set_shader_parameter("hp_damage_alpha", _hp_damage_alpha)
+		gm.set_shader_parameter("hp_heal_flash", _hp_heal_flash)
+		gm.set_shader_parameter("hp_fill_color", health_fill_color)
+		gm.set_shader_parameter("hp_damage_color", health_damage_color)
+		gm.set_shader_parameter("hp_bg_color", health_bg_color)
+		gm.set_shader_parameter("ult_ratio", ult_r)
+		gm.set_shader_parameter("ult_glow_enabled", ult_glow)
+		gm.set_shader_parameter("weapon_energy", energy)
+		gm.set_shader_parameter("crystal_glow_enabled", cryst_glow)
+		gm.set_shader_parameter("crystal_color", weapon_crystal_color)
+		gm.set_shader_parameter("crystal_empty_color", weapon_crystal_empty_color)
+
+	if _aura_rect != null and _aura_rect.material is ShaderMaterial:
+		var am := _aura_rect.material as ShaderMaterial
+		am.set_shader_parameter("ult_ratio", ult_r)
+		am.set_shader_parameter("ult_glow_enabled", ult_glow)
+		am.set_shader_parameter("ult_glow_color", ultimate_glow_color)
+		am.set_shader_parameter("weapon_energy", energy)
+		am.set_shader_parameter("crystal_glow_enabled", cryst_glow)
+		am.set_shader_parameter("crystal_color", weapon_crystal_color)
+
+
+func _sync_particles() -> void:
+	if not is_node_ready():
+		return
+	var ult_full := _ult_ratio() >= 0.999 and ultimate_glow_when_full and ultimate_full_effect > 0
+	if _ult_sparks != null:
+		_ult_sparks.emitting = ult_full
+	var energy := clampf(weapon_current, 0.0, float(CRYSTAL_COUNT * 4))
+	var glow_on := weapon_glow_when_full and weapon_full_effect > 0
+	for i in _crystal_fires.size():
+		var fill_i := clampf((energy - float(i) * 4.0) / 4.0, 0.0, 1.0)
+		_crystal_fires[i].emitting = glow_on and fill_i >= 0.999
+
+
+func _tint_crystal_particles() -> void:
+	if not is_node_ready():
+		return
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.25, 0.70, 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.90, 0.98, 1.0, 0.0),
+		weapon_crystal_color.lerp(Color.WHITE, 0.55) * Color(1.0, 1.0, 1.0, 0.62),
+		Color(weapon_crystal_color.r, weapon_crystal_color.g, weapon_crystal_color.b, 0.36),
+		Color(weapon_crystal_color.r * 0.5, weapon_crystal_color.g * 0.7, weapon_crystal_color.b, 0.0),
+	])
+	for p in _crystal_fires:
+		p.color_ramp = grad
+
+
+func _cut_hp_indicator() -> void:
+	_kill_hp_tweens()
+	_hp_damage_value = hp_current
+	_hp_damage_alpha = 1.0
+	_sync_shaders()
+
+
+func _restart_hp_grace() -> void:
+	_kill_hp_tweens()
+	_hp_damage_alpha = 1.0
+	_blink_tween = create_tween().set_loops()
+	_blink_tween.tween_method(_set_damage_alpha, 1.0, BLINK_ALPHA_LOW, BLINK_HALF_PERIOD)
+	_blink_tween.tween_method(_set_damage_alpha, BLINK_ALPHA_LOW, 1.0, BLINK_HALF_PERIOD)
+	if damage_animation_delay_ms > 0:
+		_phase_tween = create_tween()
+		_phase_tween.tween_interval(float(damage_animation_delay_ms) / 1000.0)
+		_phase_tween.tween_callback(_start_hp_drain)
+	else:
+		_start_hp_drain()
+
+
+func _set_damage_alpha(v: float) -> void:
+	_hp_damage_alpha = v
+	_sync_shaders()
+
+
+func _start_hp_drain() -> void:
+	if _blink_tween != null:
+		_blink_tween.kill()
+		_blink_tween = null
+	_phase_tween = null
+	_hp_damage_alpha = 1.0
+	_drain_tween = create_tween()
+	_drain_tween.tween_method(_set_hp_damage_value, _hp_damage_value, hp_current, damage_drain_duration)
+	_drain_tween.tween_callback(_finish_hp_drain)
+
+
+func _set_hp_damage_value(v: float) -> void:
+	_hp_damage_value = v
+	_sync_shaders()
+
+
+func _finish_hp_drain() -> void:
+	_drain_tween = null
+	_hp_damage_value = hp_current
+	_sync_shaders()
+
+
+func _kill_hp_tweens() -> void:
+	for tw: Tween in [_blink_tween, _phase_tween, _drain_tween]:
+		if tw != null:
+			tw.kill()
+	_blink_tween = null
+	_phase_tween = null
+	_drain_tween = null
+	_hp_damage_alpha = 1.0

@@ -10,7 +10,6 @@ extends NightFog
 ## `segments` = [z_đầu, z_cuối, chu kỳ (s)]: chu kỳ theo hàng Foxy đang đứng.
 
 const WALL_SHADER := preload("res://assets/shaders/fog_wave.gdshader")
-const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 const MAX_FRONTS := 4
 const FAR := 1.0e6
 const COLD := Color(0.62, 0.85, 1.0)
@@ -267,9 +266,7 @@ func _hit(p: Vector3) -> void:
 	var swarm := get_tree().get_first_node_in_group("firefly_swarm") as FireflySwarm
 	var lost := swarm.take(hit_loss, p + Vector3(-5, 2.2, 0)) if swarm else 0
 	if lost > 0:
-		var dn := DAMAGE_NUMBERS.of(get_tree())
-		if dn:
-			dn.call("text", p + Vector3.UP * 2.6, "−%d đom đóm" % lost, COLD, 20)
+		get_tree().call_group("hud", "pop_text", p + Vector3.UP * 2.6, "−%d đom đóm" % lost, COLD, 20)
 	else:
 		if h:
 			h.call("damage", hit_damage, p + Vector3(2, 0, 0))

@@ -2,86 +2,372 @@
 
 [ext_resource type="Script" uid="uid://dk4sarbtr6arb" path="res://ui/hud/player_status_cluster.gd" id="1_cluster"]
 [ext_resource type="PackedScene" uid="uid://d3ghmv8u2k5nq" path="res://ui/components/circular_frame_widget.tscn" id="2_avatar"]
-[ext_resource type="PackedScene" uid="uid://dahjmdulivnvj" path="res://ui/components/gauge_widget.tscn" id="3_gauge"]
-[ext_resource type="Texture2D" uid="uid://bn1vpmety5tdt" path="res://assets/ui/avatar_hud.png" id="5_avatar_img"]
-[ext_resource type="Texture2D" uid="uid://c3557hlwilpou" path="res://assets/ui/frame-player.svg" id="6_1ryc5"]
+[ext_resource type="Texture2D" uid="uid://bn1vpmety5tdt" path="res://assets/ui/avatar_hud.png" id="3_avatar_img"]
+[ext_resource type="Texture2D" path="res://assets/ui/frame_player_fox.webp" id="4_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/mask_player_fox_apertures.webp" id="5_mask"]
+[ext_resource type="Texture2D" path="res://assets/ui/fill_totem_ult_potion.webp" id="6_ult_potion"]
+[ext_resource type="Texture2D" path="res://assets/ui/fill_totem_crystal.webp" id="7_crystal"]
+[ext_resource type="Shader" path="res://ui/hud/fox_hud_gauges.gdshader" id="8_gauge_shader"]
+[ext_resource type="Shader" path="res://ui/hud/fox_hud_aura_behind.gdshader" id="9_aura_shader"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="10_body_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="11_bold_font"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_aura"]
+resource_local_to_scene = true
+shader = ExtResource("9_aura_shader")
+shader_parameter/ult_ratio = 0.0
+shader_parameter/ult_glow_enabled = 1.0
+shader_parameter/weapon_energy = 20.0
+shader_parameter/crystal_glow_enabled = 1.0
+shader_parameter/crystal_color = Color(0.22, 0.72, 1, 1)
+shader_parameter/ult_glow_color = Color(1, 0.74, 0.16, 1)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_wisp"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 0.95, 1, 1, 1, 0.45, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_wisp"]
+gradient = SubResource("Gradient_wisp")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Curve" id="Curve_fire_scale"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(0.75, 0.52), 0.0, 0.0, 0, 0, Vector2(1, 0.05), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Gradient" id="Gradient_fire_color"]
+offsets = PackedFloat32Array(0, 0.25, 0.7, 1)
+colors = PackedColorArray(0.9, 0.98, 1, 0, 0.65, 0.9, 1, 0.62, 0.22, 0.72, 1, 0.36, 0.11, 0.5, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gauges"]
+resource_local_to_scene = true
+shader = ExtResource("8_gauge_shader")
+shader_parameter/mask_tex = ExtResource("5_mask")
+shader_parameter/ult_potion_tex = ExtResource("6_ult_potion")
+shader_parameter/crystal_tex = ExtResource("7_crystal")
+shader_parameter/hp_ratio = 1.0
+shader_parameter/hp_damage_ratio = 1.0
+shader_parameter/hp_damage_alpha = 1.0
+shader_parameter/hp_heal_flash = 0.0
+shader_parameter/hp_fill_color = Color(0.88, 0.14, 0.2, 1)
+shader_parameter/hp_damage_color = Color(0.45, 0.09, 0.13, 1)
+shader_parameter/hp_bg_color = Color(0.11, 0.05, 0.06, 0.92)
+shader_parameter/ult_ratio = 0.0
+shader_parameter/ult_glow_enabled = 1.0
+shader_parameter/ult_bg_color = Color(0.09, 0.11, 0.13, 0.9)
+shader_parameter/weapon_energy = 20.0
+shader_parameter/crystal_glow_enabled = 1.0
+shader_parameter/crystal_color = Color(0.22, 0.72, 1, 1)
+shader_parameter/crystal_empty_color = Color(0.13, 0.18, 0.24, 0.88)
+
+[sub_resource type="Gradient" id="Gradient_ult_sparks"]
+offsets = PackedFloat32Array(0, 0.22, 0.7, 1)
+colors = PackedColorArray(1, 0.98, 0.8, 0, 1, 0.9, 0.42, 0.88, 1, 0.68, 0.14, 0.48, 1, 0.5, 0.05, 0)
 
 [node name="PlayerStatusCluster" type="Control" unique_id=673753103]
 layout_mode = 3
 anchors_preset = 0
-offset_right = 407.20755
-offset_bottom = 96.0
+offset_right = 351.0
+offset_bottom = 148.0
 mouse_filter = 2
 script = ExtResource("1_cluster")
-health_bar_path = NodePath("GaugeColumn/HealthBar")
-avatar_texture = ExtResource("5_avatar_img")
+frame_texture = ExtResource("4_frame")
+mask_texture = ExtResource("5_mask")
+ult_potion_texture = ExtResource("6_ult_potion")
+crystal_texture = ExtResource("7_crystal")
+avatar_texture = ExtResource("3_avatar_img")
 
-[node name="GaugeColumn" type="VBoxContainer" parent="." unique_id=260853771]
+[node name="BehindReadyAura" type="ColorRect" parent="." unique_id=1498123401]
 unique_name_in_owner = true
-layout_mode = 1
-offset_left = 48.0
-offset_top = 27.0
-offset_right = 366.0
-offset_bottom = 79.0
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="HealthBar" parent="GaugeColumn" unique_id=379800852 instance=ExtResource("3_gauge")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(318, 20)
-layout_mode = 2
-size_flags_horizontal = 0
-fill_color = Color(0.9, 0.2, 0.24, 1)
-border_color = Color(0.05, 0.02, 0.02, 1)
-background_color = Color(0.06, 0.05, 0.05, 0.9)
-damage_indicator_color = Color(0.4784314, 0.1098039, 0.1294118, 1)
-leading_inset = 48.0
-right_corner_radius = 3.0
-
-[node name="UltimateMeter" parent="GaugeColumn" unique_id=420641582 instance=ExtResource("3_gauge")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(318, 6)
-layout_mode = 2
-size_flags_horizontal = 0
-fill_color = Color(1, 0.68, 0.1, 1)
-border_color = Color(0.08, 0.05, 0, 1)
-background_color = Color(0.06, 0.05, 0.05, 0.9)
-damage_indicator_color = Color(0.5490196, 0.3882353, 0.08627451, 1)
-value = 0.0
-show_value = false
-highlight_full = true
-full_fill_color = Color(1, 0.86, 0.3, 1)
-glow_when_full = true
-full_effect = 2
-leading_inset = 48.0
-right_corner_radius = 3.0
-
-[node name="UltimateGap" type="Control" parent="GaugeColumn" unique_id=1733920511]
-custom_minimum_size = Vector2(1, 10)
-layout_mode = 2
+material = SubResource("ShaderMaterial_aura")
+layout_mode = 0
+offset_left = -52.65
+offset_top = -22.2
+offset_right = 403.65
+offset_bottom = 170.2
 mouse_filter = 2
 
-[node name="WeaponGauge" parent="GaugeColumn" unique_id=2046639076 instance=ExtResource("3_gauge")]
+[node name="CrystalFire" type="Control" parent="." unique_id=1498123402]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(278, 16)
-layout_mode = 2
-size_flags_horizontal = 0
-fill_color = Color(0.25, 0.65, 1, 1)
-border_color = Color(0.02, 0.05, 0.1, 1)
-background_color = Color(0.06, 0.05, 0.05, 0.9)
-damage_indicator_color = Color(0.1803922, 0.4078431, 0.6, 1)
-value = 20.0
-max_value = 20.0
-highlight_full = true
-full_fill_color = Color(0.4509804, 0.7215686, 0.9411765, 1)
-leading_inset = 48.0
-right_corner_radius = 3.0
+layout_mode = 0
+offset_right = 351.0
+offset_bottom = 148.0
+mouse_filter = 2
+
+[node name="CrystalFire_0" type="CPUParticles2D" parent="CrystalFire"]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(169.99, 57.38)
+emitting = true
+amount = 14
+texture = SubResource("GradientTexture2D_wisp")
+lifetime = 0.8
+preprocess = 1.4
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(4.6, 5.8)
+direction = Vector2(0, -1)
+spread = 24.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 14.0
+initial_velocity_max = 28.0
+damping_min = 5.0
+damping_max = 10.0
+scale_amount_min = 0.16
+scale_amount_max = 0.34
+scale_amount_curve = SubResource("Curve_fire_scale")
+color_ramp = SubResource("Gradient_fire_color")
+
+[node name="CrystalFire_1" type="CPUParticles2D" parent="CrystalFire"]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(187.43, 57.38)
+emitting = true
+amount = 14
+texture = SubResource("GradientTexture2D_wisp")
+lifetime = 0.8
+preprocess = 1.4
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(4.6, 5.8)
+direction = Vector2(0, -1)
+spread = 24.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 14.0
+initial_velocity_max = 28.0
+damping_min = 5.0
+damping_max = 10.0
+scale_amount_min = 0.16
+scale_amount_max = 0.34
+scale_amount_curve = SubResource("Curve_fire_scale")
+color_ramp = SubResource("Gradient_fire_color")
+
+[node name="CrystalFire_2" type="CPUParticles2D" parent="CrystalFire"]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(204.91, 57.38)
+emitting = true
+amount = 14
+texture = SubResource("GradientTexture2D_wisp")
+lifetime = 0.8
+preprocess = 1.4
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(4.6, 5.8)
+direction = Vector2(0, -1)
+spread = 24.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 14.0
+initial_velocity_max = 28.0
+damping_min = 5.0
+damping_max = 10.0
+scale_amount_min = 0.16
+scale_amount_max = 0.34
+scale_amount_curve = SubResource("Curve_fire_scale")
+color_ramp = SubResource("Gradient_fire_color")
+
+[node name="CrystalFire_3" type="CPUParticles2D" parent="CrystalFire"]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(222.39, 57.38)
+emitting = true
+amount = 14
+texture = SubResource("GradientTexture2D_wisp")
+lifetime = 0.8
+preprocess = 1.4
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(4.6, 5.8)
+direction = Vector2(0, -1)
+spread = 24.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 14.0
+initial_velocity_max = 28.0
+damping_min = 5.0
+damping_max = 10.0
+scale_amount_min = 0.16
+scale_amount_max = 0.34
+scale_amount_curve = SubResource("Curve_fire_scale")
+color_ramp = SubResource("Gradient_fire_color")
+
+[node name="CrystalFire_4" type="CPUParticles2D" parent="CrystalFire"]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(239.91, 57.38)
+emitting = true
+amount = 14
+texture = SubResource("GradientTexture2D_wisp")
+lifetime = 0.8
+preprocess = 1.4
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(4.6, 5.8)
+direction = Vector2(0, -1)
+spread = 24.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 14.0
+initial_velocity_max = 28.0
+damping_min = 5.0
+damping_max = 10.0
+scale_amount_min = 0.16
+scale_amount_max = 0.34
+scale_amount_curve = SubResource("Curve_fire_scale")
+color_ramp = SubResource("Gradient_fire_color")
+
+[node name="CrystalFire_5" type="CPUParticles2D" parent="CrystalFire"]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(257.39, 57.38)
+emitting = false
+amount = 14
+texture = SubResource("GradientTexture2D_wisp")
+lifetime = 0.8
+preprocess = 1.4
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(4.6, 5.8)
+direction = Vector2(0, -1)
+spread = 24.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 14.0
+initial_velocity_max = 28.0
+damping_min = 5.0
+damping_max = 10.0
+scale_amount_min = 0.16
+scale_amount_max = 0.34
+scale_amount_curve = SubResource("Curve_fire_scale")
+color_ramp = SubResource("Gradient_fire_color")
+
+[node name="CrystalFire_6" type="CPUParticles2D" parent="CrystalFire"]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(274.83, 57.38)
+emitting = false
+amount = 14
+texture = SubResource("GradientTexture2D_wisp")
+lifetime = 0.8
+preprocess = 1.4
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(4.6, 5.8)
+direction = Vector2(0, -1)
+spread = 24.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 14.0
+initial_velocity_max = 28.0
+damping_min = 5.0
+damping_max = 10.0
+scale_amount_min = 0.16
+scale_amount_max = 0.34
+scale_amount_curve = SubResource("Curve_fire_scale")
+color_ramp = SubResource("Gradient_fire_color")
+
+[node name="CrystalFire_7" type="CPUParticles2D" parent="CrystalFire"]
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(292.42, 57.38)
+emitting = false
+amount = 14
+texture = SubResource("GradientTexture2D_wisp")
+lifetime = 0.8
+preprocess = 1.4
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(4.6, 5.8)
+direction = Vector2(0, -1)
+spread = 24.0
+gravity = Vector2(0, -24)
+initial_velocity_min = 14.0
+initial_velocity_max = 28.0
+damping_min = 5.0
+damping_max = 10.0
+scale_amount_min = 0.16
+scale_amount_max = 0.34
+scale_amount_curve = SubResource("Curve_fire_scale")
+color_ramp = SubResource("Gradient_fire_color")
 
 [node name="Avatar" parent="." unique_id=1929322504 instance=ExtResource("2_avatar")]
 unique_name_in_owner = true
-layout_mode = 1
-frame_texture = ExtResource("6_1ryc5")
-aperture_ratio = 0.67
-texture = ExtResource("5_avatar_img")
+custom_minimum_size = Vector2(80.78, 80.78)
+layout_mode = 0
+offset_left = 45.26
+offset_top = 24.98
+offset_right = 126.04
+offset_bottom = 105.76
+diameter = 80.78
+texture = ExtResource("3_avatar_img")
 fallback_color = Color(0.9098039, 0.627451, 0.7490196, 1)
 caption = "Foxy"
+shader_mask = true
+
+[node name="GaugeFills" type="ColorRect" parent="." unique_id=1498123403]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_gauges")
+layout_mode = 0
+offset_right = 351.0
+offset_bottom = 148.0
+mouse_filter = 2
+
+[node name="Frame" type="TextureRect" parent="." unique_id=1498123404]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 351.0
+offset_bottom = 148.0
+mouse_filter = 2
+texture = ExtResource("4_frame")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="HpReadout" type="Label" parent="." unique_id=1498123405]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 121.41
+offset_top = 78.22
+offset_right = 314.32
+offset_bottom = 98.42
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.03, 0.03, 0.92)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("10_body_font")
+theme_override_font_sizes/font_size = 13
+text = "100 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="UltKeyLabel" type="Label" parent="." unique_id=1498123406]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 47.42
+offset_top = 119.64
+offset_right = 67.78
+offset_bottom = 138.14
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.964706, 0.87451, 0.690196, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.05, 0.02, 0.95)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("11_bold_font")
+theme_override_font_sizes/font_size = 13
+text = "R"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="UltReadySparks" type="CPUParticles2D" parent="." unique_id=1498123407]
+unique_name_in_owner = true
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(38.15, 109.62)
+emitting = false
+amount = 28
+texture = SubResource("GradientTexture2D_wisp")
+lifetime = 1.05
+preprocess = 1.5
+randomness = 0.42
+emission_shape = 6
+emission_ring_inner_radius = 17.02
+emission_ring_radius = 28.86
+direction = Vector2(0, -1)
+spread = 180.0
+gravity = Vector2(0, -8)
+initial_velocity_min = 10.0
+initial_velocity_max = 26.0
+scale_amount_min = 0.18
+scale_amount_max = 0.38
+color_ramp = SubResource("Gradient_ult_sparks")

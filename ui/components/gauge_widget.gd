@@ -99,10 +99,22 @@ const VALUE_OUTLINE_COLOR := Color(0.0, 0.0, 0.0, 0.9)
 	set(v):
 		glow_when_full = v
 		_apply_fill_color()
-@export var glow_color: Color = Color(1.0, 0.72, 0.22, 0.9)
+@export var glow_color: Color = Color(1.0, 0.72, 0.22, 0.9):
+	set(v):
+		if v == glow_color:
+			return
+		glow_color = v
+		if is_node_ready():
+			_update_glow(true)
 ## Kiểu báo "đầy": 0 = quầng sáng ngoài + nhịp sáng (cũ) · 1 = vệt sáng quét dọc thanh · 2 = phần đầy nhịp sáng
 ## (không quầng) · 3 = tia lửa nhỏ nhấp nháy ở đầu thanh + phần đầy nhịp sáng nhẹ
-@export_range(0, 3) var full_effect: int = 0
+@export_range(0, 3) var full_effect: int = 0:
+	set(v):
+		if v == full_effect:
+			return
+		full_effect = v
+		if is_node_ready():
+			_update_glow(true)
 
 ## Phần đầu thanh bị che phía sau avatar (canvas units); > 0 ánh xạ tiến độ và chữ vào phần lộ.
 @export var leading_inset: float = 0.0:
@@ -127,8 +139,10 @@ var _glowing := false
 @onready var _track: Panel = $Track
 @onready var _damage_fill: ColorRect = $DamageFill
 @onready var _fill: ColorRect = $Fill
+@onready var _full_sheen: TextureRect = $Fill/FullSheen
 @onready var _value_label: Label = $Value
 @onready var _border_overlay: Panel = $BorderOverlay
+@onready var _full_spark: TextureRect = $FullSpark
 
 
 func _ready() -> void:
@@ -210,6 +224,7 @@ func _update_fill_geometry() -> void:
 		var right := border + inner * maxf(value_frac, damage_frac)
 		_damage_fill.position = Vector2(left, border)
 		_damage_fill.size = Vector2(maxf(0.0, right - left), height)
+		_layout_full_effects()
 		return
 	# Khi có phần đầu bị giấu: ánh xạ 0..100% lên bề rộng lộ [exposed_left..exposed_right].
 	# Giá trị > 0 tô đặc cả đoạn giấu để mức thấp vẫn hiện ngoài mép avatar; 0 thì rỗng hẳn.
@@ -228,6 +243,7 @@ func _update_fill_geometry() -> void:
 	else:
 		_damage_fill.position = Vector2(exposed_left + exposed_width * value_frac, border)
 		_damage_fill.size = Vector2(0.0, height)
+	_layout_full_effects()
 
 
 ## Tỉ lệ chuẩn hóa trong [0, 1]; max <= 0 cho 0 (không chia cho số 0).
@@ -303,54 +319,59 @@ func _is_full() -> bool:
 	return max_value > 0.0 and value >= max_value
 
 
-## Bật / tắt phát sáng khi đầy (chỉ runtime): bóng sáng quanh Track + nhịp sáng modulate lặp.
-func _update_glow() -> void:
+## Căn chỉnh hình học cho hai node hiệu ứng đầy dựng sẵn trong scene (FullSheen / FullSpark).
+func _layout_full_effects() -> void:
+	if not is_node_ready():
+		return
+	if _full_sheen != null:
+		var w := maxf(24.0, size.y * 5.0)
+		_full_sheen.size = Vector2(w, _fill.size.y)
+		if not _full_sheen.visible:
+			_full_sheen.position = Vector2(-w, 0.0)
+	if _full_spark != null:
+		var sz := maxf(14.0, size.y * 1.9)
+		_full_spark.size = Vector2(sz, sz)
+		_full_spark.pivot_offset = _full_spark.size * 0.5
+		_full_spark.position = Vector2(size.x - sz * 0.5, size.y * 0.5 - sz * 0.5)
+
+
+## Bật / tắt phát sáng khi đầy (chỉ runtime): dùng node ẩn dựng sẵn trong scene, không tạo node động.
+func _update_glow(force: bool = false) -> void:
 	var want := glow_when_full and _is_full() and not Engine.is_editor_hint()
-	if want == _glowing:
+	if want == _glowing and not force:
 		return
 	_glowing = want
 	_apply_track_style()
 	if _glow_tween and _glow_tween.is_valid():
 		_glow_tween.kill()
+		_glow_tween = null
 	modulate = Color.WHITE
 	_fill.self_modulate = Color.WHITE
 	_fill.color = full_fill_color if highlight_full and _is_full() else fill_color
-	for n in [&"FullSheen", &"FullSpark"]:
-		var old := get_node_or_null(NodePath(String(n)))
-		if old == null:
-			old = _fill.get_node_or_null(NodePath(String(n)))
-		if old:
-			old.queue_free()
+	if _full_sheen != null:
+		_full_sheen.visible = false
+	if _full_spark != null:
+		_full_spark.visible = false
+		_full_spark.scale = Vector2.ONE
+		_full_spark.modulate = Color.WHITE
 	if not want or not is_inside_tree():
 		return
+	_layout_full_effects()
 	match full_effect:
 		0:
 			_glow_tween = create_tween().set_loops()
 			_glow_tween.tween_property(self, "modulate", Color(1.45, 1.3, 1.05), 0.45).set_trans(Tween.TRANS_SINE)
 			_glow_tween.tween_property(self, "modulate", Color.WHITE, 0.45).set_trans(Tween.TRANS_SINE)
 		1:
-			# Vệt sáng trắng chéo chạy từ trái sang phải trong phần đầy, lặp mỗi ~1,6 s
+			# Vệt sáng trắng quét từ trái sang phải trên node Fill/FullSheen dựng sẵn trong scene
 			_fill.clip_contents = true
-			var sheen := TextureRect.new()
-			sheen.name = "FullSheen"
-			sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var gt := GradientTexture2D.new()
-			var gr := Gradient.new()
-			gr.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-			gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 0.9, 0.95), Color(1, 1, 1, 0)])
-			gt.gradient = gr
-			gt.width = 64
-			gt.height = 4
-			sheen.texture = gt
-			sheen.stretch_mode = TextureRect.STRETCH_SCALE
-			sheen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			var w := maxf(24.0, size.y * 5.0)
-			sheen.size = Vector2(w, _fill.size.y)
-			sheen.position = Vector2(-w, 0)
-			_fill.add_child(sheen)
-			_glow_tween = create_tween().set_loops()
-			_glow_tween.tween_property(sheen, "position:x", _fill.size.x + w, 0.9).from(-w).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-			_glow_tween.tween_interval(0.7)
+			if _full_sheen != null:
+				var w := _full_sheen.size.x
+				_full_sheen.position = Vector2(-w, 0.0)
+				_full_sheen.visible = true
+				_glow_tween = create_tween().set_loops()
+				_glow_tween.tween_property(_full_sheen, "position:x", _fill.size.x + w, 0.9).from(-w).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				_glow_tween.tween_interval(0.7)
 		2:
 			# Nhịp rõ: phần đầy chuyển hẳn giữa vàng sẫm (dịu) và vàng trắng rực (sáng), giữ một chút ở mỗi đầu
 			var dim := full_fill_color.darkened(0.35)
@@ -364,31 +385,17 @@ func _update_glow() -> void:
 			_glow_tween.parallel().tween_property(_fill, "self_modulate", Color.WHITE, 0.55).set_trans(Tween.TRANS_SINE)
 			_glow_tween.tween_interval(0.2)
 		3:
-			# Tia lửa hình thoi ở đầu thanh (mép phải) nhấp nháy + phần đầy sáng nhẹ
-			var spark := Control.new()
-			spark.name = "FullSpark"
-			spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var sz := maxf(12.0, size.y * 2.6)
-			spark.size = Vector2(sz, sz)
-			spark.pivot_offset = spark.size * 0.5
-			spark.position = Vector2(size.x - sz * 0.5, size.y * 0.5 - sz * 0.5)
-			for layer in [[Color(1.0, 0.45, 0.08), 0.78], [Color(1, 1, 1), 0.42]]:
-				var dia := ColorRect.new()
-				dia.color = layer[0]
-				dia.size = Vector2(sz, sz) * float(layer[1])
-				dia.position = (spark.size - dia.size) * 0.5
-				dia.pivot_offset = dia.size * 0.5
-				dia.rotation = PI * 0.25
-				dia.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				spark.add_child(dia)
-			add_child(spark)
-			_glow_tween = create_tween().set_loops().set_parallel(true)
-			_glow_tween.tween_property(spark, "scale", Vector2.ONE * 1.35, 0.4).from(Vector2.ONE * 0.75).set_trans(Tween.TRANS_SINE)
-			_glow_tween.tween_property(spark, "modulate:a", 0.35, 0.4).from(1.0)
-			_glow_tween.tween_property(_fill, "self_modulate", Color(1.3, 1.22, 1.08), 0.4).from(Color.WHITE)
-			_glow_tween.chain().tween_property(spark, "scale", Vector2.ONE * 0.75, 0.4)
-			_glow_tween.parallel().tween_property(spark, "modulate:a", 1.0, 0.4)
-			_glow_tween.parallel().tween_property(_fill, "self_modulate", Color.WHITE, 0.4)
+			# Tia lửa SVG dịu ở mép phải (FullSpark dựng sẵn trong scene) + nhịp sáng nhẹ trên phần đầy
+			if _full_spark != null:
+				_full_spark.visible = true
+				_full_spark.modulate = glow_color
+				_glow_tween = create_tween().set_loops().set_parallel(true)
+				_glow_tween.tween_property(_full_spark, "scale", Vector2.ONE * 1.25, 0.45).from(Vector2.ONE * 0.80).set_trans(Tween.TRANS_SINE)
+				_glow_tween.tween_property(_full_spark, "modulate:a", 0.45, 0.45).from(glow_color.a)
+				_glow_tween.tween_property(_fill, "self_modulate", Color(1.26, 1.18, 1.06), 0.45).from(Color.WHITE)
+				_glow_tween.chain().tween_property(_full_spark, "scale", Vector2.ONE * 0.80, 0.45)
+				_glow_tween.parallel().tween_property(_full_spark, "modulate:a", glow_color.a, 0.45)
+				_glow_tween.parallel().tween_property(_fill, "self_modulate", Color.WHITE, 0.45)
 
 
 func _apply_value_visibility() -> void:

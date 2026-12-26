@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="spark-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFBE8" stop-opacity="0.92" />
+      <stop offset="28%" stop-color="#FFD46B" stop-opacity="0.58" />
+      <stop offset="62%" stop-color="#F29E2E" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#F29E2E" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="spark-core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="55%" stop-color="#FFF2B8" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#FFC654" stop-opacity="0.15" />
+    </radialGradient>
+  </defs>
+
+  <circle cx="32" cy="32" r="31" fill="url(#spark-halo)" />
+  <path d="M 32,8 Q 34.5,29.5 56,32 Q 34.5,34.5 32,56 Q 29.5,34.5 8,32 Q 29.5,29.5 32,8 Z" fill="url(#spark-core)" />
+  <path d="M 32,20 L 34.5,29.5 L 44,32 L 34.5,34.5 L 32,44 L 29.5,34.5 L 20,32 L 29.5,29.5 Z" fill="#FFFFFF" opacity="0.95" />
+  <circle cx="32" cy="32" r="3.5" fill="#FFFFFF" />
+</svg>

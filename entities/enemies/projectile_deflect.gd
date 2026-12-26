@@ -8,7 +8,6 @@ extends RefCounted
 const COLOR := Color(0.7, 0.95, 1.0)
 const STUN := 0.8
 const SUPPORT_FX := preload("res://entities/enemies/support_fx.gd")
-const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 
 
 static func deflect_near(tree: SceneTree, center: Vector3, radius: float, from: Vector3) -> int:
@@ -59,9 +58,7 @@ static func mark(node: Node3D) -> void:
 			m.emission = COLOR
 			m.emission_energy_multiplier = 1.5
 			mi.material_override = m
-	var dn := DAMAGE_NUMBERS.of(node.get_tree())
-	if dn:
-		dn.call("text", node.global_position + Vector3.UP * 0.6, "PHẢN!", COLOR, 22)
+	node.get_tree().call_group("hud", "pop_text", node.global_position + Vector3.UP * 0.6, "PHẢN!", COLOR, 22)
 	SUPPORT_FX.burst(node.get_parent(), node.global_position, COLOR, 12, 3.0, 0.18)
 	Sfx.play_3d(&"fan_swing", node.global_position, 0.0, 0.05, 1.5)
 

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="book-leather" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3F7058" />
+      <stop offset="48%" stop-color="#284538" />
+      <stop offset="100%" stop-color="#14241C" />
+    </linearGradient>
+    <linearGradient id="book-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF1C4" />
+      <stop offset="45%" stop-color="#E0B454" />
+      <stop offset="100%" stop-color="#704B1F" />
+    </linearGradient>
+    <linearGradient id="book-pages" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#CFC0A2" />
+      <stop offset="65%" stop-color="#F3E7C9" />
+      <stop offset="100%" stop-color="#B8A37E" />
+    </linearGradient>
+    <linearGradient id="book-ribbon" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D14D3B" />
+      <stop offset="100%" stop-color="#7D2419" />
+    </linearGradient>
+  </defs>
+
+  <!-- Crimson bookmark ribbon tucked behind lower edge -->
+  <polygon points="72,102 85,102 85,123 78.5,116 72,123" fill="url(#book-ribbon)" stroke="#1E130B" stroke-width="3" stroke-linejoin="round" />
+
+  <!-- Thick parchment page block -->
+  <rect x="26" y="16" width="80" height="94" rx="7" fill="url(#book-pages)" stroke="#1E130B" stroke-width="4.5" />
+  <line x1="36" y1="102" x2="100" y2="102" stroke="#A6906C" stroke-width="1.6" />
+  <line x1="38" y1="106" x2="100" y2="106" stroke="#8C7552" stroke-width="1.4" />
+  <line x1="101" y1="24" x2="101" y2="100" stroke="#A6906C" stroke-width="1.5" />
+
+  <!-- Emerald leather front cover -->
+  <rect x="19" y="11" width="79" height="91" rx="7" fill="url(#book-leather)" stroke="#1E130B" stroke-width="4.5" />
+
+  <!-- Darker spine band and raised gold ribs -->
+  <path d="M 26,13.5 H 36 V 99.5 H 26 Q 21.5,99.5 21.5,95 V 18 Q 21.5,13.5 26,13.5 Z" fill="#13221B" />
+  <rect x="20" y="29" width="16" height="5" rx="1.5" fill="url(#book-gold)" stroke="#1E130B" stroke-width="1.2" />
+  <rect x="20" y="79" width="16" height="5" rx="1.5" fill="url(#book-gold)" stroke="#1E130B" stroke-width="1.2" />
+
+  <!-- Gold cover inlay frame -->
+  <rect x="41" y="21" width="49" height="71" rx="3" fill="none" stroke="url(#book-gold)" stroke-width="2.4" />
+
+  <!-- Brass corner clasps -->
+  <polygon points="97,11 79,11 97,29" fill="url(#book-gold)" stroke="#1E130B" stroke-width="2" stroke-linejoin="round" />
+  <polygon points="97,102 79,102 97,84" fill="url(#book-gold)" stroke="#1E130B" stroke-width="2" stroke-linejoin="round" />
+
+  <!-- Embossed gold leaf emblem -->
+  <path d="M 65.5,33 C 76,43 79,56 65.5,79 C 52,56 55,43 65.5,33 Z" fill="url(#book-gold)" stroke="#1E130B" stroke-width="2" stroke-linejoin="round" />
+  <line x1="65.5" y1="40" x2="65.5" y2="78" stroke="#362411" stroke-width="2.2" stroke-linecap="round" />
+  <line x1="65.5" y1="53" x2="72.5" y2="47" stroke="#362411" stroke-width="1.6" stroke-linecap="round" />
+  <line x1="65.5" y1="57" x2="58.5" y2="51" stroke="#362411" stroke-width="1.6" stroke-linecap="round" />
+  <line x1="65.5" y1="65" x2="71.5" y2="60" stroke="#362411" stroke-width="1.5" stroke-linecap="round" />
+  <line x1="65.5" y1="67" x2="59.5" y2="62" stroke="#362411" stroke-width="1.5" stroke-linecap="round" />
+
+  <!-- Top edge leather highlight -->
+  <line x1="39" y1="15.5" x2="77" y2="15.5" stroke="#7AD4A0" stroke-width="1.8" stroke-linecap="round" opacity="0.5" />
+</svg>

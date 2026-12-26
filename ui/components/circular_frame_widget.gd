@@ -13,8 +13,6 @@ extends Control
 
 ## Thời lượng xoay nửa vòng giữa hai mặt của đĩa xoay (giây).
 const DIAL_TURN_DURATION := 0.35
-## Mặt nạ tròn bằng shader trên ảnh tĩnh (thay CLIP_CHILDREN_ONLY) – xem `shader_mask`
-const CIRCLE_MASK_SHADER := preload("res://ui/components/circle_mask.gdshader")
 ## Khoảng lệch trục xoay dưới tâm lỗ mở theo tỷ lệ đường kính (96 / 256 = 0.375).
 const DIAL_ORBIT_RATIO := 0.375
 
@@ -75,7 +73,12 @@ var _dial_secondary_texture: Texture2D = null
 var _dial_index := 0
 ## Tween xoay đang chạy (hủy gọn khi đổi chiều hoặc mất ảnh).
 var _dial_tween: Tween = null
-var _mask_mat: ShaderMaterial = null
+
+## Vật liệu mặt nạ tròn do scene gán (thay vì preload shader trong script).
+@export var circle_mask_material: ShaderMaterial = null:
+	set(v):
+		circle_mask_material = v
+		_refresh()
 
 ## Cắt tròn ảnh tĩnh bằng shader mặt nạ thay cho CLIP_CHILDREN_ONLY (chủ sở hữu bật khi ở bố cục cảm ứng / điện thoại):
 ## clip_children buộc renderer Compatibility vẽ qua bộ đệm phụ mỗi khung – ~4 ms / khung trên điện thoại thử (12/2026).
@@ -133,12 +136,9 @@ func _refresh() -> void:
 	var half_inner := inner_d * 0.5
 	var orbit := DIAL_ORBIT_RATIO * diameter
 
-	var cheap := shader_mask and not _is_dial_mode()
+	var cheap := shader_mask and not _is_dial_mode() and circle_mask_material != null
 	_aperture_clip.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED if cheap else CanvasItem.CLIP_CHILDREN_ONLY
-	if cheap and _mask_mat == null:
-		_mask_mat = ShaderMaterial.new()
-		_mask_mat.shader = CIRCLE_MASK_SHADER
-	_art.material = _mask_mat if cheap else null
+	_art.material = circle_mask_material if cheap else null
 	_aperture_clip.position = Vector2(inset, inset)
 	_aperture_clip.size = Vector2.ONE * inner_d
 

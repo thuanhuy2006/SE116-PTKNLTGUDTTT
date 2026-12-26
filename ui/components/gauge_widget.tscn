@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dahjmdulivnvj"]
 
 [ext_resource type="Script" uid="uid://bfk3hk0k5mx4p" path="res://ui/components/gauge_widget.gd" id="1_gauge"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-gauge-spark.svg" id="2_spark"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track_preview"]
 bg_color = Color(0, 0, 0, 1)
@@ -19,6 +20,16 @@ gradient = SubResource("Gradient_fill_light")
 width = 1
 height = 64
 fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="Gradient_full_sheen"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 0.9, 0.95, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_full_sheen"]
+gradient = SubResource("Gradient_full_sheen")
+width = 64
+height = 4
+fill_to = Vector2(1, 0)
 
 [node name="GaugeWidget" type="Control" unique_id=608595328]
 layout_mode = 3
@@ -65,6 +76,15 @@ mouse_filter = 2
 texture = SubResource("GradientTexture2D_fill_light")
 expand_mode = 1
 
+[node name="FullSheen" type="TextureRect" parent="Fill"]
+visible = false
+layout_mode = 0
+offset_right = 64.0
+offset_bottom = 12.3856
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_full_sheen")
+expand_mode = 1
+
 [node name="Value" type="Label" parent="." unique_id=387526264]
 layout_mode = 0
 anchor_right = 1.0
@@ -83,3 +103,15 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="FullSpark" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 166.34848
+offset_top = -6.47352
+offset_right = 193.68032
+offset_bottom = 20.85912
+mouse_filter = 2
+texture = ExtResource("2_spark")
+expand_mode = 1
+stretch_mode = 5

@@ -1,0 +1,557 @@
+[gd_scene format=3 uid="uid://ddmgnm2scen01"]
+
+[ext_resource type="Script" path="res://ui/hud/damage_numbers.gd" id="1_dn"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/burst.png" id="2_burst"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="3_font"]
+
+[sub_resource type="FontVariation" id="FontVariation_slant"]
+base_font = ExtResource("3_font")
+variation_transform = Transform2D(1, 0, 0.16, 1, 0, 0)
+variation_embolden = 0.7
+
+[sub_resource type="LabelSettings" id="LabelSettings_dmg"]
+font = SubResource("FontVariation_slant")
+font_size = 20
+outline_size = 7
+outline_color = Color(0.11, 0.05, 0.03, 1)
+shadow_size = 3
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_offset = Vector2(1, 3)
+
+[node name="DamageNumbers" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_dn")
+
+[node name="Slot0" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot0"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot0"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot1" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot1"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot1"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot2" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot2"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot2"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot3" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot3"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot3"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot4" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot4"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot4"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot5" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot5"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot5"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot6" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot6"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot6"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot7" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot7"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot7"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot8" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot8"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot8"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot9" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot9"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot9"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot10" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot10"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot10"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot11" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot11"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot11"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot12" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot12"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot12"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot13" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot13"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot13"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot14" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot14"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot14"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot15" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot15"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot15"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot16" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot16"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot16"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot17" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot17"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot17"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot18" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot18"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot18"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot19" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot19"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot19"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot20" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot20"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot20"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot21" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot21"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot21"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot22" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot22"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot22"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot23" type="Label" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_dmg")
+horizontal_alignment = 1
+
+[node name="Burst" type="TextureRect" parent="Slot23"]
+visible = false
+show_behind_parent = true
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_burst")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Slot23"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

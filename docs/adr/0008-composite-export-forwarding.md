@@ -13,8 +13,8 @@ Following `GLOSSARY.md`, ADR 0004, and ADR 0006, export forwarding applies stric
 Composite components forward state and preview exports rather than full child color palettes or style sub-resources, keeping the Inspector concise:
 
 - **HUD composite components**:
-  - `PlayerStatusCluster`: per-child groups (`"Avatar"`, `"HP Bar"`, `"Ultimate Meter"`, `"Weapon Gauge"`) forwarding preview and state fields (`value`, `max_value`, `show_value`, `highlight_full`, alongside the existing **Player avatar** exports `avatar_texture`, `avatar_color`, `avatar_caption`). Per-gauge color palettes stay authored inside `ui/hud/player_status_cluster.tscn`.
-  - `WeaponBar`: `active_weapon_index`, shared `slot_normal_style` and `slot_active_style`, and per-slot grouped `weapon_name` and `icon` (`"Slot Sword"`, `"Slot Fan"`, `"Slot Gun"`, `"Slot Hammer"`).
+  - `PlayerStatusCluster`: per-child groups (`"Avatar"`, `"HP Bar"`, `"Ultimate Meter"`, `"Weapon Gauge"`) forwarding preview and state fields (`value`, `max_value`, `show_value`, `highlight_full`, `glow_when_full`, and `full_effect` on `"Ultimate Meter"` and `"Weapon Gauge"`, alongside the existing **Player avatar** exports `avatar_texture`, `avatar_color`, `avatar_caption`, and shader palette/timing knobs on the 8-crystal Fox HUD).
+  - `WeaponBar`: `active_weapon_index`, shared `slot_normal_style`, `slot_active_style`, and `inactive_alpha`, and per-slot grouped `weapon_name`, `icon`, `key_label`, and `locked` (`"Slot Sword"`, `"Slot Fan"`, `"Slot Gun"`, `"Slot Hammer"`).
   - `BossStatusBar`: `@export_group("Gauge")` forwarding `value`, `max_value`, `show_value`, `highlight_full`, alongside `shielded`, `boss_title`, `stage_count`, and `current_stage`.
 - **Menu composite components**:
   - `OptionsPanel` (`@tool`): per-row groups (`"Music"`, `"Sfx"`, `"Shake"`, `"Fullscreen"`, `"Graphics"`) forwarding `music_value`, `sfx_value`, `shake_value`, `fullscreen_on`, and `graphics_index` into its child `LabeledSlider`, `ToggleRow`, and `ChoiceRow` components.

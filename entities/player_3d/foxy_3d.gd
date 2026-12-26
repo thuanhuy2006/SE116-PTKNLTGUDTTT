@@ -906,9 +906,7 @@ func apply_poison(dmg_per_tick: int, secs: float) -> void:
 	trigger_poison_screen_effect(0.8)
 	_set_poison_fx(true)
 	if fresh:
-		var dn := preload("res://ui/hud/damage_numbers.gd").of(get_tree())
-		if dn:
-			dn.call("text", global_position + Vector3.UP * 2.6, "TRÚNG ĐỘC!", POISON_COLOR, 20)
+		get_tree().call_group("hud", "pop_text", global_position + Vector3.UP * 2.6, "TRÚNG ĐỘC!", POISON_COLOR, 20)
 
 
 func is_poisoned() -> bool:
@@ -927,9 +925,7 @@ func take_dot_damage(amount: int, show_number := true) -> void:
 	h.set("hp", nh)
 	h.emit_signal("changed", nh, int(h.get("max_hp")))
 	if show_number:
-		var dn := preload("res://ui/hud/damage_numbers.gd").of(get_tree())
-		if dn:
-			dn.call("pop", global_position + Vector3.UP * 2.2, float(cur - nh), "-", POISON_COLOR, 18)
+		get_tree().call_group("hud", "pop_damage", global_position + Vector3.UP * 2.2, float(cur - nh), "-", POISON_COLOR, 18)
 
 
 func _update_poison(delta: float) -> void:

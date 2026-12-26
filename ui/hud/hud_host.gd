@@ -54,11 +54,10 @@ func bind() -> void:
 		return
 	_bound = true
 	_ensure_feedback()
+	_ensure_damage_numbers()
 	_ensure_touch()
-
-	# Tổng hổ phách hiện hành (static, số nguyên) — đẩy trước các nguồn signal để màn hình
-	# không trống ở khung đầu; `set_amber_total` tự hiện nhãn.
-	hud.set_amber_total(AmberPickup.total)
+	if not hud.resized.is_connected(_sync_overlay_viewport):
+		hud.resized.connect(_sync_overlay_viewport)
 
 	var health := player.get_node_or_null("Health")
 	if health != null and health.has_signal("changed"):
@@ -127,9 +126,13 @@ func flash_message(text: String, seconds := 2.5) -> void:
 ## còn lại → thẻ thông báo kem (hàng đợi bên dưới). Chưa có HudFeedback (test dựng tay) → mọi dòng vào thẻ kem.
 const NOTICE_RULES := "res://data/ui/notice_rules.json"
 const EndlessHooks := preload("res://data/endless/endless_hooks.gd")      # Vô Tận: lời nhắc không đòi riêng Quạt
+const HUD_FEEDBACK_SCENE := preload("res://ui/hud/hud_feedback.tscn")
+const DAMAGE_NUMBERS_SCENE := preload("res://ui/hud/damage_numbers.tscn")
 static var _rules: Dictionary = {}
 static var _rules_loaded := false
 var _fx: HudFeedback
+var _dn: DamageNumbers
+var _dmg_worlds: Dictionary = {}
 var _touch: TouchHost
 
 
@@ -227,9 +230,152 @@ func _ensure_feedback() -> void:
 	var layer := hud.get_parent()
 	if layer == null:
 		return
-	_fx = HudFeedback.new()
-	_fx.hud = hud
+	_fx = HUD_FEEDBACK_SCENE.instantiate() as HudFeedback
+	_fx.name = "HudFeedback"
 	layer.add_child.call_deferred(_fx)
+	_wire_feedback.call_deferred()
+
+
+func _wire_feedback() -> void:
+	if _fx == null or not is_instance_valid(_fx):
+		return
+	if _fx.bag != null and not _fx.bag.pressed.is_connected(_on_bag_pressed):
+		_fx.bag.pressed.connect(_on_bag_pressed)
+	if _fx.skill_btn != null and not _fx.skill_btn.pressed.is_connected(_toggle_skill_panel):
+		_fx.skill_btn.pressed.connect(_toggle_skill_panel)
+	_sync_overlay_viewport()
+	_sync_feedback_visibility(false)
+
+
+func _ensure_damage_numbers() -> void:
+	if _dn != null or hud == null:
+		return
+	var layer := hud.get_parent()
+	if layer == null:
+		return
+	_dn = DAMAGE_NUMBERS_SCENE.instantiate() as DamageNumbers
+	_dn.name = "DamageNumbers"
+	_dn.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.add_child.call_deferred(_dn)
+	_sync_overlay_viewport.call_deferred()
+
+
+func _sync_overlay_viewport() -> void:
+	if hud == null or not is_instance_valid(hud):
+		return
+	var vp := hud.layout_viewport_size
+	if _fx != null and is_instance_valid(_fx):
+		_fx.apply_viewport_size(vp)
+	if _dn != null and is_instance_valid(_dn):
+		_dn.apply_viewport_size(vp)
+
+
+func _unhandled_key_input(ev: InputEvent) -> void:
+	var k := ev as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return
+	if k.physical_keycode == KEY_K and _fx != null and is_instance_valid(_fx) and _fx.skill_btn != null and _fx.skill_btn.visible and not get_tree().paused:
+		_toggle_skill_panel()
+		get_viewport().set_input_as_handled()
+
+
+func _on_bag_pressed() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method("toggle_inventory"):
+		gm.call("toggle_inventory")
+
+
+func _toggle_skill_panel() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method("toggle_skill_tree") and bool(gm.call("toggle_skill_tree")):
+		var box := get_node_or_null("/root/DialogueBox")
+		if box != null and box.has_method("hide_toast"):
+			box.call("hide_toast")
+		return
+	var scene := get_tree().current_scene
+	var inv := scene.get_node_or_null("InventoryLayer/InventoryUI") if scene != null else null
+	if inv == null:
+		return
+	var layer := inv.get_parent() as CanvasLayer
+	if inv.visible and str(inv.get("tab")) == "skills":
+		inv.call("close")
+		if layer != null and not inv.visible:
+			layer.visible = false
+	else:
+		if layer != null:
+			layer.visible = true
+		inv.call("open_skills")
+	var box := get_node_or_null("/root/DialogueBox")
+	if box != null and box.has_method("hide_toast"):
+		box.call("hide_toast")
+
+
+func _endless_fight() -> bool:
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	return erm != null and bool(erm.get("is_active")) \
+		and not int(erm.get("state")) in [int(erm.RunState.SHOP), int(erm.RunState.COMBAT_WAVE)]
+
+
+func _endless_boss() -> bool:
+	var erm := get_node_or_null("/root/EndlessRunManager")
+	return erm != null and bool(erm.get("is_active")) and int(erm.get("state")) == int(erm.RunState.BOSS_COMBAT)
+
+
+func _has_skill_book() -> bool:
+	var sm := get_node_or_null("/root/SaveManager")
+	return sm != null and sm.call("get_value", "progress", "skill_book", false) == true
+
+
+func _sync_feedback_visibility(bounce_skill: bool) -> void:
+	if _fx == null or not is_instance_valid(_fx):
+		return
+	var touch_on := _fx.touch_layout
+	_fx.visible = not _dialogue_box_open()
+	_fx.set_endless_boss(_endless_boss())
+	_fx.set_bag_visible(not touch_on and not _endless_fight())
+	_fx.set_skill_visible(_has_skill_book() and not touch_on and not _endless_boss(), bounce_skill)
+
+
+func _project_world(world_pos: Vector3) -> Dictionary:
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	if world_pos == Vector3.INF or cam == null or cam.is_position_behind(world_pos):
+		return {"pos": Vector2.INF, "in_front": false}
+	return {"pos": cam.unproject_position(world_pos), "in_front": true}
+
+
+func _sync_damage_numbers() -> void:
+	if _dn == null or not is_instance_valid(_dn) or not _dn.has_active_entries():
+		_dmg_worlds.clear()
+		return
+	var active := _dn.active_entry_ids()
+	for entry_id: int in active:
+		if not _dmg_worlds.has(entry_id):
+			continue
+		var proj := _project_world(_dmg_worlds[entry_id] as Vector3)
+		_dn.set_entry_screen_pos(entry_id, proj["pos"] as Vector2, bool(proj["in_front"]))
+	for key: int in _dmg_worlds.keys():
+		if not active.has(key):
+			_dmg_worlds.erase(key)
+
+
+## Số sát thương / hồi máu nổi chiếu từ tọa độ thế giới 3D sang DamageNumbers thụ động.
+func pop_damage(world: Vector3, value: float, prefix: String, col: Color, base_size: int, key: int = 0, suffix := "", icon: Texture2D = null) -> void:
+	if _dn == null or not is_instance_valid(_dn):
+		return
+	var proj := _project_world(world)
+	var eid := _dn.pop_screen(proj["pos"] as Vector2, bool(proj["in_front"]), value, prefix, col, base_size, key, suffix, icon)
+	if eid > 0:
+		_dmg_worlds[eid] = world
+
+
+## Dòng chữ nổi chiếu từ tọa độ thế giới 3D sang DamageNumbers thụ động.
+func pop_text(world: Vector3, msg: String, col: Color, base_size := 20) -> void:
+	if _dn == null or not is_instance_valid(_dn):
+		return
+	var proj := _project_world(world)
+	var eid := _dn.text_screen(proj["pos"] as Vector2, bool(proj["in_front"]), msg, col, base_size)
+	if eid > 0:
+		_dmg_worlds[eid] = world
 
 
 ## Nhặt nguyên liệu (amber_pickup): icon bay vào túi đồ + dòng "+N tên · tổng" nhỏ cạnh túi.
@@ -237,23 +383,26 @@ func pickup_feed(kind: String, amount: int, total: int, world_pos := Vector3.INF
 	if hud == null or amount <= 0:
 		return
 	if _fx != null:
-		_fx.pickup(kind, amount, total, world_pos)
+		var proj := _project_world(world_pos)
+		_fx.pickup(kind, GameMaterials.display_name(kind), amount, total, proj["pos"] as Vector2)
 	else:
 		_queue_notice("+%d %s (%d)" % [amount, GameMaterials.display_name(kind), total], 1.2)
 
 
-## Vừa nhận Bí kíp Hộ Vệ (SmithNPC) → hiện nút Cây kỹ năng
+## Vừa nhận Bí kíp Hộ Vệ (SmithNPC) -> hiện nút Cây kỹ năng.
 func refresh_skill_button() -> void:
-	if _fx != null:
-		_fx.refresh_skill()
+	_sync_feedback_visibility(true)
 
 
-## Hồi máu (health_pickup): số "+N" xanh cạnh thanh máu thay cho dòng chữ.
+## Hồi máu (health_pickup): số "+N" xanh cạnh rãnh HP thay cho dòng chữ giữa màn hình.
 func heal_feedback(amount: int) -> void:
 	if hud == null:
 		return
 	if _fx != null:
-		_fx.heal(amount)
+		var r := hud.get_hp_trough_global_rect()
+		var anchor := Vector2(r.end.x + hud.layout_viewport_size.y * 0.012, r.position.y + r.size.y * 0.5)
+		hud.flash_player_heal()
+		_fx.heal(amount, anchor)
 	else:
 		_queue_notice("+%d máu" % amount, 1.0)
 
@@ -379,6 +528,8 @@ func _process(_delta: float) -> void:
 	_poll_zone_readout()
 	_pump_notices(_delta)
 	_poll_weapon_locks(_delta)
+	_sync_feedback_visibility(false)
+	_sync_damage_numbers()
 
 
 ## Poll group "arena" rồi "challenge" (last-wins) → một slot counter; tách khỏi `_process`
@@ -437,7 +588,6 @@ func _poll_counter() -> void:
 func add_amber(amount: int, total: int, world_pos := Vector3.INF) -> void:
 	if hud == null:
 		return
-	hud.set_amber_total(total)
 	if amount > 0:
 		pickup_feed("amber", amount, total, world_pos)
 
