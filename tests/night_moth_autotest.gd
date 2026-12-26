@@ -2,7 +2,7 @@ extends SceneTree
 ## Trận miniboss Bướm đêm (Hồ Trăng, map Rừng đêm) + công cụ dịch chuyển của editor.
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/night_moth_autotest.gd -- [rules] [bot] [lose] [debug]
 ## (không ghi gì = chạy hết; có cửa sổ thì thêm --shots=<thư mục>)
-##   rules  từng luật: mở màn dập đèn, cửa chặn, chém không cứu đèn, thắp đèn → bướm lóa, trăng rọi, quạt phấn (trúng / né / phấn đọng),
+##   rules  từng luật: mở màn dập đèn, cửa chặn, chém không cứu đèn, thắp đèn → bướm lóa, quạt phấn (trúng / né / phấn đọng),
 ##          mốc máu → sương + bóng ôm đèn (chém tan mới thắp được), đủ 4 đèn → tan sương
 ##   bot    một con bot điều khiển Foxy bằng phím thật, đánh hết trận bằng Kiếm (đo thời lượng, máu mất)
 ##   lose   tắt hết đèn + hết đom đóm → bị kết liễu → hồi sinh ở trạm nghỉ, không về Menu, đánh lại từ đầu
@@ -117,7 +117,7 @@ func _run() -> void:
 			parts.append(a)
 	RenderingServer.render_loop_enabled = dir == ""
 	if parts.is_empty():
-		parts = ["rules", "shade", "beat", "turn", "lose", "bot", "debug"]
+		parts = ["rules", "shade", "beat", "turn", "fair", "lose", "bot", "debug"]
 	for q in parts:
 		print("== ", q)
 		await load_map()
@@ -207,7 +207,6 @@ func t_rules() -> void:
 	check(ar.lit_count() == 4, "lóa vì đèn: vùng dậy không thổi tắt đèn (%.1f s)" % ((Engine.get_physics_frames() - t1) / 60.0))
 
 	# --- quạt phấn
-	ar.set("moon", 0.0)
 	for q: Array in [["đứng yên", false], ["lướt ngang", true]]:
 		h.set("immune", false)
 		h.set("_invuln", 0.0)
@@ -245,7 +244,6 @@ func t_rules() -> void:
 
 	# --- bướm ôm đèn: chém không cứu được
 	var got: bool = await until(func() -> bool:
-		ar.set("moon", 0.0)
 		return boss.mode == M.Mode.COVER, 16.0)
 	check(got, "bướm đi ôm đèn để dập")
 	if got:
@@ -261,15 +259,10 @@ func t_rules() -> void:
 		key(Vector3.ZERO)
 		check(boss.hp < b0 - 20.0, "chém lúc nó ôm đèn vẫn ăn sát thương (%.0f)" % (b0 - boss.hp))
 		check(await until(func() -> bool: return not l.is_on, 5.0), "nhưng đèn vẫn tắt")
-	# trăng rọi
-	for x in ar.get("_lamps"):
-		if not x.is_on:
-			x.call("_finish_light")
-	put(Vector3(100, 1.3, 22))
-	check(await until(func() -> bool:
-		if boss.mode == M.Mode.COVER:
-			boss.call("_go", M.Mode.HOVER)
-		return boss.mode == M.Mode.DAZED and boss.get("_by_moon"), 20.0), "giữ đủ 4 đèn → trăng rọi, bướm lóa")
+	# lúc lóa ăn thêm sát thương
+	await until(func() -> bool: return boss.mode == M.Mode.HOVER, 6.0)
+	boss.call("daze", 3.0, false)
+	check(boss.mode == M.Mode.DAZED, "lóa vì đèn")
 	await frames(50)
 	await shot("6_daze")
 	var h0: float = boss.hp
@@ -414,7 +407,6 @@ func t_rules() -> void:
 	dark[1].call("_finish_light")
 	check(await until(func() -> bool: return boss.mode == M.Mode.DAZED and boss.visible, 4.0), "đủ 4 đèn → trăng quật bướm xuống")
 	check(ar.shades.is_empty(), "hết bóng")
-	check(not ar.get("_beam").visible and not ar.get("_pool").visible, "không còn cột sáng giữa sân")
 	check(await until(func() -> bool: return is_equal_approx(boss.hp, boss.max_hp * 0.07), 2.0), "mất ngay 25%% máu (còn %.0f / %.0f)" % [boss.hp, boss.max_hp])
 	await shot("8b_struck")
 	check(await until(func() -> bool: return float(ar.get("_fog").get("_fade")) < 0.01, 2.0), "sương tan sạch, tắt vẽ")
@@ -428,7 +420,6 @@ func t_rules() -> void:
 	boss.take_hit(9999.0, Vector3.FORWARD)
 	await frames(60)
 	await shot("9_win")
-	check(not ar.get("_beam").visible, "thắng: không soi sáng giữa sân")
 	check(not lvl.find_child("Gate_Out", true, false).is_open, "vừa hạ xong: cổng chưa mở (đợi camera)")
 	await until(func() -> bool: return lvl.find_child("Gate_Out", true, false).is_open, 5.0)
 	check(ar.done and lvl.find_child("Gate_Out", true, false).is_open and lvl.find_child("Gate_In", true, false).is_open, "hạ bướm → hai cửa mở")
@@ -677,6 +668,63 @@ func t_turn() -> void:
 		await physics_frame
 	check(t < 60 * 2.6 and ar.shade_phase and ar.lit_count() == 1, "đánh lại: cảnh rút ngắn (%.1f s)" % (t / 60.0))
 	h.set("immune", false)
+
+
+## Pha 1 (góp ý 25/12/2026): bướm chỉ choáng vì đèn người chơi vừa thắp; mọi đèn tắt đều do nó đáp xuống ôm – không có gì tự xảy ra
+func t_fair() -> void:
+	await enter()
+	await until(func() -> bool: return not lamp("N").is_on, 6.0)
+	p.get_node("Health").set("immune", true)
+	await frames(60)
+	put(Vector3(100, 1.3, 22))
+	for l in ar.get("_lamps"):
+		l.call("force_lit")
+	for x in ar.shades.duplicate():
+		x.recall()
+	ar.shades.clear()
+	# giữ đủ 4 đèn 15 giây (không cho nó đi dập)
+	var bad := 0
+	for i in 60 * 15:
+		sw.set("count", 8)
+		if boss.mode == M.Mode.TO_LAMP:
+			boss.set("_last_snuff", true)
+			boss.call("_go", M.Mode.HOVER)
+		bad += int(boss.mode == M.Mode.DAZED)
+		await physics_frame
+	check(bad == 0 and ar.lit_count() == 4, "đủ 4 đèn 15 giây: bướm không tự choáng, đèn không tự tắt (%d)" % ar.lit_count())
+	# để nó đánh tự nhiên 40 giây: đèn nào tắt cũng phải qua động tác ôm
+	var lits := 4
+	var hugged := 0
+	var silent := 0
+	var pm: int = boss.mode
+	for i in 60 * 40:
+		sw.set("count", 8)
+		boss.set("hp", 790.0)
+		var n: int = ar.lit_count()
+		if n < lits:
+			if pm == M.Mode.COVER and lits - n == 1:
+				hugged += 1
+			else:
+				silent += 1
+		if n <= 1:      # thắp lại từ xa để trận còn tiếp
+			for l in ar.get("_lamps"):
+				l.call("force_lit")
+			for x in ar.shades.duplicate():
+				x.recall()
+			ar.shades.clear()
+			n = 4
+		lits = n
+		pm = boss.mode
+		await physics_frame
+	check(hugged >= 3 and silent == 0, "đèn chỉ tắt vì bướm ôm, mỗi lần một ngọn (%d lần, tắt im lặng %d)" % [hugged, silent])
+	# cuối trận: hết choáng vì trăng quật cũng không thổi tắt đèn
+	for l in ar.get("_lamps"):
+		l.call("force_lit")
+	boss.set("stage", 1)
+	boss.call("daze", 0.6, true)
+	await until(func() -> bool: return boss.mode == M.Mode.HOVER, 4.0)
+	await frames(10)
+	check(ar.lit_count() == 4, "vùng dậy sau cú trăng quật: đèn vẫn sáng")
 
 
 func t_look() -> void:

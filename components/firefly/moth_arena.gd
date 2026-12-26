@@ -3,12 +3,13 @@ extends Node3D
 
 ## Trận miniboss Bướm đêm ở Hồ Trăng (map Rừng đêm) – luật của trận, thân bướm ở `NightMoth`, bóng ở `MothShade`.
 ##   ÁNH SÁNG LÀ VŨ KHÍ: thắp xong một ngọn đèn thì ánh sáng bùng ra – bướm ở gần lóa mắt rơi xuống, bóng ôm đèn đó cháy.
-##   Đủ 4 ĐÈN SÁNG thì trăng rọi (`hold_time` giây, dừng đếm khi có đèn đang bị ôm) → bướm lóa lâu hơn.
+##   Pha 1 bướm CHỈ lóa vì đèn người chơi vừa thắp, và đèn CHỈ tắt vì bướm đáp xuống ôm – đã bỏ luật "đủ 4 đèn 6 giây thì trăng rọi, bướm
+##   vùng dậy thổi tắt 2 đèn" (góp ý 25/12/2026: tự nhiên choáng rồi đèn tự tắt, không ai hiểu vì sao). Trăng chỉ còn ở cuối pha sương.
 ##   BÓNG TỐI LÀ NGUY HIỂM: bướm ôm đèn nào đèn đó chắc chắn tắt. Dập xong nó bỏ CÁI BÓNG lại giữ đèn đó
 ##   (`MothShade`, pha thường luôn chỉ có một): còn bóng thì đèn không thắp được, phá bóng thì bướm khựng. Bóng còn một việc nữa: Foxy trú trong
 ##   vùng đèn quá `siege_after` giây thì bóng tới rìa sáng bắn vào (`siege_shot_after`) – ánh sáng là chỗ nạp, không phải chỗ trốn.
 ##   Thắp đèn = đứng cạnh `lamp_time` giây, ánh sáng của Foxy vẫn tàn; bướm vẫn quạt phấn: né ra khỏi vòng / bị hất ra thì phần đã thắp tụt dần chứ không mất, quay lại thắp tiếp. Đèn vừa tắt thắp lại được ngay.
-##   Mở màn: 4 đèn sáng sẵn, bướm sà xuống dập đèn phía bắc. Bướm vùng dậy sau trăng rọi → gió cánh thổi tắt 2 đèn xa Foxy nhất.
+##   Mở màn: 4 đèn sáng sẵn, bướm sà xuống dập đèn phía bắc.
 ##   50% máu – PHA SƯƠNG (một lần, điểm nhấn của trận): dập còn `fog_lit` 1 đèn, bướm biến mất, sương tràn kín sân; chỉ thấy quanh Foxy
 ##   (theo số đom đóm) và quanh đèn sáng. Phải thắp lại 3 đèn = 3 CHẶNG, ở mỗi đèn tắt có một bóng (`MothShade`) ôm chặt – chém
 ##   một nhát cho nó tan rồi mới thắp được:
@@ -39,19 +40,15 @@ const PHANTOM := preload("res://entities/bosses/forest/moth_phantom.gd")
 const ORB := preload("res://entities/bosses/forest/moth_orb.gd")   # khai ở đây để ShaderWarmup vẽ trước vật liệu
 const INK := preload("res://entities/bosses/forest/moth_ink.gd")
 const FOG_SHADER := preload("res://assets/shaders/night_fog.gdshader")
-const MOON := Color(0.72, 0.82, 1.0)
 
 @export var lamps: Array[NodePath] = []
 @export var gates: Array[NodePath] = []
 @export var radius := 14.0
 @export var trigger_radius := 9.0
-@export var hold_time := 6.0
 ## Giây đứng cạnh đèn để thắp trong trận (bằng ngoài đường): ánh sáng của Foxy vẫn tàn trong lúc thắp
 @export var lamp_time := 1.5
 ## Đèn vừa thắp lại được miễn dập bấy nhiêu giây
 @export var relight_grace := 4.0
-## Bướm vùng dậy sau trăng rọi: thổi tắt đèn nhưng chừa ít nhất chừng này
-@export var keep_lit := 2
 ## Pha sương bắt đầu với bấy nhiêu đèn sáng
 @export var fog_lit := 1
 ## Pha sương: giây giữa hai lần bướm hiện ra quạt sóng lớn
@@ -79,7 +76,6 @@ const MOON := Color(0.72, 0.82, 1.0)
 var fighting := false
 var done := false
 var shade_phase := false
-var moon := 0.0
 var shades: Array[MothShade] = []
 var boss: NightMoth
 var _lamps: Array[FireflyLamp] = []
@@ -111,12 +107,7 @@ var _turn_i := 0
 var _turn_speed := 1.0
 var _turn_seen := false
 var _turn_lamps: Array[FireflyLamp] = []
-var _beam: MeshInstance3D
-var _beam_mat: StandardMaterial3D
-var _pool: MeshInstance3D
-var _pool_mat: StandardMaterial3D
 var _arrow: GuideArrow
-var _flash := 0.0
 var _told := {}
 var _fog: NightFog
 
@@ -133,7 +124,6 @@ func _ready() -> void:
 		var g := get_node_or_null(p) as MothGate
 		if g:
 			_gates.append(g)
-	_build_moon()
 	_build_fog()
 	WAVE.prewarm()
 	var n: Node = get_parent()
@@ -157,7 +147,6 @@ func _setup() -> void:
 	boss.position = Vector3.ZERO
 	add_child(boss)
 	boss.turned.connect(_begin_turn)
-	boss.daze_ended.connect(_gust)
 	boss.died.connect(_on_defeated.unbind(1))
 
 
@@ -244,7 +233,7 @@ func _on_lit(l: FireflyLamp) -> void:
 	if shade_phase:
 		_calm = calm_time
 		_answer(l)
-	if all_lit():
+	if shade_phase and all_lit():
 		Sfx.play(&"bell_chime", -2.0, 0.02, 1.2)
 
 
@@ -295,7 +284,6 @@ func shed_shadow(l: FireflyLamp) -> void:
 			s.recall()
 	shades.clear()
 	_spawn_shade(l).reforms = false
-	_say_later(0.6, "forest.moth_shadow")
 
 
 ## Vệt đen chảy từ bóng về bướm. `hurts` = bóng bị phá: tới nơi thì bướm khựng. Trong sương bướm ẩn → tan lên trời
@@ -307,8 +295,7 @@ func ink_home(from: Vector3, hurts: bool) -> void:
 		return
 	MothInk.flow(self, from, Vector3.UP * 1.6, boss, 0.55, func() -> void:
 		if hurts and fighting and not shade_phase:
-			boss.shadow_broken()
-			_say_later(1.2, "forest.moth_start"))
+			boss.shadow_broken())
 
 
 ## Đèn đang che Foxy (null = ngoài tối)
@@ -428,21 +415,6 @@ func foxy_struck(from: Vector3, damage: int, part: float, smother: float, light 
 		dn.call("text", _player.global_position + Vector3.UP * 2.6, "Mất ánh sáng!", NightMoth.DUST, 20)
 
 
-func _snuff_down_to(n: int) -> void:
-	var c: Array[FireflyLamp] = []
-	for l in _lamps:
-		if l.is_on:
-			c.append(l)
-	# tắt đèn xa Foxy trước – chừa lại ánh sáng gần chỗ người chơi
-	c.sort_custom(func(a: FireflyLamp, b: FireflyLamp) -> bool:
-		return a.global_position.distance_squared_to(_ppos()) > b.global_position.distance_squared_to(_ppos()))
-	while c.size() > n:
-		var l: FireflyLamp = c.pop_front()
-		l.threat = 0.0
-		l.snuff()
-		SUPPORT_FX.burst(self, l.global_position + Vector3.UP * 1.3, NightMoth.EYE_COLOR, 20, 4.0, 0.3)
-
-
 func _ppos() -> Vector3:
 	return _player.global_position if _player else global_position
 
@@ -452,7 +424,6 @@ func _ppos() -> Vector3:
 # =====================================================================
 
 func _physics_process(delta: float) -> void:
-	_animate_moon(delta)
 	_update_dim(delta)
 	if done or boss == null or _dying:
 		return
@@ -477,20 +448,12 @@ func _physics_process(delta: float) -> void:
 	_update_siege(delta)
 	if shade_phase:
 		_update_shades(delta)
-	elif boss.mode != NightMoth.Mode.INTRO and boss.stage == 0 and all_lit() and boss.mode not in [NightMoth.Mode.DAZED, NightMoth.Mode.RISE, NightMoth.Mode.ROAR, NightMoth.Mode.VANISH]:
-		if boss.mode != NightMoth.Mode.COVER:
-			moon = minf(1.0, moon + delta / hold_time)
-		if moon >= 1.0:
-			_moonfall()
-	else:
-		moon = maxf(0.0, moon - delta * (0.6 if boss.mode != NightMoth.Mode.DAZED else 0.15))
 
 
 func _start(h: Node) -> void:
 	fighting = true
 	shade_phase = false
 	_emerging = false
-	moon = 0.0
 	_grace.clear()
 	var sw := _swarm()
 	if sw:
@@ -515,40 +478,6 @@ func _start(h: Node) -> void:
 	CameraFocus.show(self, target.global_position + Vector3(0, 0.5, 1.5), 2.6)
 
 
-func _say_later(sec: float, id: String) -> void:
-	if _told.has(id):
-		return
-	_told[id] = true
-	get_tree().create_timer(sec, false).timeout.connect(func() -> void:
-		var dm := get_tree().root.get_node_or_null("DialogueManager")
-		if dm and fighting:
-			dm.call("start", id, true))
-
-
-## Trăng rọi: bướm lóa mắt rơi xuống
-func _moonfall() -> void:
-	moon = 1.0
-	_flash = 1.0
-	boss.daze()
-	Sfx.play(&"thunder_awaken", -5.0, 0.02, 1.4)
-
-
-## Bướm vùng dậy sau khi lóa: gió cánh thổi tắt 2 đèn
-func _gust() -> void:
-	moon = 0.0
-	if fighting and not shade_phase:
-		_snuff_down_to(maxi(keep_lit, lit_count() - 2))
-		for l in _lamps:
-			_grace[l] = maxf(float(_grace.get(l, 0.0)), 3.0)
-		# gió thổi tắt đèn cũng là bướm dập: bóng ở lại ngọn gần Foxy nhất
-		var near: FireflyLamp = null
-		for l in _lamps:
-			if not l.is_on and (near == null or l.global_position.distance_squared_to(_ppos()) < near.global_position.distance_squared_to(_ppos())):
-				near = l
-		if near and not _has_shade(near):
-			shed_shadow(near)
-
-
 # ---------------------------------------------------------------- pha bóng
 
 ## CẢNH CHUYỂN PHA (~3 s, lần đánh lại nhanh gấp `TURN_AGAIN` và không lia camera). Mỗi nhịp cho thấy một nguyên nhân → kết quả, không dồn
@@ -565,7 +494,6 @@ func _begin_turn() -> void:
 	_turn_speed = TURN_AGAIN if _turn_seen else 1.0
 	_volley.clear()
 	_sieger = null
-	moon = 0.0
 	_clear_dust()
 	for s in shades:
 		if is_instance_valid(s):
@@ -661,7 +589,6 @@ func _start_shades() -> void:
 	_volley = [1.4]
 	_stole = false
 	_stealing = false
-	moon = 0.0
 	_sieger = null
 
 
@@ -738,7 +665,6 @@ func _update_shades(delta: float) -> void:
 		_clear_dust()
 		_set_fog(false)
 		Sfx.play(&"thunder_awaken", -5.0, 0.02, 1.4)
-		moon = 0.0
 		get_tree().create_timer(0.7, false).timeout.connect(func() -> void:
 			if fighting and shade_phase:
 				shade_phase = false
@@ -888,7 +814,6 @@ func reset_fight() -> void:
 	_emerging = false
 	_stealing = false
 	_volley.clear()
-	moon = 0.0
 	_sieger = null
 	_camp_t = 0.0
 	turning = false
@@ -995,7 +920,6 @@ func _on_defeated() -> void:
 	shades.clear()
 	_clear_dust()
 	_set_fog(false)
-	moon = 0.0
 	if _arrow and is_instance_valid(_arrow):
 		_arrow.dismiss()
 	for l in _lamps:
@@ -1009,68 +933,3 @@ func _on_defeated() -> void:
 	var root := get_tree().current_scene if get_tree().current_scene else get_parent()
 	GameMaterials.spawn(root, boss.global_position + Vector3.UP * 0.6, GameMaterials.AMBER, reward_amber, true)
 	defeated.emit()
-
-
-# =====================================================================
-# Ánh trăng
-# =====================================================================
-
-static func moon_material() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(MOON, 0.0)
-	return m
-
-
-## Cột trăng: ống loe hở, mờ dần lên cao (màu đỉnh) + vầng sáng trên đất
-func _build_moon() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 28
-	for i in n:
-		for q: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
-			var a: float = TAU * (i + float(q[0])) / n
-			var r: float = lerpf(5.2, 2.6, float(q[1]))
-			st.set_color(Color(1, 1, 1, 0.0 if q[1] == 1 else 1.0))
-			st.add_vertex(Vector3(cos(a) * r, 9.0 * float(q[1]), sin(a) * r))
-	_beam_mat = moon_material()
-	_beam = MeshInstance3D.new()
-	_beam.mesh = st.commit()
-	_beam.material_override = _beam_mat
-	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_beam.visible = false
-	add_child(_beam)
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(2, 2)
-	_pool_mat = moon_material()
-	_pool_mat.albedo_texture = FireflySwarm._pool_tex()
-	_pool_mat.render_priority = 3
-	_pool = MeshInstance3D.new()
-	_pool.mesh = pm
-	_pool.material_override = _pool_mat
-	_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_pool.position.y = 0.07
-	_pool.visible = false
-	add_child(_pool)
-	for x in [_beam, _pool]:
-		x.add_to_group("no_highlight")
-		x.add_to_group("xray_ignore")
-
-
-## Cột trăng chỉ dùng ở pha 1 (đủ 4 đèn). Sau pha sương và khi thắng thì không soi giữa sân nữa
-func _animate_moon(delta: float) -> void:
-	_flash = maxf(0.0, _flash - delta * 0.8)
-	var k := maxf(moon, _flash)
-	_beam.visible = k > 0.01
-	_pool.visible = k > 0.01
-	if k <= 0.01:
-		return
-	_beam_mat.albedo_color = Color(MOON, 0.05 + 0.16 * k + 0.35 * _flash)
-	_pool_mat.albedo_color = Color(MOON, 0.10 + 0.32 * k + 0.4 * _flash)
-	var s := lerpf(2.0, 7.5, k) + 6.0 * _flash
-	_pool.scale = Vector3(s, 1, s)
-	_beam.scale = Vector3(0.4 + 0.6 * k, 1, 0.4 + 0.6 * k)

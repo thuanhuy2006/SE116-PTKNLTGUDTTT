@@ -7,8 +7,8 @@ extends ForestEnemy
 ##   - DẬP ĐÈN: bay ra đèn, khép cánh ôm lấy ánh sáng `cover_time` giây rồi đèn TẮT CHẮC. Chém lúc này chỉ ăn sát thương, không cứu đèn.
 ##   - QUẠT PHẤN: lùi ra, hạ thấp, dựng cánh rồi KHỰNG lại, mắt cánh rực, phấn bị hút về phía nó → vỗ ra một làn sóng phấn chạy trên
 ##     đất (`MothDustWave`). 1 nhát, qua mỗi mốc máu thêm 1 nhát (tối đa 3), xong thì đứng thở `fan_recover` giây.
-##   - LÓA: (a) Foxy thắp sáng một ngọn đèn ngay gần nó → mất ngay `flash_cost` máu tối đa, rơi `flash_daze` giây; (b) đủ 4 đèn sáng đủ lâu, trăng rọi → rơi `daze_time`
-##     giây. Lúc lóa nhận ×`daze_mult`. Đang gồng quạt phấn mà bị lóa thì mất đòn.
+##   - LÓA: Foxy thắp sáng một ngọn đèn ngay gần nó → mất ngay `flash_cost` máu tối đa, rơi `flash_daze` giây, nhận ×`daze_mult`. Đây là
+##     cách DUY NHẤT làm nó choáng ở pha 1. Đang gồng quạt phấn mà bị lóa thì mất đòn.
 ##   - BỎ BÓNG LẠI: dập xong đèn nào thì cái bóng tuột khỏi cánh nó ở lại giữ đèn đó (`MothArena.shed_shadow` → `MothShade`). Bóng bị phá →
 ##     vệt đen chảy về, nó KHỰNG `flinch_time` giây (sà thấp, chém được) – bóng và bướm là một. Đang ra đòn thì làm nốt rồi mới khựng.
 ##   - CHỈ ÁNH SÁNG NGẮT ĐƯỢC NÓ: chém trúng lúc gồng / quạt / ôm đèn vẫn mất máu nhưng đòn chạy đúng nhịp (không khựng hình kéo dài đòn).
@@ -24,7 +24,6 @@ extends ForestEnemy
 ## Rơi xuống mốc máu: MothArena chạy cảnh chuyển pha
 signal turned
 signal vanished_done
-signal daze_ended
 
 enum Mode { HIDDEN, INTRO, HOVER, TO_LAMP, COVER, APPROACH, TELEGRAPH, FAN, RECOVER, DAZED, RISE, ROAR, VANISH, EXECUTE, GONE, LOOM, FLINCH }
 
@@ -50,7 +49,6 @@ const EYE_COLOR := Color(0.65, 0.24, 1.0)
 @export var fan_damage := 10
 @export var fan_dim := 0.25
 @export var fan_recover := 1.35
-@export var daze_time := 4.5
 @export var flash_daze := 2.5
 @export var flash_cost := 0.08
 @export var fog_floor := 0.32
@@ -276,9 +274,9 @@ func withdraw() -> void:
 	_go(Mode.HIDDEN)
 
 
-## Lóa mắt `sec` giây. `by_moon` = đủ 4 đèn, trăng rọi (từ pha bóng đang ẩn thì rơi xuống giữa sân; vùng dậy thổi tắt đèn);
+## Lóa mắt `sec` giây. `by_moon` = trăng quật xuống ở cuối pha sương (đang ẩn thì rơi xuống giữa sân);
 ## không thì là ánh sáng bùng ra từ ngọn đèn vừa thắp ngay cạnh nó.
-func daze(sec := daze_time, by_moon := true) -> void:
+func daze(sec: float, by_moon: bool) -> void:
 	if state == State.DEAD or (mode == Mode.DAZED and not by_moon) or mode in [Mode.ROAR, Mode.VANISH, Mode.EXECUTE, Mode.INTRO]:
 		return
 	if mode == Mode.GONE or mode == Mode.HIDDEN:
@@ -623,10 +621,7 @@ func _physics_process(delta: float) -> void:
 				_burst_dust(1.0)
 				shake_camera(0.25)
 				Sfx.play_3d(&"fan_tornado", global_position, 1.0, 0.03, 0.9)
-				if _by_moon:
-					daze_ended.emit()
-				else:
-					_last_snuff = true   # lóa vì đèn xong thì chắc chắn quạt phấn trước – không bị khóa bằng đèn mãi
+				_last_snuff = true   # lóa xong thì chắc chắn quạt phấn trước – không bị khóa bằng đèn mãi
 				_go(Mode.HOVER)
 		Mode.ROAR:
 			if _turn_t >= 0.0:

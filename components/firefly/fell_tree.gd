@@ -5,6 +5,9 @@ extends StaticBody3D
 ## tươi (không dùng màu tím – tím là gai bóng tối, P1 vừa dạy "tím thì chém không đứt"), một vệt trăng rọi vào gốc.
 ## Chém bằng KIẾM `hits_required` nhát: vết đẽo sâu thêm, dăm gỗ văng, cây nghiêng thêm; nhát cuối cây đổ về hướng +Z cục bộ
 ## (xoay node để chọn hướng) thành cầu: gốc còn lại + thân nằm gác hai bờ, bước lên được từ gốc (rễ thoải), không cần nhảy.
+## LAN CAN VÔ HÌNH (25/12/2026): đã bước lên cầu thì đi chéo / lắc tay / nhảy / lướt / bị đánh bật đều không rơi sang bên được – chỉ ra ở
+## hai đầu. Chỉ bật khi Foxy đang ở TRÊN cầu, nên từ ngoài nhảy lên cầu không bị vướng tường. Hai đầu loe ra như phễu, bước lên lệch thì được
+## dắt vào giữa.
 ## Hình dựng sẵn bằng tools/build_fell_tree.gd (đổi hằng số dưới thì chạy lại).
 
 signal felled
@@ -29,6 +32,13 @@ const LEANS := [0.17, 0.21, 0.27]    ## góc nghiêng (rad) tương ứng
 const TOP_Y := 0.68          ## mặt cầu
 const WALK_W := 1.5          ## bề rộng đi được (hẹp hơn thân nhìn thấy)
 
+## Lan can: [z cục bộ, nửa bề rộng cho TÂM Foxy đi (m)] – phễu ở gốc cây, hẹp dọc thân, loe ra ở ụ đất bờ bên kia
+const RAIL := [[0.7, 1.25], [2.1, 0.45], [18.5, 0.45], [20.3, 1.2]]
+const RAIL_H := 9.0          ## cao hơn mọi cú nhảy
+const RAIL_LAYER := 8        ## layer 4: Foxy va, đạn Súng / tầm ngắm bỏ qua (như viền bè Đầm lầy)
+const BODY_R := 0.45         ## bán kính thân Foxy
+const CENTER_PULL := 3.0     ## đứng mấp mé ngoài lan can thì được dắt vào giữa (m/s)
+
 const C_CHIP := Color(1.0, 0.78, 0.42)
 const C_DUST := Color(0.62, 0.55, 0.45)
 const C_WATER := Color(0.6, 0.8, 1.0)
@@ -42,6 +52,9 @@ var _trunk: MeshInstance3D
 var _moon: Node3D
 var _shape: CollisionShape3D
 var _tw: Tween
+var _rail: StaticBody3D
+var _player: CharacterBody3D
+var _off := 9.0              ## giây từ lúc chân Foxy rời gốc cây / cầu (chạy qua gốc cây là bay một đoạn ngắn, chân không chạm)
 
 
 func _ready() -> void:
@@ -249,3 +262,57 @@ func _make_bridge() -> void:
 		pts.append(Vector3(x * 0.8, TOP_Y, ze))
 		pts.append(Vector3(x * 1.2, -0.1, ze + 1.75))
 	_hull(pts)
+	_make_rail()
+
+
+func _make_rail() -> void:
+	_rail = StaticBody3D.new()
+	_rail.name = "Rail"
+	_rail.collision_layer = 0
+	_rail.collision_mask = 0
+	add_child(_rail)
+	for side: float in [-1.0, 1.0]:
+		for i in RAIL.size() - 1:
+			var a := Vector3(side * (RAIL[i][1] + BODY_R), 0, RAIL[i][0])
+			var b := Vector3(side * (RAIL[i + 1][1] + BODY_R), 0, RAIL[i + 1][0])
+			var d := (b - a).normalized()
+			var out := Vector3(d.z, 0, -d.x) * side     # pháp tuyến hướng ra ngoài cầu
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(0.8, RAIL_H, a.distance_to(b) + 0.3)
+			cs.shape = bs
+			cs.position = (a + b) * 0.5 + out * 0.4 + Vector3.UP * (RAIL_H * 0.5 - 1.0)
+			cs.rotation.y = atan2(d.x, d.z)
+			_rail.add_child(cs)
+	set_physics_process(true)
+
+
+## Nửa bề rộng cho phép ở chỗ z (âm = ngoài cầu)
+func _rail_half(z: float) -> float:
+	for i in RAIL.size() - 1:
+		if z >= RAIL[i][0] and z <= RAIL[i + 1][0]:
+			return remap(z, RAIL[i][0], RAIL[i + 1][0], RAIL[i][1], RAIL[i + 1][1])
+	return -1.0
+
+
+func _physics_process(delta: float) -> void:
+	if _rail == null:
+		set_physics_process(false)
+		return
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as CharacterBody3D
+		if _player == null:
+			return
+	var l := to_local(_player.global_position)
+	var half := _rail_half(l.z)
+	_off = 0.0 if _player.is_on_floor() and l.y > 0.12 and l.z > -1.5 and l.z < LENGTH + 2.2 and absf(l.x) < 1.6 else _off + delta
+	if _rail.collision_layer != 0:
+		# ra khỏi hai đầu, đã xuống đất, hoặc bị đưa đi chỗ khác
+		if half < 0.0 or l.y < -0.3 or absf(l.x) > half + 0.8 or (_player.is_on_floor() and l.y < 0.1):
+			_rail.collision_layer = 0
+	elif half > 0.0 and l.y > 0.12 and _off < 0.4 and absf(l.x) < half + 0.5:
+		_rail.collision_layer = RAIL_LAYER
+	# vừa bước / nhảy lên mà chân mấp mé ngoài mép: dắt nhẹ vào giữa
+	if _rail.collision_layer != 0 and absf(l.x) > half:
+		l.x = move_toward(l.x, signf(l.x) * half, CENTER_PULL * delta)
+		_player.global_position = to_global(l)

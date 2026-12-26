@@ -1070,6 +1070,7 @@ func _build_environment() -> void:
 	var amb := Node3D.new()
 	amb.name = "ForestAmbience"
 	amb.set_script(load("res://components/forest_ambience.gd"))
+	amb.set("leaf_count", 0)   # không có lá rơi trên màn hình, chỉ còn đốm sáng lơ lửng
 	_add(env_root, amb)
 	# Tông ngày (âm u, mát) ↔ đêm (tím xanh, sương thấp bám mặt đất quanh Foxy), tia nắng ban ngày
 	var mood := Node.new()

@@ -24,8 +24,8 @@
 			"pages": [["sylph", "Có Bí kíp rồi! Bấm {book} mở ra xem – đủ Hổ phách là học được chiêu mới."]],
 			"touch": [["sylph", "Có Bí kíp rồi! Chạm {book}, chọn nhãn [b]Kỹ năng[/b] – đủ Hổ phách là học được chiêu mới."]]},
 		"common.guide_skill": {"mode": "guide", "press": "skill",
-			"pages": [["sylph", "Học được chiêu rồi! Bấm {skill}. Thanh nhỏ dưới máu là [b]nội tại[/b], đánh trúng thì đầy lại."]],
-			"touch": [["sylph", "Học được chiêu rồi! Chạm {skill}. Thanh nhỏ dưới máu là [b]nội tại[/b], đánh trúng thì đầy lại."]]},
+			"pages": [["sylph", "Học được chiêu rồi! Bấm {skill}. Thanh nhỏ dưới máu là [b]năng lượng[/b], đánh trúng thì đầy lại."]],
+			"touch": [["sylph", "Học được chiêu rồi! Chạm {skill}. Thanh nhỏ dưới máu là [b]năng lượng[/b], đánh trúng thì đầy lại."]]},
 		"common.guide_ult": {"mode": "guide", "press": "ult",
 			"pages": [["sylph", "[b]Nộ[/b] đầy rồi! Bấm {ult}, tung hết sức luôn!"]],
 			"touch": [["sylph", "[b]Nộ[/b] đầy rồi! Chạm {ult}, tung hết sức luôn!"]]},
@@ -149,8 +149,6 @@
 		"forest.boss_core": {"mode": "toast", "once": false, "seconds": 2.5, "pages": [
 			["sylph", "Vỏ vỡ rồi! Chém vào lõi đi, Foxy!"]
 		]},
-		"forest.moth_shadow": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [["sylph", "Nó bỏ cái bóng lại giữ đèn! Phá bóng là nó đau đấy!"]]},
-		"forest.moth_start": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [["sylph", "Thắp đèn ngay cạnh nó – ánh sáng làm nó lóa mắt!"]]},
 		"forest.boss_exposed": {"mode": "toast", "seconds": 3.0, "pages": [
 			["sylph", "Hắn đánh hụt, khựng lại rồi – lao vào chém đi!"]
 		]},

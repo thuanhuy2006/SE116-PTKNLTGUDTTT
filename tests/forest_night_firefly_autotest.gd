@@ -33,19 +33,95 @@ func _run() -> void:
 	root.add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Player")
+	var lift_ready: int = (get_first_node_in_group("firefly_swarm").get("_lift").get("_mats") as Array).size()
 	p.get_node("Health").set("immune", true)
 	for e in get_nodes_in_group("enemy"):
 		e.process_mode = Node.PROCESS_MODE_DISABLED
 	await frames(30)
 	sw = get_first_node_in_group("firefly_swarm")
 	sw.set("has_swarm", true)
+	check(lift_ready >= 8, "vật liệu tự sáng của Foxy có sẵn ngay lúc vào màn (%d mảng màu) – kịp cho màn tải vẽ trước shader" % lift_ready)
+	await _first_cage()
 	await _visible_fog()
+	await _foxy_lift()
 	await _light_rules()
 	await _sanity()
 	await _bots()
 	sm.call("set_value", "progress_world", "cleared_nodes", saved)
 	print("DONE fails=%d" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+## Lồng: đóng thì ánh sáng bị nhốt (không trú, không hắt ra đất), tự kêu gọi; mở thì sáng rộng 5 m như đèn. Lồng đầu có đom đóm lạc dẫn tới
+func _first_cage() -> void:
+	var c := lvl.find_child("Cage01", true, false) as Node3D
+	var o := c.global_position
+	var lamp := _lamp("Lamp_P1")
+	check(is_equal_approx(c.get("clear_radius"), lamp.get("clear_radius")), "vùng sáng lồng = vùng sáng đèn (%.1f m)" % c.get("clear_radius"))
+	var near := INF
+	for q: Vector3 in lvl.get_node("Gameplay/PathGlow").get("clumps"):
+		for k in get_nodes_in_group("firefly_cage"):
+			near = minf(near, Vector2(q.x - k.global_position.x, q.z - k.global_position.z).length())
+	check(near > 5.5, "không cụm nấm xanh nào nằm trong vùng sáng của lồng (gần nhất %.1f m)" % near)
+	_put(o.x + 34.0, o.z + 11.0)
+	await frames(60)
+	check(c.get("_stray_t") < 0.0, "còn xa lồng: đom đóm lạc chưa bay")
+	_put(o.x + 22.0, o.z + 9.0)
+	await frames(20)
+	var s0: Vector3 = o + (c.call("_stray_at", 0) as Vector3)
+	await frames(260)
+	var s1: Vector3 = o + (c.call("_stray_at", 0) as Vector3)
+	check(s0.distance_to(p.global_position) < 6.0 and s1.distance_to(o) < 3.0 and c.get("_stray_k") == 1.0,
+		"tới gần: đom đóm lạc tách ra từ chỗ Foxy (cách %.1f m) bay tới lượn quanh lồng (cách %.1f m)" % [s0.distance_to(p.global_position), s1.distance_to(o)])
+	check(c.get("_bumps") == 0, "đứng xa: đom đóm trong lồng chưa đập nan")
+	_put(o.x + 2.6, o.z + 1.0)
+	await frames(100)
+	check(c.get("_bumps") >= 2 and c.get("_want") == 1.0 and (c.get("_dir") as Vector3).dot(Vector3(2.6, 0, 1).normalized()) > 0.95, "lại gần: đom đóm dồn về phía Foxy, đập nan (%d nhịp)" % c.get("_bumps"))
+	check(not c.call("lights_point", p.global_position) and c.get("_pool").scale.x < 2.0 and not c.get("_beam").visible, "lồng đóng: chưa trú được, đất quanh lồng tối")
+	var hint := lvl.find_child("HintZone_82_146", true, false)
+	check(hint.get_node_or_null(hint.get("until_path")) == c and not hint.call("_done"), "lời nhắc chém lồng còn hiện khi lồng chưa mở")
+	_put(o.x - 18.0, o.z - 11.0)
+	await frames(660)
+	var back: float = c.get("_stray_t")
+	check(back >= 0.0 and back < 11.0, "bỏ qua lồng đi vào sương: đom đóm lại bay từ Foxy về lồng")
+	_put(o.x + 2.6, o.z + 1.0)
+	c.call("on_tail_hit", p.global_position)
+	await frames(120)
+	check(c.call("lights_point", o + Vector3(4.9, 0, 0)) and not c.call("lights_point", o + Vector3(5.2, 0, 0)) and c.get("_pool").scale.x > 5.0 and c.get("_beam").visible,
+		"mở lồng: ánh sáng tràn ra đúng 5 m")
+	check(c.get("_stray_k") == 0.0 and hint.call("_done"), "mở rồi: đom đóm lạc tan, đi ngang không nhắc chém nữa")
+
+
+## Foxy tự sáng nhẹ ở chỗ tối, về màu gốc ở chỗ sáng (đèn / lồng / đàn đom đóm còn nhiều)
+func _foxy_lift() -> void:
+	var f: Node = sw.get("_lift")
+	var hat: StandardMaterial3D = f.get("_hat")
+	var m0: StandardMaterial3D = (f.get("_mats") as Array)[0]
+	var was: float = sw.get("burn_interval")
+	sw.set("burn_interval", 9999.0)
+	_put(70, 74)
+	sw.set("count", 8)
+	await frames(60)
+	check(f.get("amount") == 0.0 and hat.albedo_color.is_equal_approx(f.get("_hat_base")) and m0.emission_energy_multiplier < 0.01, "đàn đom đóm đầy: Foxy đúng màu gốc")
+	sw.set("count", 2)
+	await frames(60)
+	var half: float = f.get("amount")
+	sw.set("count", 0)
+	await frames(60)
+	check(half > 0.2 and half < 0.8 and f.get("amount") == 1.0 and hat.albedo_color.b > 0.8 and m0.emission_energy_multiplier > 0.3,
+		"cạn dần thì sáng lên dần (%.2f), hết sáng thì sáng hết mức" % half)
+	var l := _lamp("Lamp_P3_1")
+	l.call("_finish_light")
+	_put(l.global_position.x + 3.0, l.global_position.z + 1.0)
+	sw.set("count", 0)
+	await frames(6)
+	var mid: float = f.get("amount")
+	await frames(60)
+	check(mid > 0.5 and f.get("amount") == 0.0, "vào vùng đèn: dịu về màu gốc, chuyển êm chứ không nháy")
+	var src := (p.get_node("VisualRoot/Model").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_material(2) as StandardMaterial3D
+	check(not src.emission_enabled, "vật liệu gốc của model dùng chung không bị sửa")
+	l.call("snuff") if l.has_method("snuff") else l.set("is_on", false)
+	sw.set("burn_interval", was)
 
 
 func _lamp(n: String) -> Node3D:
@@ -123,7 +199,7 @@ func _visible_fog() -> void:
 				var best := INF
 				for cg: Array in cages:
 					best = minf(best, q.distance_to(Vector2(cg[0], cg[1])))
-				var left := 8 - int(maxf(best - 3.5, 0.0) / 4.8 / float(sw.get("burn_interval")))
+				var left := 8 - int(maxf(best - 5.0, 0.0) / 4.8 / float(sw.get("burn_interval")))
 				check(left >= 4, "vào sương ở (%.0f, %.0f): lồng cách %.0f m, đi chậm tới nơi còn ~%d / 8" % [q.x, q.y, best, left])
 			was = now
 
