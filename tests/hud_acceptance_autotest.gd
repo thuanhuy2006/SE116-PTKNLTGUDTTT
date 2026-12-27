@@ -74,10 +74,10 @@ const COMPONENT_SCENES: Array[String] = [
 const FORBIDDEN_TOKENS: Array[String] = [
 	"change_scene", "quit", "mouse_mode", "Input.", "save", "paused",
 	"get_nodes_in_group", "DayNight", "Health", "current_weapon", "tr(", "func _draw",
-]
-
-const STRICT_PASSIVE_EXTRA_TOKENS: Array[String] = [
-	"preload(", "add_child", "get_tree", "_unhandled_key_input", "get_camera_3d",
+	"add_child", "load(", "preload(", "get_tree", "process_mode",
+	"_input", "_unhandled_input", "_unhandled_key_input", "InputMap",
+	"GameManager", "SaveManager", "AudioManager", "SettingsManager",
+	"EndlessRunManager", "DialogueManager", "get_camera_3d",
 ]
 
 
@@ -592,24 +592,29 @@ func _section_passivity() -> void:
 			if text.contains(token):
 				token_ok = false
 				print("    - token cấm '%s' trong %s" % [token, path])
-		for extra in STRICT_PASSIVE_EXTRA_TOKENS:
-			if text.contains(extra):
-				token_ok = false
-				print("    - token nghiêm cấm '%s' trong %s" % [extra, path])
 		var is_contract := path == CONTRACT_GD
 		var is_hud_root := path == "res://ui/hud/game_hud.gd"
 		for raw_line in text.split("\n"):
 			var line := raw_line.strip_edges()
-			if line.begins_with("#") or not line.contains("connect("):
+			if line.begins_with("#"):
 				continue
-			var ok_line := line.contains("source.connect(") if is_contract else line.contains("resized.connect")
-			if is_hud_root and line.contains("layout_changed.connect("):
+			var code_line := line
+			var hash_idx := code_line.find("#")
+			if hash_idx != -1:
+				code_line = code_line.substr(0, hash_idx).strip_edges()
+			if code_line.begins_with("signal ") and code_line != "signal layout_changed":
+				token_ok = false
+				print("    - khai báo signal cấm ngoài layout_changed: %s :: '%s'" % [path, line])
+			if not code_line.contains("connect("):
+				continue
+			var ok_line := code_line.contains("source.connect(") if is_contract else code_line.contains("resized.connect")
+			if is_hud_root and code_line.contains("layout_changed.connect("):
 				ok_line = true
 			if not ok_line:
 				token_ok = false
 				print("    - connect sai hình dạng: %s :: '%s'" % [path, line])
-	check(token_ok, "%d script thành phần sạch toàn bộ %d token cấm và quy tắc connect"
-		% [COMPONENT_SCRIPTS.size(), FORBIDDEN_TOKENS.size() + STRICT_PASSIVE_EXTRA_TOKENS.size()])
+	check(token_ok, "%d script thành phần sạch toàn bộ %d token cấm, quy tắc signal và connect"
+		% [COMPONENT_SCRIPTS.size(), FORBIDDEN_TOKENS.size()])
 
 	var conn_ok := true
 	for path in COMPONENT_SCENES:

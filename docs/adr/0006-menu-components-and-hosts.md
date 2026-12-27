@@ -21,7 +21,7 @@ Each menu screen has exactly one flow host script, and gameplay-layer UI overlay
 
 Hosts are game and flow code, not components. A host may call the sanctioned autoloads (`GameManager`, `AudioManager`, `SettingsManager`, `SaveManager`, `EndlessRunManager`, `DialogueManager`), connect signals, set `disabled`, visibility, focus, and `process_mode`, and handle input. Menu hosts must not couple directly to gameplay-layer hosts such as `TouchHost` (read shared capability or preference APIs from `SettingsManager` instead). A host is the only script allowed to read game or menu state and turn a control signal into a game action.
 
-Every permanent UI component script not in that host list is a component. Temporary asset placeholders (`ui/common/forest_silhouette.gd` and `ui/level_select/lock_icon.gd`) are not components and stay outside the registry until the art arrives; they carry a TODO and are not an ADR exception. The menu component folders are `ui/components/`, `ui/title/`, `ui/level_select/`, and `ui/options/`. A component owns composition only: where an element sits, how it scales, and how it draws a value it was given.
+Every permanent UI component script not in that host list is a component. The earlier temporary asset placeholders (`ui/common/forest_silhouette.gd` and `ui/level_select/lock_icon.gd`) have been retired and removed; no placeholder exemption remains outside the registry. The menu component folders are `ui/components/`, `ui/title/`, `ui/level_select/`, and `ui/options/`. A component owns composition only: where an element sits, how it scales, and how it draws a value it was given.
 
 ## The component scan lists
 
@@ -30,12 +30,12 @@ The acceptance suites scan component scripts for tokens that belong to a host. T
 - Autoload and input-map references: `GameManager`, `AudioManager`, `SettingsManager`, `SaveManager`, `EndlessRunManager`, `DialogueManager`, `InputMap`
 - Flow and process calls: `get_tree`, `change_scene`, `quit`, `mouse_mode`, `paused`, `process_mode`
 - Localization: `tr(`
-- Input handlers: `_input`, `_unhandled_input`
+- Input handlers: `_input`, `_unhandled_input`, `_unhandled_key_input`
 - State assignment: `disabled =`
 - Tree construction: `add_child`, `load(`, `preload(`
-- Signal connections: `.connect(`
+- Signal connections and declarations: `.connect(`, and top-level `signal ` declarations
 
-No component connects a signal. `TitleMenu` applies its fixed layout from its exported values and does not listen to `resized`. The HUD scan keeps its existing token list unchanged.
+No component connects a signal. `TitleMenu` applies its fixed layout from its exported values and does not listen to `resized`. `tests/hud_acceptance_autotest.gd` enforces the expanded passivity token list (all autoloads, `InputMap`, `add_child`, `load(`, `preload(`, `get_tree`, `process_mode`, `_input`, `_unhandled_input`, `_unhandled_key_input`, and non-`layout_changed` `signal ` declarations) while keeping `layout_changed`, `resized.connect`, and `HudContract.bind` permitted.
 
 ## Child controls carry the interaction signal
 
@@ -55,7 +55,7 @@ The host decides disabled state, visibility, focus, `process_mode`, and input ha
 
 Static menu text is authored in the scene. Runtime content, such as level names, level states, and setting values, is pushed by the host through public setters. Components do not read the autoloads and do not localize text.
 
-Defect, tracked: `LevelTile` currently owns the "Chưa mở khóa", "Bị chiếm", and "Đã hồi sinh" wording instead of receiving it from the host. The tile is kept as-is temporarily; see the TODO in `ui/level_select/level_tile.gd`.
+Resolved (Ticket 04 / Ticket 12): `LevelSelect` owns the `"Chưa mở khóa"`, `"Bị chiếm"`, and `"Đã hồi sinh"` wording and pushes them into `LevelTile` through `set_state()`.
 
 ## World map exception
 

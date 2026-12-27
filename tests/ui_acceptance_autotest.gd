@@ -58,9 +58,47 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/dialogue/dialogue_box.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/tutorial/tutorial_overlay.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/loading/loading_screen.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/loading/loading_bar.gd", "connects": 0, "tool": true, "allow_draw": true},
 	{"path": "res://ui/touch/touch_controls.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/touch/touch_button.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/touch/touch_stick.gd", "connects": 0, "tool": true},
+]
+
+## Các script host hợp lệ đặt trong thư mục ui/ theo ADR 0006.
+const SANCTIONED_UI_HOSTS: Array[String] = [
+	"res://ui/hud/hud_host.gd",
+	"res://ui/title/title_screen.gd",
+	"res://ui/level_select/level_select.gd",
+	"res://ui/options/options_screen.gd",
+	"res://ui/touch/touch_host.gd",
+]
+
+## Phần UI Chế độ Vô Tận tạm hoãn tới Ticket 11 (sau khi đối chiếu redesign_endless_mode).
+const DEFERRED_ENDLESS_UI_PREFIX := "res://ui/endless/"
+const DEFERRED_ENDLESS_HUD_SCRIPTS: Array[String] = [
+	"res://ui/hud/hud_bar.gd",
+	"res://ui/hud/hud_text.gd",
+	"res://ui/hud/hud_tile.gd",
+]
+
+## Danh sách file cũ đã thu gọn ở Ticket 12 (texture + placeholder + sidecar).
+const RETIRED_LEGACY_FILES: Array[String] = [
+	"res://assets/ui/title_menu/btn_normal.png",
+	"res://assets/ui/title_menu/btn_disabled.png",
+	"res://assets/ui/title_menu/btn_hover.png",
+	"res://assets/ui/title_menu/btn_pressed.png",
+	"res://assets/ui/common/btn_hover_center.png",
+	"res://assets/ui/common/btn_pressed_center.png",
+	"res://assets/ui/level_select/tile_normal.png",
+	"res://assets/ui/level_select/tile_hover.png",
+	"res://assets/ui/level_select/tile_pressed.png",
+	"res://assets/ui/level_select/tile_disabled.png",
+	"res://assets/backgrounds/title_screen_bg.jpg",
+	"res://assets/ui/avatar.jpg",
+	"res://ui/common/forest_silhouette.gd",
+	"res://ui/common/forest_silhouette.gd.uid",
+	"res://ui/level_select/lock_icon.gd",
+	"res://ui/level_select/lock_icon.gd.uid",
 ]
 
 
@@ -68,20 +106,58 @@ func is_word_char(c: String) -> bool:
 	return (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "_"
 
 
-## Bỏ phần comment để quét mã nguồn: cả hai script không có '#' bên trong chuỗi ký tự,
-## nên cắt từ '#' đầu tiên là an toàn.
+## Bỏ phần comment (có nhận biết chuỗi '...' và "..." để không cắt cụt dòng chứa mã màu '#...').
 func strip_comments(source: String) -> String:
 	var out := PackedStringArray()
 	for line in source.split("\n"):
-		var hash := line.find("#")
-		out.append(line.substr(0, hash) if hash != -1 else line)
+		var in_single := false
+		var in_double := false
+		var escaped := false
+		var cut := -1
+		for k in line.length():
+			var ch := line[k]
+			if escaped:
+				escaped = false
+				continue
+			if ch == "\\" and (in_single or in_double):
+				escaped = true
+				continue
+			if ch == "\"" and not in_single:
+				in_double = not in_double
+				continue
+			if ch == "'" and not in_double:
+				in_single = not in_single
+				continue
+			if ch == "#" and not in_single and not in_double:
+				cut = k
+				break
+		out.append(line.substr(0, cut) if cut != -1 else line)
 	return "\n".join(out)
+
+
+## Thu thập đệ quy toàn bộ file .gd dưới thư mục `dir_path` để đối soát registry.
+func _collect_gd_files(dir_path: String, out: Array[String]) -> void:
+	var d := DirAccess.open(dir_path)
+	if d == null:
+		return
+	d.list_dir_begin()
+	var entry := d.get_next()
+	while entry != "":
+		if not entry.begins_with("."):
+			var full := dir_path.path_join(entry)
+			if d.current_is_dir():
+				_collect_gd_files(full, out)
+			elif entry.ends_with(".gd"):
+				out.append(full)
+		entry = d.get_next()
+	d.list_dir_end()
 
 
 ## Quét mã nguồn component menu: không autoload, InputMap, game flow (scene / quit / chuột /
 ## pause / save / localization), không input handler, không dựng cây (load / preload / add_child),
-## không gán disabled, không vẽ nền bằng script, không connect dòng nào.
-func check_script_clean(path: String, allowed_connects: int, expect_tool: bool) -> void:
+## không gán disabled, không vẽ nền bằng script (trừ loading_bar được phép), không khai báo signal,
+## không connect dòng nào.
+func check_script_clean(path: String, allowed_connects: int, expect_tool: bool, allow_draw: bool = false) -> void:
 	var raw := FileAccess.get_file_as_string(path)
 	check(not raw.is_empty(), "đọc được %s" % path)
 	if raw.is_empty():
@@ -89,16 +165,24 @@ func check_script_clean(path: String, allowed_connects: int, expect_tool: bool) 
 	var src := strip_comments(raw)
 	check(src.contains("@tool") == expect_tool,
 		"%s: %s tool script" % [path.get_file(), "là" if expect_tool else "không phải"])
-	for token: String in ["GameManager", "AudioManager", "SettingsManager", "SaveManager",
+	var forbidden: Array[String] = ["GameManager", "AudioManager", "SettingsManager", "SaveManager",
+			"EndlessRunManager", "DialogueManager", "DayNight",
 			"InputMap", "get_tree", "change_scene", "quit", "mouse_mode", "Input.", "save",
-			"paused", "process_mode", "set_disabled", "func _draw", "button_down",
-			"pressed.connect", "_input", "_unhandled_input", "add_child", "load(", "preload("]:
+			"paused", "process_mode", "set_disabled", "button_down",
+			"pressed.connect", "_input", "_unhandled_input", "_unhandled_key_input",
+			"add_child", "load(", "preload("]
+	if not allow_draw:
+		forbidden.append("func _draw")
+	for token: String in forbidden:
 		check(not src.contains(token), "%s: không chứa '%s'" % [path.get_file(), token])
 	check(not src.contains("UITheme"), "%s: không tham chiếu UITheme đã xoá" % path.get_file())
 	var bad_disabled := false
 	var bad_tr := false
+	var bad_signal := false
 	var connect_lines := 0
 	for line in src.split("\n"):
+		if line.lstrip(" \t").begins_with("signal "):
+			bad_signal = true
 		var idx := line.find("disabled")
 		while idx != -1:
 			# "texture_disabled" có '_' trước đó → word char, không phải gán disabled.
@@ -115,6 +199,7 @@ func check_script_clean(path: String, allowed_connects: int, expect_tool: bool) 
 			connect_lines += 1
 	check(not bad_disabled, "%s: không gán disabled" % path.get_file())
 	check(not bad_tr, "%s: không gọi localization tr()" % path.get_file())
+	check(not bad_signal, "%s: không khai báo signal riêng" % path.get_file())
 	check(connect_lines == allowed_connects,
 		"%s: %d dòng connect (component không nối signal nào)" % [path.get_file(), allowed_connects])
 
@@ -419,25 +504,36 @@ func _run() -> void:
 		"ui_theme.gd và .gd.uid đã xoá")
 	for entry: Dictionary in COMPONENT_REGISTRY:
 		# Ép kiểu tường minh để lỗi registry hiện ra ngay tại đây, không lọt vào check_script_clean.
-		check_script_clean(String(entry["path"]), int(entry["connects"]), bool(entry["tool"]))
-	for passive_path: String in ["res://ui/dialogue/dialogue_box.gd", "res://ui/tutorial/tutorial_overlay.gd", "res://ui/loading/loading_screen.gd"]:
-		var p_src := strip_comments(FileAccess.get_file_as_string(passive_path))
-		var has_signal := false
-		for ln: String in p_src.split("\n"):
-			if ln.lstrip(" \t").begins_with("signal "):
-				has_signal = true
-		check(not has_signal and not p_src.contains("DialogueManager") and not p_src.contains("DayNight"),
-			"%s: không khai báo signal, không chứa DialogueManager/DayNight" % passive_path.get_file())
-	var bar_src := strip_comments(FileAccess.get_file_as_string("res://ui/loading/loading_bar.gd"))
-	check(bar_src.contains("@tool") and not bar_src.contains("connect("),
-		"loading_bar.gd: là @tool và không nối signal")
-	var bar_clean := true
-	for token: String in ["GameManager", "AudioManager", "SettingsManager", "SaveManager",
-			"InputMap", "get_tree", "change_scene", "quit", "mouse_mode", "Input.", "save",
-			"paused", "process_mode", "_input", "_unhandled_input", "add_child", "load(", "preload("]:
-		if bar_src.contains(token):
-			bar_clean = false
-	check(bar_clean, "loading_bar.gd: không chứa token host/autoload/input/tree")
+		check_script_clean(String(entry["path"]), int(entry["connects"]), bool(entry["tool"]), bool(entry.get("allow_draw", false)))
+	# Đối soát toàn bộ ui/**.gd trên đĩa với COMPONENT_REGISTRY + HUD COMPONENT_SCRIPTS + hosts + Endless tạm hoãn.
+	var known_scripts: Dictionary = {}
+	for entry: Dictionary in COMPONENT_REGISTRY:
+		known_scripts[String(entry["path"])] = true
+	var hud_suite_script := load("res://tests/hud_acceptance_autotest.gd") as Script
+	var hud_scripts: Array = hud_suite_script.get("COMPONENT_SCRIPTS") if hud_suite_script != null else []
+	check(not hud_scripts.is_empty(), "nạp được danh sách COMPONENT_SCRIPTS từ hud_acceptance_autotest.gd")
+	for hp: String in hud_scripts:
+		known_scripts[hp] = true
+	for hp: String in SANCTIONED_UI_HOSTS:
+		known_scripts[hp] = true
+	for dp: String in DEFERRED_ENDLESS_HUD_SCRIPTS:
+		known_scripts[dp] = true
+	var all_ui_gd: Array[String] = []
+	_collect_gd_files("res://ui", all_ui_gd)
+	var unregistered: Array[String] = []
+	for gd_path: String in all_ui_gd:
+		if gd_path.begins_with(DEFERRED_ENDLESS_UI_PREFIX):
+			continue
+		if not known_scripts.has(gd_path):
+			unregistered.append(gd_path)
+	check(unregistered.is_empty(),
+		"toàn bộ script non-host ngoài ui/endless/ đều đã đăng ký (%s)" % str(unregistered))
+	var leftover_retired: Array[String] = []
+	for rp: String in RETIRED_LEGACY_FILES:
+		if FileAccess.file_exists(rp):
+			leftover_retired.append(rp)
+	check(leftover_retired.is_empty(),
+		"đã thu gọn toàn bộ %d file legacy Ticket 12 (%s)" % [RETIRED_LEGACY_FILES.size(), str(leftover_retired)])
 	check_host_clean("res://ui/title/title_screen.gd", false)
 	check_host_clean("res://ui/options/options_screen.gd", false)
 	check_host_clean("res://ui/level_select/level_select.gd", true)
@@ -665,19 +761,23 @@ func _check_composite_export_forwarding() -> void:
 	var p_sfx := panel.get("sfx") as Control
 	var p_shake := panel.get("shake") as Control
 	var p_full := panel.get("fullscreen") as Control
+	var p_graphics := panel.get("graphics") as Control
 	var p_music_slider := p_music.get("slider") as HSlider
 	var p_sfx_slider := p_sfx.get("slider") as HSlider
 	var p_shake_slider := p_shake.get("slider") as HSlider
 	var p_full_btn := p_full.get("button") as Button
+	var p_graphics_btn := p_graphics.get("button") as Button
 	p_music_slider.value_changed.connect(count_cb)
 	p_sfx_slider.value_changed.connect(count_cb)
 	p_shake_slider.value_changed.connect(count_cb)
 	p_full_btn.toggled.connect(count_cb)
+	p_graphics_btn.pressed.connect(func() -> void: signal_hits[0] += 1)
 
 	panel.set("music_value", 35.0)
 	panel.set("sfx_value", 45.0)
 	panel.set("shake_value", 60.0)
 	panel.set("fullscreen_on", true)
+	panel.set("graphics_index", 2)
 	check(is_equal_approx(p_music_slider.value, 35.0)
 		and (p_music.get_node("Head/Value") as Label).text == "35%"
 		and is_equal_approx(p_sfx_slider.value, 45.0)
@@ -685,8 +785,10 @@ func _check_composite_export_forwarding() -> void:
 		and p_full.get("on") == true
 		and p_full_btn.button_pressed == true
 		and p_full_btn.text == "Bật"
+		and int(p_graphics.get("index")) == 2
+		and p_graphics_btn.text == "Cao"
 		and signal_hits[0] == 0,
-		"OptionsPanel: sửa export đẩy live đa tầng tới slider và ToggleRow không phát signal (%d lần)" % signal_hits[0])
+		"OptionsPanel: sửa export đẩy live đa tầng tới slider, ToggleRow và ChoiceRow không phát signal (%d lần)" % signal_hits[0])
 
 	panel.free()
 	toggle_row.free()
@@ -696,15 +798,19 @@ func _check_composite_export_forwarding() -> void:
 	var panel_pre := packed_panel.instantiate() as Control
 	panel_pre.set("music_value", 25.0)
 	panel_pre.set("fullscreen_on", true)
+	panel_pre.set("graphics_index", 0)
 	root.add_child(panel_pre)
 	await frames(2)
 	var pre_music := panel_pre.get("music") as Control
 	var pre_full := panel_pre.get("fullscreen") as Control
+	var pre_graphics := panel_pre.get("graphics") as Control
 	check((pre_music.get_node("Head/Value") as Label).text == "25%"
 		and (pre_music.get("slider") as HSlider).value == 25.0
 		and (pre_full.get("button") as Button).button_pressed == true
-		and (pre_full.get("button") as Button).text == "Bật",
-		"OptionsPanel: đặt export trước _ready đồng bộ slider và ToggleRow khi vào cây")
+		and (pre_full.get("button") as Button).text == "Bật"
+		and int(pre_graphics.get("index")) == 0
+		and (pre_graphics.get("button") as Button).text == "Thấp",
+		"OptionsPanel: đặt export trước _ready đồng bộ slider, ToggleRow và ChoiceRow khi vào cây")
 	panel_pre.free()
 
 	# KeybindRow: đẩy live và đặt trước _ready.

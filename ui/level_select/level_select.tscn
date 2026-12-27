@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/level_select/level_select.gd" id="1_select"]
-[ext_resource type="Script" path="res://ui/common/forest_silhouette.gd" id="2_silhouette"]
 [ext_resource type="PackedScene" path="res://ui/level_select/level_tile.tscn" id="3_tile"]
 [ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="4_button"]
 [ext_resource type="PackedScene" path="res://ui/components/menu_notice.tscn" id="5_notice"]
@@ -155,18 +154,6 @@ grow_vertical = 0
 mouse_filter = 2
 texture = SubResource("GradientTexture2D_bottom_scrim")
 expand_mode = 1
-
-[node name="Silhouette" type="Control" parent="."]
-visible = false
-modulate = Color(1, 1, 1, 0.6)
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("2_silhouette")
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 1

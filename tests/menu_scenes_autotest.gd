@@ -3,7 +3,7 @@ extends "res://tests/ui_autotest_base.gd"
 ## Kiểm tra tự động scene menu: scene là đặc tả (ADR 0004, ADR 0006).
 ## Mỗi scene được instantiate, đối chiếu cây tác giả TRƯỚC khi thêm vào cây (không cần autoload,
 ## không chạy _ready), rồi free. Bảng scene chứng minh:
-## - title_screen / level_select: nền, silhouette, tiêu đề và host node tác giả.
+## - title_screen / level_select: nền, tiêu đề và host node tác giả.
 ## - title_menu: cột ButtonColumn năm nút 300x58 font 28, không Center, không Backdrop.
 ## - overlay (confirm, keybind) mở hiện khi đứng riêng để editor preview; instance trong host ẩn.
 ## - options_panel, keybind_overlay, level_select: đủ node nội dung tác giả.
@@ -60,7 +60,7 @@ const REQUIRED_NODES: Dictionary = {
 	],
 	"res://ui/options/keybind_row.tscn": ["Row/Title", "Row/KeyButton"],
 	"res://ui/level_select/level_select.tscn": [
-		"Backdrop", "Silhouette", "Title", "Center/Grid", "BackButton", "Notice",
+		"Backdrop", "Title", "Center/Grid", "BackButton", "Notice",
 	],
 	"res://ui/level_select/level_tile.tscn": [
 		"ThumbClip/Thumb", "Crest/Code", "Body/LevelName", "Body/Status",
@@ -356,7 +356,7 @@ func _check_level_select() -> void:
 	var backdrop := scene.get_node_or_null("Backdrop") as TextureRect
 	check(backdrop != null and backdrop.stretch_mode == TextureRect.STRETCH_SCALE,
 		"Backdrop level_select dùng STRETCH_SCALE, không lặp gradient")
-	check(scene.get_node_or_null("Silhouette") is Control, "Silhouette là Control")
+	check(scene.get_node_or_null("Silhouette") == null, "level_select đã bỏ node ẩn thừa Silhouette")
 	check(scene.get_node_or_null("Title") is Label, "Title là Label")
 	var grid := scene.get_node_or_null("Center/Grid") as GridContainer
 	check(grid != null, "Center/Grid là GridContainer")
@@ -474,13 +474,16 @@ func _check_composite_export_forwarding() -> void:
 		var sv: Variant = op.get("sfx_value")
 		var kv: Variant = op.get("shake_value")
 		var fv: Variant = op.get("fullscreen_on")
-		check(mv is float and sv is float and kv is float and fv is bool
+		var gv: Variant = op.get("graphics_index")
+		check(mv is float and sv is float and kv is float and fv is bool and gv is int
 			and is_equal_approx(float(mv), float(op.get_node("Content/Music").get("value")))
 			and is_equal_approx(float(sv), float(op.get_node("Content/Sfx").get("value")))
 			and is_equal_approx(float(kv), float(op.get_node("Content/Shake").get("value")))
 			and fv == false
-			and not (op.get_node("Content/Fullscreen/Button") as Button).button_pressed,
-			"options_panel.tscn: export music/sfx/shake/fullscreen khớp node con authored")
+			and not (op.get_node("Content/Fullscreen/Button") as Button).button_pressed
+			and int(gv) == int(op.get_node("Content/Graphics").get("index"))
+			and int(gv) == 1,
+			"options_panel.tscn: export music/sfx/shake/fullscreen/graphics khớp node con authored")
 		op.free()
 
 	var tr_scene := _instantiate("res://ui/components/toggle_row.tscn")
@@ -529,7 +532,7 @@ func _check_composite_export_forwarding() -> void:
 		tm.free()
 
 	var forbidden: Array[String] = [
-		"music_value", "sfx_value", "shake_value", "fullscreen_on",
+		"music_value", "sfx_value", "shake_value", "fullscreen_on", "graphics_index",
 		"on", "binding_text", "button_spacing", "button_size",
 	]
 	for host_path: String in [
