@@ -1,72 +1,213 @@
+@tool
 class_name TouchControls
 extends Control
 
-## Lớp điều khiển cảm ứng cho bản điện thoại (ui/touch/touch_controls.tscn): joystick ảo bên trái (`%Stick`) + các
-## nút tròn `TouchButton` (cụm chiến đấu góc phải dưới, 4 vũ khí cột phải, túi đồ / cài đặt góc phải trên).
+## Lớp giao diện điều khiển cảm ứng (ui/touch/touch_controls.tscn): joystick ảo (`%Stick`) + các nút
+## tròn `TouchButton` (cụm chiến đấu góc phải dưới, 4 vũ khí cột phải, túi đồ / cài đặt góc phải trên).
 ## Bố cục nằm trong scene (canvas tham chiếu 1152 × 648; các cụm neo theo góc màn hình).
 ##
-## Chỉ đọc chạm và phát tín hiệu trung tính – không biết nút nào làm gì trong game. TouchHost (ui/touch/touch_host.gd)
-## nối tín hiệu sang action / Foxy3D. Nhiều ngón cùng lúc: mỗi `index` chạm gắn với một nút hoặc joystick tới khi
-## nhấc ngón. Chạm trúng nút / vùng joystick thì nuốt sự kiện (không lọt xuống game / HUD).
-## Ẩn đi (visible = false) hoặc app mất focus → nhả hết (phát lại `button_changed(id, false)` / stick về 0).
+## THỤ ĐỘNG (ADR 0004 / ADR 0006 / ADR 0008): không đọc chạm, không phát signal nghiệp vụ, không chứa
+## nhánh id gameplay; chỉ giữ hình học, truy vấn vị trí nút (`button_at`, `to_controls_local`), tùy chỉnh
+## bố cục và chuyển tiếp export xem trước xuống các node con. Mọi luồng nhập liệu do `TouchHost` sở hữu.
 
-signal stick_changed(v: Vector2)
-signal button_changed(id: StringName, down: bool)
-## Kéo ngón đang giữ nút Đánh thường (ngắm Súng). `dir`: hướng trên màn hình tính từ chỗ đặt ngón (dài 1), ZERO = chưa kéo
-## ra khỏi vùng chết; `relative`: quãng ngón vừa dời (màn ngắm bằng tâm màn hình dùng để xoay camera)
-signal attack_dragged(dir: Vector2, relative: Vector2)
-## Vuốt bắt đầu ở chỗ trống nửa phải màn hình (không trúng nút) – xoay camera (trận Rồng); sự kiện không bị nuốt
-signal look_dragged(relative: Vector2)
-
-## Vùng nhận joystick: phần trái màn hình theo tỉ lệ bề ngang, từ tỉ lệ chiều cao này trở xuống
+## Vùng nhận joystick: phần trái màn hình theo tỉ lệ bề ngang, từ tỉ lệ chiều cao này trở xuống.
 @export_range(0.2, 0.6) var stick_zone_width: float = 0.42
 @export_range(0.0, 0.8) var stick_zone_top: float = 0.28
-## Núm chạm mép khi ngón cái cách tâm đế = bán kính đế × hệ số này
+## Núm chạm mép khi ngón cái cách tâm đế = bán kính đế × hệ số này.
 @export_range(0.4, 1.5) var stick_reach: float = 0.85
 ## Đặt ngón cái trong vòng bán kính đế × hệ số này thì đế giữ nguyên chỗ; đặt xa hơn thì đế hiện tại chỗ ngón cái.
-## Đã đặt rồi thì đế đứng yên tới khi nhấc ngón – kéo xa tới đâu cũng chỉ núm chạm mép.
 @export_range(0.0, 2.0) var stick_home_reach: float = 1.15
-## Kéo nút Đánh thường xa hơn bán kính nút × hệ số này mới tính là ngắm; kéo về gần hơn 60% quãng đó thì thôi ngắm
-@export_range(0.1, 1.0) var aim_dead_zone: float = 0.3
-## Thử trên máy tính: chuột trái = ngón chạm số 0
-@export var mouse_as_touch: bool = false
-## Chế độ chỉnh bố cục: không đọc chạm gameplay, hiện cả nút Ngày / Đêm
-@export var edit_mode: bool = false
-
-## Bước hướng dẫn đang mở: chỉ nhận nút có id này (cần xoay luôn nhận). "" = bình thường, "-" = chưa nhận nút nào
-var only: StringName = &"":
+## Chế độ chỉnh bố cục: hiện đủ mọi nút để kéo thả trong màn tùy chỉnh.
+@export var edit_mode: bool = false:
 	set(v):
-		if only != v:
-			only = v
-			if v != &"":
-				_release_buttons()
+		edit_mode = v
+		if is_node_ready() and v:
+			for b in _buttons:
+				if b != null:
+					b.visible = true
+## Đường dẫn nút đổi pha ngày/đêm do scene gán (tránh hardcode id hoặc tên class gameplay).
+@export var phase_button_path: NodePath:
+	set(v):
+		phase_button_path = v
+		if is_node_ready():
+			_phase_btn = get_node_or_null(phase_button_path) as TouchButton
+			_apply_phase()
+
+@export_group("Stick")
+@export var stick_rim: Color = Color(0.93, 0.74, 0.36, 1.0):
+	set(v):
+		stick_rim = v
+		_apply_stick()
+@export var stick_fill: Color = Color(0.08, 0.065, 0.08, 0.64):
+	set(v):
+		stick_fill = v
+		_apply_stick()
+@export var stick_knob_color: Color = Color(0.54, 0.38, 0.15, 0.96):
+	set(v):
+		stick_knob_color = v
+		_apply_stick()
+@export_range(0.2, 0.7) var stick_knob_ratio: float = 0.4:
+	set(v):
+		stick_knob_ratio = v
+		_apply_stick()
+@export var stick_preview_active: bool = false:
+	set(v):
+		stick_preview_active = v
+		_apply_stick()
+@export var stick_preview_knob: Vector2 = Vector2.ZERO:
+	set(v):
+		stick_preview_knob = v.limit_length(1.0)
+		_apply_stick()
+
+@export_group("Primary Button")
+@export var primary_icon: Texture2D = null:
+	set(v):
+		primary_icon = v
+		_apply_primary()
+@export var primary_accent: Color = Color(0.96, 0.82, 0.5, 1.0):
+	set(v):
+		primary_accent = v
+		_apply_primary()
+@export var primary_core: Color = Color(0.95, 0.66, 0.23, 1.0):
+	set(v):
+		primary_core = v
+		_apply_primary()
+@export var primary_locked: bool = false:
+	set(v):
+		primary_locked = v
+		_apply_primary()
+
+@export_group("Skill Button")
+@export var skill_icon: Texture2D = null:
+	set(v):
+		skill_icon = v
+		_apply_skill()
+@export var skill_accent: Color = Color(0.95, 0.66, 0.23, 1.0):
+	set(v):
+		skill_accent = v
+		_apply_skill()
+@export var skill_core: Color = Color(0.95, 0.66, 0.23, 1.0):
+	set(v):
+		skill_core = v
+		_apply_skill()
+@export var skill_locked: bool = false:
+	set(v):
+		skill_locked = v
+		_apply_skill()
+@export var skill_dimmed: bool = false:
+	set(v):
+		skill_dimmed = v
+		_apply_skill()
+@export var skill_glow: bool = false:
+	set(v):
+		skill_glow = v
+		_apply_skill()
+
+@export_group("Ultimate Button")
+@export var ultimate_icon: Texture2D = null:
+	set(v):
+		ultimate_icon = v
+		_apply_ultimate()
+@export var ultimate_accent: Color = Color(1.0, 0.84, 0.42, 1.0):
+	set(v):
+		ultimate_accent = v
+		_apply_ultimate()
+@export var ultimate_core: Color = Color(0.95, 0.66, 0.23, 1.0):
+	set(v):
+		ultimate_core = v
+		_apply_ultimate()
+@export var ultimate_locked: bool = false:
+	set(v):
+		ultimate_locked = v
+		_apply_ultimate()
+@export var ultimate_dimmed: bool = false:
+	set(v):
+		ultimate_dimmed = v
+		_apply_ultimate()
+@export var ultimate_glow: bool = false:
+	set(v):
+		ultimate_glow = v
+		_apply_ultimate()
+@export_range(-1.0, 1.0, 0.01) var ultimate_progress: float = -1.0:
+	set(v):
+		ultimate_progress = v
+		_apply_ultimate()
+
+@export_group("Day and Night")
+@export var phase_visible: bool = true:
+	set(v):
+		phase_visible = v
+		_apply_phase()
+@export var phase_icon: Texture2D = null:
+	set(v):
+		phase_icon = v
+		_apply_phase()
+@export var phase_label: String = "Ngày đêm":
+	set(v):
+		phase_label = v
+		_apply_phase()
+@export var phase_accent: Color = Color(0.86, 0.69, 0.36, 1.0):
+	set(v):
+		phase_accent = v
+		_apply_phase()
+@export var phase_core: Color = Color(0.28, 0.22, 0.26, 1.0):
+	set(v):
+		phase_core = v
+		_apply_phase()
+@export var phase_fill: Color = Color(0.08, 0.065, 0.08, 0.76):
+	set(v):
+		phase_fill = v
+		_apply_phase()
+
+@export_group("Weapons")
+@export var active_weapon_index: int = 0:
+	set(v):
+		active_weapon_index = v
+		_apply_active_weapon()
+@export_group("")
 
 @onready var stick: TouchStick = %Stick
+@onready var _primary_btn: TouchButton = $Combat/Attack
+@onready var _skill_btn: TouchButton = $Combat/Skill
+@onready var _ultimate_btn: TouchButton = $Combat/Ultimate
+@onready var _weapons_root: Control = $Weapons
 
+var _phase_btn: TouchButton
 var _buttons: Array[TouchButton] = []
-var _touch := {}                # index chạm -> TouchButton hoặc stick
-var _stick_index := -1
-var _aim_index := -1            # ngón đang giữ nút Đánh thường
-var _aim_origin := Vector2.ZERO
-var _aim_dir := Vector2.ZERO
-var _look_index := -1
-var _mouse_down := false
 var _defaults := {}             # id -> {"offsets": Vector4, "size": Vector2}
 var _layout := {}               # id String -> {"x": float, "y": float, "scale": float}
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phase_btn = get_node_or_null(phase_button_path) as TouchButton
+	_buttons.clear()
 	for n in find_children("*", "TouchButton", true, false):
 		_buttons.append(n as TouchButton)
 	_capture_defaults()
+	_apply_stick()
+	_apply_primary()
+	_apply_skill()
+	_apply_ultimate()
+	_apply_phase()
+	_apply_active_weapon()
 	if edit_mode:
-		var dn := button(&"time_switch")
-		if dn != null:
-			dn.visible = true
+		for b in _buttons:
+			if b != null:
+				b.visible = true
 
 
-## Nút theo id (null nếu không có)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and not _layout.is_empty():
+		_reapply_layout.call_deferred()
+
+
+## Đổi tọa độ viewport sang tọa độ cục bộ của lớp TouchControls.
+func to_controls_local(viewport_pos: Vector2) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * viewport_pos
+
+
+## Nút theo id (null nếu không có).
 func button(id: StringName) -> TouchButton:
 	for b in _buttons:
 		if b.id == id:
@@ -78,129 +219,14 @@ func buttons() -> Array[TouchButton]:
 	return _buttons
 
 
-## Số ngón đang giữ nút / joystick
-func active_touches() -> int:
-	return _touch.size()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
-		release_all()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		release_all()
-	elif what == NOTIFICATION_RESIZED and not _layout.is_empty():
-		_reapply_layout.call_deferred()
-
-
-func release_all() -> void:
-	for idx in _touch.keys():
-		_release(idx)
-	_mouse_down = false
-	_look_index = -1
-
-
-## Nhả các nút đang giữ, giữ nguyên cần xoay
-func _release_buttons() -> void:
-	for idx in _touch.keys():
-		if _touch[idx] is TouchButton:
-			_release(idx)
-
-
-func _input(event: InputEvent) -> void:
-	if edit_mode or not is_visible_in_tree():
-		return
-	if mouse_as_touch and (event is InputEventMouseButton or event is InputEventMouseMotion):
-		event = _mouse_to_touch(event)
-		if event == null:
-			return
-	if event is InputEventScreenTouch:
-		var t := event as InputEventScreenTouch
-		if t.pressed:
-			if _press(t.index, t.position):
-				get_viewport().set_input_as_handled()
-		elif t.index == _look_index:
-			_look_index = -1
-		elif _touch.has(t.index):
-			_release(t.index)
-			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag:
-		var d := event as InputEventScreenDrag
-		if d.index == _look_index:
-			look_dragged.emit(d.relative)
-		elif d.index == _stick_index:
-			_move_stick(_to_local(d.position))
-			get_viewport().set_input_as_handled()
-		elif d.index == _aim_index:
-			_move_aim(_to_local(d.position), d.relative)
-			get_viewport().set_input_as_handled()
-		elif _touch.has(d.index):
-			get_viewport().set_input_as_handled()
-
-
-func _mouse_to_touch(event: InputEvent) -> InputEvent:
-	var mb := event as InputEventMouseButton
-	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
-		var t := InputEventScreenTouch.new()
-		t.index = 0
-		t.pressed = mb.pressed
-		t.position = mb.position
-		_mouse_down = mb.pressed
-		return t
-	var mm := event as InputEventMouseMotion
-	if mm != null and _mouse_down:
-		var d := InputEventScreenDrag.new()
-		d.index = 0
-		d.position = mm.position
-		d.relative = mm.relative
-		return d
-	return null
-
-
-func _to_local(p: Vector2) -> Vector2:
-	return get_global_transform_with_canvas().affine_inverse() * p
-
-
-func _press(index: int, pos: Vector2) -> bool:
-	if _touch.has(index):   # trình duyệt nuốt mất tín hiệu nhấc ngón → nhả nút cũ, không thì ngón này chết luôn
-		_release(index)
-	var b := _button_at(pos)
-	if b != null and only != &"" and b.id != only:
-		return true
-	if b != null:
-		_touch[index] = b
-		b.set_down(true)
-		if b.id == &"attack":
-			_aim_index = index
-			_aim_origin = _to_local(pos)
-			_aim_dir = Vector2.ZERO
-		button_changed.emit(b.id, true)
-		return true
-	var p := _to_local(pos)
-	var on_stick := stick != null and p.distance_to(stick.base_center()) <= stick.radius() * stick_home_reach
-	var in_zone := p.x <= size.x * stick_zone_width and p.y >= size.y * stick_zone_top
-	if stick != null and _stick_index < 0 and (on_stick or in_zone):
-		_stick_index = index
-		_touch[index] = stick
-		var r := stick.radius()
-		if p.distance_to(stick.base_center()) > r * stick_home_reach:
-			var m := r * 0.15
-			stick.set_base_center(Vector2(clampf(p.x, r + m, size.x - r - m), clampf(p.y, r + m, size.y - r - m)))
-		stick.set_active(true)
-		_move_stick(p)
-		return true
-	if _look_index < 0 and p.x > size.x * 0.5:
-		_look_index = index
-	return false
-
-
-## Nút gần nhất trúng điểm chạm (tọa độ viewport); bỏ qua nút đang ẩn
-func _button_at(pos: Vector2) -> TouchButton:
+## Nút gần nhất trúng điểm chạm (tọa độ viewport); bỏ qua nút đang ẩn.
+func button_at(viewport_pos: Vector2) -> TouchButton:
 	var best: TouchButton = null
 	var best_d := INF
 	for b in _buttons:
 		if not b.is_visible_in_tree():
 			continue
-		var lp := b.get_global_transform_with_canvas().affine_inverse() * pos
+		var lp := b.get_global_transform_with_canvas().affine_inverse() * viewport_pos
 		if b.hit(lp):
 			var dd := lp.distance_to(b.center())
 			if dd < best_d:
@@ -209,34 +235,69 @@ func _button_at(pos: Vector2) -> TouchButton:
 	return best
 
 
-func _move_stick(p: Vector2) -> void:
-	var r := stick.radius()
-	var c := stick.base_center()
-	var v := ((p - c) / maxf(1.0, r * stick_reach)).limit_length(1.0)
-	stick.set_knob(v)
-	stick_changed.emit(v)
+# --- Chuyển tiếp export xem trước (ADR 0008) ---------------------------------
+
+func _apply_stick() -> void:
+	if not is_node_ready() or stick == null:
+		return
+	stick.rim = stick_rim
+	stick.fill = stick_fill
+	stick.knob_color = stick_knob_color
+	stick.knob_ratio = stick_knob_ratio
+	stick.preview_active = stick_preview_active
+	stick.preview_knob = stick_preview_knob
 
 
-func _move_aim(p: Vector2, relative: Vector2) -> void:
-	var b := button(&"attack")
-	var off := p - _aim_origin
-	var dead := b.radius() * aim_dead_zone * (0.6 if _aim_dir != Vector2.ZERO else 1.0)
-	_aim_dir = off.normalized() if off.length() > dead else Vector2.ZERO
-	attack_dragged.emit(_aim_dir, relative)
+func _apply_primary() -> void:
+	if not is_node_ready() or _primary_btn == null:
+		return
+	_primary_btn.icon = primary_icon
+	_primary_btn.accent = primary_accent
+	_primary_btn.core = primary_core
+	_primary_btn.locked = primary_locked
 
 
-func _release(index: int) -> void:
-	if index == _aim_index:
-		_aim_index = -1
-	var o: Variant = _touch.get(index)
-	_touch.erase(index)
-	if index == _stick_index:
-		_stick_index = -1
-		stick.reset_base()
-		stick_changed.emit(Vector2.ZERO)
-	elif o is TouchButton:
-		(o as TouchButton).set_down(false)
-		button_changed.emit((o as TouchButton).id, false)
+func _apply_skill() -> void:
+	if not is_node_ready() or _skill_btn == null:
+		return
+	_skill_btn.icon = skill_icon
+	_skill_btn.accent = skill_accent
+	_skill_btn.core = skill_core
+	_skill_btn.locked = skill_locked
+	_skill_btn.dimmed = skill_dimmed
+	_skill_btn.glow = skill_glow
+
+
+func _apply_ultimate() -> void:
+	if not is_node_ready() or _ultimate_btn == null:
+		return
+	_ultimate_btn.icon = ultimate_icon
+	_ultimate_btn.accent = ultimate_accent
+	_ultimate_btn.core = ultimate_core
+	_ultimate_btn.locked = ultimate_locked
+	_ultimate_btn.dimmed = ultimate_dimmed
+	_ultimate_btn.glow = ultimate_glow
+	_ultimate_btn.progress = ultimate_progress
+
+
+func _apply_phase() -> void:
+	if not is_node_ready() or _phase_btn == null:
+		return
+	_phase_btn.visible = phase_visible
+	_phase_btn.icon = phase_icon
+	_phase_btn.label_text = phase_label
+	_phase_btn.accent = phase_accent
+	_phase_btn.core = phase_core
+	_phase_btn.fill = phase_fill
+
+
+func _apply_active_weapon() -> void:
+	if not is_node_ready() or _weapons_root == null:
+		return
+	for i in _weapons_root.get_child_count():
+		var btn := _weapons_root.get_child(i) as TouchButton
+		if btn != null:
+			btn.active = (i == active_weapon_index)
 
 
 # --- Tùy chỉnh bố cục (vị trí & kích cỡ) -------------------------------------
@@ -259,11 +320,6 @@ func editable_ids() -> Array[StringName]:
 
 func set_edit_mode(on: bool) -> void:
 	edit_mode = on
-	if on:
-		release_all()
-		var dn := button(&"time_switch")
-		if dn != null:
-			dn.visible = true
 
 
 func apply_layout(layout: Dictionary) -> void:
@@ -347,8 +403,6 @@ func _reapply_layout() -> void:
 		ctrl.offset_bottom = off.w
 		if ctrl is TouchStick:
 			(ctrl as TouchStick).set_home_from_current()
-		elif ctrl is TouchButton:
-			ctrl.queue_redraw()
 	if _layout.is_empty() or size.x <= 1.0 or size.y <= 1.0:
 		return
 	for id: StringName in editable_ids():
@@ -379,8 +433,6 @@ func _place_control(id: StringName, center_local: Vector2, scale_val: float) -> 
 	ctrl.position = (clamped - half) - _parent_origin(ctrl)
 	if ctrl is TouchStick:
 		(ctrl as TouchStick).set_home_from_current()
-	elif ctrl is TouchButton:
-		ctrl.queue_redraw()
 	return {
 		"x": clamped.x / maxf(size.x, 1.0),
 		"y": clamped.y / maxf(size.y, 1.0),

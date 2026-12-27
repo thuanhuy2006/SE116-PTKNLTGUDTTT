@@ -23,6 +23,8 @@ Composite components forward state and preview exports rather than full child co
   - `KeybindRow` (`@tool`): adds `@export var binding_text: String = ""` synced with its child `TexturedActionButton` alongside `action` and `title`.
   - `LabeledSlider` (`@tool`): keeps its existing `title` and `value` exports.
   - `TitleMenu` (`@tool`): keeps its grouped layout exports (`button_spacing`, `button_size`) applied live in editor preview.
+- **Touch composite components**:
+  - `TouchControls` (`@tool`): forwards preview exports under per-child groups (`"Stick"`, `"Primary Button"`, `"Skill Button"`, `"Ultimate Button"`, `"Day and Night"`, `"Weapons"`) into its child `TouchStick` and `TouchButton` instances, alongside `phase_button_path` so the component remains passive and free of gameplay button IDs.
 
 ## Single source of truth and propagation rules
 

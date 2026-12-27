@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/touch/touch_stick.gd" id="1_stick"]
+[ext_resource type="Shader" path="res://ui/touch/touch_stick.gdshader" id="2_stick_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_stick"]
+resource_local_to_scene = true
+shader = ExtResource("2_stick_shader")
+shader_parameter/extent = 1.25
+shader_parameter/rim_color = Color(0.93, 0.74, 0.36, 1)
+shader_parameter/fill_color = Color(0.08, 0.065, 0.08, 0.64)
+shader_parameter/knob_color = Color(0.54, 0.38, 0.15, 0.96)
+shader_parameter/knob_ratio = 0.4
+shader_parameter/knob_pos = Vector2(0, 0)
+shader_parameter/active_k = 0.0
+
+[node name="TouchStick" type="Control"]
+offset_right = 180.0
+offset_bottom = 180.0
+mouse_filter = 2
+script = ExtResource("1_stick")
+
+[node name="Surface" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_stick")
+layout_mode = 0
+offset_left = -22.5
+offset_top = -22.5
+offset_right = 202.5
+offset_bottom = 202.5
+mouse_filter = 2

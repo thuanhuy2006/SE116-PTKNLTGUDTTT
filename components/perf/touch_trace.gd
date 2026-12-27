@@ -8,6 +8,7 @@ const KEEP := 1500
 
 var _lines: Array[String] = []
 var _controls: Node
+var _host: Node
 var _last_state := ""
 var _last_swing := -1
 var _last_hp := -1
@@ -38,11 +39,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _host == null or not is_instance_valid(_host):
+		_host = get_tree().get_first_node_in_group(&"touch_host") if Engine.get_process_frames() % 15 == 0 else null
+		if _host != null and _host.has_signal(&"button_changed"):
+			_host.connect(&"button_changed", func(id: StringName, down: bool) -> void:
+				_log("NÚT %s %s" % [id, "xuống" if down else "lên"]))
 	if _controls == null or not is_instance_valid(_controls):
 		_controls = get_tree().root.find_child("TouchControls", true, false) if Engine.get_process_frames() % 15 == 0 else null
 		if _controls != null:
-			_controls.connect(&"button_changed", func(id: StringName, down: bool) -> void:
-				_log("NÚT %s %s" % [id, "xuống" if down else "lên"]))
 			_controls.connect(&"visibility_changed", func() -> void: _log("bộ nút hiện=%s" % _controls.visible))
 
 

@@ -18,6 +18,9 @@ extends Node
 ## Giao diện HUD đổi theo (`GameHud.set_touch_layout`, `HudFeedback.set_touch_layout`): ẩn thanh vũ khí trái, vòng
 ## ngày đêm, sổ / cây kỹ năng góc phải dưới; thanh máu boss lên trên.
 
+signal button_changed(id: StringName, down: bool)
+signal look_dragged(relative: Vector2)
+
 const SCENE := preload("res://ui/touch/touch_controls.tscn")
 const ICON_DAY := preload("res://assets/ui/icon-day.svg")
 const ICON_NIGHT := preload("res://assets/ui/icon-night.svg")
@@ -52,10 +55,28 @@ var player: Node3D
 var hud: Control
 var feedback: Control
 var controls: TouchControls
+## Kéo nút Đánh thường xa hơn bán kính nút × hệ số này mới tính là ngắm; kéo về gần hơn 60% quãng đó thì thôi ngắm.
+var aim_dead_zone: float = 0.3
+## Thử trên máy tính: chuột trái = ngón chạm số 0.
+var mouse_as_touch: bool = false
+## Bước hướng dẫn đang mở: chỉ nhận nút có id này (cần xoay luôn nhận). "" = bình thường, "-" = chưa nhận nút nào.
+var only: StringName = &"":
+	set(v):
+		if only != v:
+			only = v
+			if v != &"":
+				_release_buttons()
 
 var _shown := false
 var _stick_v := Vector2.ZERO
 var _held := {}                 # action đang giữ (InputEventAction pressed đã gửi)
+var _touch := {}                # index chạm -> TouchButton hoặc TouchStick
+var _stick_index := -1
+var _aim_index := -1            # ngón đang giữ nút Đánh thường
+var _aim_origin := Vector2.ZERO
+var _aim_dir := Vector2.ZERO
+var _look_index := -1
+var _mouse_down := false
 var _region_travel: Script
 var _desktop_test := false
 var _stripped := {}             # action -> [InputEvent chuột đã gỡ] (chỉ khi thử trên máy tính)
@@ -88,18 +109,16 @@ func _ready() -> void:
 	controls = SCENE.instantiate() as TouchControls
 	controls.visible = false
 	controls.process_mode = Node.PROCESS_MODE_ALWAYS   # bước hướng dẫn nhận chạm lúc game đang dừng
-	controls.stick_changed.connect(_on_stick)
-	controls.button_changed.connect(_on_button)
-	controls.look_dragged.connect(_on_look)
-	controls.attack_dragged.connect(_on_attack_dragged)
+	controls.visibility_changed.connect(_on_controls_visibility_changed)
 	# máy không có màn cảm ứng (ép bằng tham số `touch` để thử): chuột trái đóng vai ngón tay
 	_desktop_test = not DisplayServer.is_touchscreen_available()
-	controls.mouse_as_touch = _desktop_test
+	mouse_as_touch = _desktop_test
 	var layer := hud.get_parent() if hud != null else null
 	if layer != null:
 		layer.add_child.call_deferred(controls)
 	else:
 		add_child(controls)
+	_init_controls_visibility.call_deferred()
 	if player != null:
 		player.set("gun_mouse_aim_enabled", false)
 		player.set("touch_mode", true)
@@ -119,9 +138,35 @@ func _exit_tree() -> void:
 	var sm := get_node_or_null("/root/SettingsManager")
 	if sm != null and sm.has_signal(&"touch_layout_changed") and sm.is_connected(&"touch_layout_changed", _apply_saved_layout):
 		sm.disconnect(&"touch_layout_changed", _apply_saved_layout)
+	if controls != null and is_instance_valid(controls) and controls.visibility_changed.is_connected(_on_controls_visibility_changed):
+		controls.visibility_changed.disconnect(_on_controls_visibility_changed)
 	_release_all()
 	Input.emulate_mouse_from_touch = true
 	_restore_mouse_actions()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_release_all()
+
+
+## Ẩn nút Ngày đêm lúc khởi tạo runtime (scene gốc vẫn hiện để xem trước trong editor).
+func _init_controls_visibility() -> void:
+	if controls == null or not is_instance_valid(controls):
+		return
+	var dn := controls.button(&"time_switch")
+	if dn != null:
+		dn.visible = false
+
+
+func _on_controls_visibility_changed() -> void:
+	if controls != null and is_instance_valid(controls) and not controls.is_visible_in_tree():
+		_release_all()
+
+
+## Số ngón đang giữ nút hoặc joystick.
+func active_touches() -> int:
+	return _touch.size()
 
 
 func _apply_saved_layout() -> void:
@@ -140,7 +185,6 @@ func _process(_delta: float) -> void:
 		_shown = play
 		controls.visible = play
 		if not play:
-			controls.release_all()
 			_release_all()
 			Input.emulate_mouse_from_touch = true
 		else:
@@ -149,9 +193,9 @@ func _process(_delta: float) -> void:
 		_refresh_buttons()
 		var g := _guide()
 		if g == null:
-			controls.only = &""
+			only = &""
 		else:
-			controls.only = g.touch_id() if g.is_ready() else &"-"
+			only = g.touch_id() if g.is_ready() else &"-"
 
 
 ## Bước hướng dẫn nút bấm đang mở (TutorialOverlay – game dừng nhưng nút vẫn hiện để bấm), null nếu không có
@@ -378,8 +422,150 @@ func _game_manager_call(method: StringName) -> void:
 		gm.call(method)
 
 
+func _input(event: InputEvent) -> void:
+	if controls == null or not is_instance_valid(controls) or controls.edit_mode or not controls.is_visible_in_tree():
+		return
+	if mouse_as_touch and (event is InputEventMouseButton or event is InputEventMouseMotion):
+		event = _mouse_to_touch(event)
+		if event == null:
+			return
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.pressed:
+			if _press(t.index, t.position):
+				get_viewport().set_input_as_handled()
+		elif t.index == _look_index:
+			_look_index = -1
+		elif _touch.has(t.index):
+			_release(t.index)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		if d.index == _look_index:
+			look_dragged.emit(d.relative)
+			_on_look(d.relative)
+		elif d.index == _stick_index:
+			_move_stick(controls.to_controls_local(d.position))
+			get_viewport().set_input_as_handled()
+		elif d.index == _aim_index:
+			_move_aim(controls.to_controls_local(d.position), d.relative)
+			get_viewport().set_input_as_handled()
+		elif _touch.has(d.index):
+			get_viewport().set_input_as_handled()
+
+
+func _mouse_to_touch(event: InputEvent) -> InputEvent:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
+		var t := InputEventScreenTouch.new()
+		t.index = 0
+		t.pressed = mb.pressed
+		t.position = mb.position
+		_mouse_down = mb.pressed
+		return t
+	var mm := event as InputEventMouseMotion
+	if mm != null and _mouse_down:
+		var d := InputEventScreenDrag.new()
+		d.index = 0
+		d.position = mm.position
+		d.relative = mm.relative
+		return d
+	return null
+
+
+func _press(index: int, pos: Vector2) -> bool:
+	if _touch.has(index):   # trình duyệt nuốt mất tín hiệu nhấc ngón → nhả nút cũ, không thì ngón này chết luôn
+		_release(index)
+	var b := controls.button_at(pos)
+	if b != null and only != &"" and b.id != only:
+		return true
+	if b != null:
+		_touch[index] = b
+		b.set_down(true)
+		if b.id == &"attack":
+			_aim_index = index
+			_aim_origin = controls.to_controls_local(pos)
+			_aim_dir = Vector2.ZERO
+		button_changed.emit(b.id, true)
+		_on_button(b.id, true)
+		return true
+	var p := controls.to_controls_local(pos)
+	var stick := controls.stick
+	var on_stick := stick != null and p.distance_to(stick.base_center()) <= stick.radius() * controls.stick_home_reach
+	var in_zone := p.x <= controls.size.x * controls.stick_zone_width and p.y >= controls.size.y * controls.stick_zone_top
+	if stick != null and _stick_index < 0 and (on_stick or in_zone):
+		_stick_index = index
+		_touch[index] = stick
+		var r := stick.radius()
+		if p.distance_to(stick.base_center()) > r * controls.stick_home_reach:
+			var m := r * 0.15
+			stick.set_base_center(Vector2(clampf(p.x, r + m, controls.size.x - r - m), clampf(p.y, r + m, controls.size.y - r - m)))
+		stick.set_active(true)
+		_move_stick(p)
+		return true
+	if _look_index < 0 and p.x > controls.size.x * 0.5:
+		_look_index = index
+	return false
+
+
+func _move_stick(p: Vector2) -> void:
+	if controls == null or not is_instance_valid(controls) or controls.stick == null:
+		return
+	var stick := controls.stick
+	var r := stick.radius()
+	var c := stick.base_center()
+	var v := ((p - c) / maxf(1.0, r * controls.stick_reach)).limit_length(1.0)
+	stick.set_knob(v)
+	_on_stick(v)
+
+
+func _move_aim(p: Vector2, relative: Vector2) -> void:
+	if controls == null or not is_instance_valid(controls):
+		return
+	var b := controls.button(&"attack")
+	if b == null:
+		return
+	var off := p - _aim_origin
+	var dead := b.radius() * aim_dead_zone * (0.6 if _aim_dir != Vector2.ZERO else 1.0)
+	_aim_dir = off.normalized() if off.length() > dead else Vector2.ZERO
+	_on_attack_dragged(_aim_dir, relative)
+
+
+func _release(index: int) -> void:
+	if index == _aim_index:
+		_aim_index = -1
+	var o: Variant = _touch.get(index)
+	_touch.erase(index)
+	if index == _stick_index:
+		_stick_index = -1
+		if controls != null and is_instance_valid(controls) and controls.stick != null:
+			controls.stick.reset_base()
+		_on_stick(Vector2.ZERO)
+	elif o is TouchButton:
+		var btn := o as TouchButton
+		if is_instance_valid(btn):
+			btn.set_down(false)
+			button_changed.emit(btn.id, false)
+			_on_button(btn.id, false)
+
+
+## Nhả các nút đang giữ, giữ nguyên cần xoay.
+func _release_buttons() -> void:
+	for idx in _touch.keys():
+		if _touch[idx] is TouchButton:
+			_release(idx)
+
+
+func _release_touches() -> void:
+	for idx in _touch.keys():
+		_release(idx)
+	_mouse_down = false
+	_look_index = -1
+
+
 ## Nhả mọi phím đang giữ (ẩn nút giữa chừng / rời màn) – không để Foxy chạy mãi hay giữ chém
 func _release_all() -> void:
+	_release_touches()
 	for action: StringName in _held.keys():
 		_send(action, false)
 	for a in AXES:

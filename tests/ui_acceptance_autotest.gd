@@ -58,6 +58,9 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/dialogue/dialogue_box.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/tutorial/tutorial_overlay.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/loading/loading_screen.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/touch/touch_controls.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/touch/touch_button.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/touch/touch_stick.gd", "connects": 0, "tool": true},
 ]
 
 
