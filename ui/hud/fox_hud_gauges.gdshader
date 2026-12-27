@@ -178,7 +178,7 @@ void fragment() {
 			float ridge = exp(-pow((sx - 0.36) / 0.09, 2.0)) * 0.28;
 			filled += mix(crystal_color.rgb, vec3(1.0), 0.72) * ridge;
 
-			if (c_fill < 0.999) {
+			if (c_fill < 1.0) {
 				float line = smoothstep(0.08, 0.0, abs(ly_bot - c_fill));
 				filled += mix(crystal_color.rgb, vec3(1.0), 0.82) * line * 0.65;
 			} else if (crystal_glow_enabled > 0.5) {

@@ -70,7 +70,7 @@ void fragment() {
 	if (crystal_glow_enabled > 0.5) {
 		float cxs[8] = float[8](0.4843, 0.5340, 0.5838, 0.6336, 0.6835, 0.7333, 0.7830, 0.8331);
 		for (int i = 0; i < 8; i++) {
-			if (crystal_fill_for(i) >= 0.999) {
+			if (crystal_fill_for(i) >= 1.0) {
 				vec2 dc = (fuv - vec2(cxs[i], CRYST_CY)) * vec2(ASPECT, 1.0);
 				float d = length(vec2(dc.x * 1.45, dc.y * 0.88));
 				float pulse = 0.88 + 0.12 * sin(TIME * 3.4 + float(i) * 0.9);

@@ -428,6 +428,33 @@ func _section_fox_cluster_behavior() -> void:
 	check(is_equal_approx(float(gmat.get_shader_parameter("weapon_crystals")), 8.0) and endless_lit,
 		"30/30 năng lượng (Vô Tận): lấp đầy đủ 8 tinh thể và bật lửa cả 8 viên")
 
+	cluster.call("set_weapon_resource", 19.999, 20.0)
+	await frames(16)
+	check(float(gmat.get_shader_parameter("weapon_crystals")) < 8.0
+		and not fires.get_node("CrystalFire_7").emitting,
+		"19.999/20 năng lượng: chặn dưới 8.0 và tắt lửa tinh thể #8")
+
+	cluster.call("set_weapon_resource", 2.499, 20.0)
+	await frames(16)
+	check(not fires.get_node("CrystalFire_0").emitting,
+		"2.499/20 năng lượng: chưa đủ 2.5 nên tắt lửa tinh thể #1")
+
+	cluster.call("set_weapon_resource", 25.0, 20.0)
+	await frames(16)
+	var over_lit := true
+	for i in 8:
+		if not fires.get_node("CrystalFire_%d" % i).emitting:
+			over_lit = false
+	check(is_equal_approx(float(cluster.get("weapon_current")), 20.0)
+		and is_equal_approx(float(gmat.get_shader_parameter("weapon_crystals")), 8.0) and over_lit,
+		"25/20 năng lượng: kẹp về 20/20, lấp đầy 8.0 và bật lửa cả 8 viên")
+
+	cluster.call("set_weapon_resource", 29.999, 30.0)
+	await frames(16)
+	check(float(gmat.get_shader_parameter("weapon_crystals")) < 8.0
+		and not fires.get_node("CrystalFire_7").emitting,
+		"29.999/30 năng lượng (Vô Tận): chặn dưới 8.0 và tắt lửa tinh thể #8")
+
 	# Nộ 100% -> tia sáng + hạt vàng
 	cluster.call("set_ultimate", 100.0, 100.0)
 	await frames(2)

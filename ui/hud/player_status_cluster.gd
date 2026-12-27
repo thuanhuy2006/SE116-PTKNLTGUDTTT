@@ -17,6 +17,8 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 const FRAME_ASPECT := 957.0 / 403.0
 const REF_CLUSTER_H := 148.0
 const CRYSTAL_COUNT := 8
+## Biên chặn dưới 8.0 khi chưa đủ weapon_max (> 1 ULP của fp16 tại 8.0 là 0.0078125).
+const CRYSTAL_SUBFULL_CAP := 0.01
 
 ## Tọa độ UV chuẩn hóa đo từ frame_player_fox_8c.webp (957x403).
 const AVATAR_CENTER_UV := Vector2(0.2440, 0.4417)
@@ -256,7 +258,7 @@ func _ready() -> void:
 	_hp_damage_value = hp_current
 	ultimate_max = ultimate_max_value
 	ultimate_current = clampf(ultimate_value, 0.0, ultimate_max) if ultimate_max > 0.0 else 0.0
-	weapon_max = weapon_max_value
+	weapon_max = maxf(0.0, weapon_max_value)
 	weapon_current = clampf(weapon_value, 0.0, weapon_max) if weapon_max > 0.0 else 0.0
 	_kill_weapon_tween()
 	_weapon_display_crystals = _weapon_target_crystals()
@@ -397,8 +399,8 @@ func set_ultimate(current: float, max_val: float) -> void:
 
 ## Cập nhật năng lượng 8 tinh thể vũ khí (tỷ lệ theo max_val; trượt mượt và chỉ phát sáng khi tinh thể đầy 1.0).
 func set_weapon_resource(current: float, max_val: float) -> void:
-	weapon_max = max_val
-	weapon_current = clampf(current, 0.0, max_val) if max_val > 0.0 else 0.0
+	weapon_max = maxf(0.0, max_val)
+	weapon_current = clampf(current, 0.0, weapon_max) if weapon_max > 0.0 else 0.0
 	var target := _weapon_target_crystals()
 	if Engine.is_editor_hint() or not is_inside_tree() or weapon_smooth_duration <= 0.0 \
 			or is_equal_approx(_weapon_display_crystals, target):
@@ -468,19 +470,32 @@ func _sync_weapon_preview() -> void:
 	if not Engine.is_editor_hint():
 		return
 	_kill_weapon_tween()
-	weapon_max = weapon_max_value
+	weapon_max = maxf(0.0, weapon_max_value)
 	weapon_current = clampf(weapon_value, 0.0, weapon_max) if weapon_max > 0.0 else 0.0
 	_weapon_display_crystals = _weapon_target_crystals()
 	_sync_shaders()
 	_sync_particles()
 
 
+func _is_weapon_full() -> bool:
+	return weapon_max > 0.0 and weapon_current >= weapon_max
+
+
+func _weapon_display_upper_bound() -> float:
+	return float(CRYSTAL_COUNT) if _is_weapon_full() else (float(CRYSTAL_COUNT) - CRYSTAL_SUBFULL_CAP)
+
+
 func _weapon_target_crystals() -> float:
-	return clampf(weapon_current / weapon_max, 0.0, 1.0) * float(CRYSTAL_COUNT) if weapon_max > 0.0 else 0.0
+	if weapon_max <= 0.0:
+		return 0.0
+	if weapon_current >= weapon_max:
+		return float(CRYSTAL_COUNT)
+	# Nhân trước khi chia để các mốc chẵn (1/8..7/8) chính xác và chặn dưới 8.0 khi chưa đủ weapon_max
+	return clampf((weapon_current * float(CRYSTAL_COUNT)) / weapon_max, 0.0, float(CRYSTAL_COUNT) - CRYSTAL_SUBFULL_CAP)
 
 
 func _set_weapon_display_crystals(v: float) -> void:
-	_weapon_display_crystals = clampf(v, 0.0, float(CRYSTAL_COUNT))
+	_weapon_display_crystals = clampf(v, 0.0, _weapon_display_upper_bound())
 	_sync_shaders()
 	_sync_particles()
 
@@ -550,7 +565,7 @@ func _sync_shaders() -> void:
 	var hp_r := _hp_ratio()
 	var dmg_r := maxf(hp_r, _hp_damage_ratio())
 	var ult_r := _ult_ratio()
-	var crystals := clampf(_weapon_display_crystals, 0.0, float(CRYSTAL_COUNT))
+	var crystals := clampf(_weapon_display_crystals, 0.0, _weapon_display_upper_bound())
 	var ult_glow := 1.0 if (ultimate_glow_when_full and ultimate_full_effect > 0) else 0.0
 	var cryst_glow := 1.0 if (weapon_glow_when_full and weapon_full_effect > 0) else 0.0
 
@@ -586,11 +601,13 @@ func _sync_particles() -> void:
 	var ult_full := _ult_ratio() >= 0.999 and ultimate_glow_when_full and ultimate_full_effect > 0
 	if _ult_sparks != null:
 		_ult_sparks.emitting = ult_full
-	var crystals := clampf(_weapon_display_crystals, 0.0, float(CRYSTAL_COUNT))
+	var crystals := clampf(_weapon_display_crystals, 0.0, _weapon_display_upper_bound())
 	var glow_on := weapon_glow_when_full and weapon_full_effect > 0
+	var is_full := _is_weapon_full()
 	for i in _crystal_fires.size():
 		var fill_i := clampf(crystals - float(i), 0.0, 1.0)
-		_crystal_fires[i].emitting = glow_on and fill_i >= 0.999
+		var allow_full := i < CRYSTAL_COUNT - 1 or is_full
+		_crystal_fires[i].emitting = glow_on and allow_full and fill_i >= 1.0
 
 
 func _tint_crystal_particles() -> void:
