@@ -192,7 +192,8 @@ func _can_play() -> bool:
 		return false
 	if player.has_method("is_dead") and bool(player.call("is_dead")):
 		return false
-	if LoadingScreen.is_open():
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and bool(gm.call("is_loading_open")):
 		return false
 	return not (_region_travel != null and _region_travel.get("busy") == true)
 

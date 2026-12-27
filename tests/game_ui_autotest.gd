@@ -27,8 +27,9 @@ func wait_frames(n: int) -> void:
 ## Vào màn qua menu có màn tải (LoadingScreen mờ dần 0,3 s rồi mới nạp) – chờ tới khi màn tải đóng, GameManager đã nối màn
 func wait_level_loaded() -> void:
 	await wait_frames(2)
+	var gm := root.get_node_or_null("GameManager")
 	var n := 0
-	while LoadingScreen.is_open() and n < 1800:
+	while gm != null and bool(gm.call("is_loading_open")) and n < 1800:
 		await process_frame
 		n += 1
 	await wait_frames(5)

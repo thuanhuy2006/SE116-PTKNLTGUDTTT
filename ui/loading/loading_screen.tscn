@@ -1,0 +1,166 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/loading/loading_screen.gd" id="1_loading"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/title_screen_bg.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/fx_leaf.png" id="3_leaf"]
+[ext_resource type="Texture2D" path="res://assets/ui/title_menu/fx_mote.png" id="4_mote"]
+[ext_resource type="FontFile" path="res://assets/fonts/utm_trajan_pro_bold.ttf" id="5_font"]
+[ext_resource type="Shader" path="res://ui/loading/loading_text.gdshader" id="6_text_shader"]
+[ext_resource type="Script" path="res://ui/loading/loading_bar.gd" id="7_bar"]
+
+[sub_resource type="Gradient" id="Gradient_leaf_ramp"]
+offsets = PackedFloat32Array(0, 0.15, 0.8, 1)
+colors = PackedColorArray(0.75, 0.95, 0.5, 0, 0.75, 0.95, 0.5, 0.9, 0.75, 0.95, 0.5, 0.75, 0.75, 0.95, 0.5, 0)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_mote_ramp"]
+offsets = PackedFloat32Array(0, 0.15, 0.8, 1)
+colors = PackedColorArray(1, 0.85, 0.5, 0, 1, 0.85, 0.5, 0.9, 1, 0.85, 0.5, 0.75, 1, 0.85, 0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_bottom_shade"]
+colors = PackedColorArray(0, 0, 0, 0, 0.05, 0.02, 0, 0.5)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bottom_shade"]
+gradient = SubResource("Gradient_bottom_shade")
+width = 4
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_text"]
+resource_local_to_scene = true
+shader = ExtResource("6_text_shader")
+shader_parameter/top_color = Color(1, 0.96, 0.74, 1)
+shader_parameter/bottom_color = Color(0.94, 0.62, 0.2, 1)
+shader_parameter/y_top = 8.0
+shader_parameter/y_bottom = 28.0
+
+[sub_resource type="LabelSettings" id="LabelSettings_percent"]
+font = ExtResource("5_font")
+font_size = 26
+font_color = Color(1, 0.86, 0.5, 1)
+outline_size = 8
+outline_color = Color(0.22, 0.11, 0.03, 1)
+shadow_size = 6
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_offset = Vector2(1, 3)
+
+[node name="LoadingScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_loading")
+default_backdrop_texture = ExtResource("2_bg")
+
+[node name="Black" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.02, 1)
+
+[node name="Background" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(576, 324)
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Leaves" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(161.28, 129.6)
+amount = 10
+texture = ExtResource("3_leaf")
+lifetime = 9.0
+preprocess = 6.0
+randomness = 0.35
+emission_shape = 3
+emission_rect_extents = Vector2(184.32, 116.64)
+direction = Vector2(1, 0.45)
+spread = 22.0
+gravity = Vector2(6, 14)
+initial_velocity_min = 40.0
+initial_velocity_max = 80.0
+angular_velocity_min = -75.0
+angular_velocity_max = 75.0
+angle_max = 360.0
+scale_amount_min = 0.35
+scale_amount_max = 0.7
+color_ramp = SubResource("Gradient_leaf_ramp")
+
+[node name="Motes" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+material = SubResource("CanvasItemMaterial_add")
+position = Vector2(633.6, 440.64)
+amount = 26
+texture = ExtResource("4_mote")
+lifetime = 6.5
+preprocess = 5.0
+randomness = 0.4
+emission_shape = 3
+emission_rect_extents = Vector2(518.4, 181.44)
+direction = Vector2(0.5, -0.85)
+spread = 45.0
+gravity = Vector2(4, -5)
+initial_velocity_min = 10.0
+initial_velocity_max = 26.0
+scale_amount_min = 0.15
+scale_amount_max = 0.42
+color_ramp = SubResource("Gradient_mote_ramp")
+
+[node name="BottomShade" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 0.74
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_bottom_shade")
+expand_mode = 1
+
+[node name="Percent" type="Label" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_text")
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.2
+anchor_top = 0.815
+anchor_right = 0.8
+anchor_bottom = 0.875
+grow_horizontal = 2
+grow_vertical = 2
+text = "ĐANG TẢI... 62%"
+label_settings = SubResource("LabelSettings_percent")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Bar" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.23
+anchor_top = 0.885
+anchor_right = 0.77
+anchor_bottom = 0.95
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_bar")
+value = 0.62

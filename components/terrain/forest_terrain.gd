@@ -245,7 +245,8 @@ func _stream_step() -> void:
 	if _pending.is_empty():
 		get_tree().process_frame.disconnect(_stream_step)
 		return
-	if LoadingScreen.is_open():
+	var gm := get_tree().root.get_node_or_null("GameManager")
+	if gm != null and bool(gm.call("is_loading_open")):
 		return
 	_stream_tick += 1
 	if _stream_tick % STREAM_EVERY != 0:   # xét mỗi vài khung (trên điện thoại vòng xét ~0,3 ms)

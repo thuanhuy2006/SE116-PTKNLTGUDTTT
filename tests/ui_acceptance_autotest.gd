@@ -57,6 +57,7 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/inventory/skill_icons.gd", "connects": 0, "tool": false},
 	{"path": "res://ui/dialogue/dialogue_box.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/tutorial/tutorial_overlay.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/loading/loading_screen.gd", "connects": 0, "tool": true},
 ]
 
 
@@ -416,7 +417,7 @@ func _run() -> void:
 	for entry: Dictionary in COMPONENT_REGISTRY:
 		# Ép kiểu tường minh để lỗi registry hiện ra ngay tại đây, không lọt vào check_script_clean.
 		check_script_clean(String(entry["path"]), int(entry["connects"]), bool(entry["tool"]))
-	for passive_path: String in ["res://ui/dialogue/dialogue_box.gd", "res://ui/tutorial/tutorial_overlay.gd"]:
+	for passive_path: String in ["res://ui/dialogue/dialogue_box.gd", "res://ui/tutorial/tutorial_overlay.gd", "res://ui/loading/loading_screen.gd"]:
 		var p_src := strip_comments(FileAccess.get_file_as_string(passive_path))
 		var has_signal := false
 		for ln: String in p_src.split("\n"):
@@ -424,6 +425,16 @@ func _run() -> void:
 				has_signal = true
 		check(not has_signal and not p_src.contains("DialogueManager") and not p_src.contains("DayNight"),
 			"%s: không khai báo signal, không chứa DialogueManager/DayNight" % passive_path.get_file())
+	var bar_src := strip_comments(FileAccess.get_file_as_string("res://ui/loading/loading_bar.gd"))
+	check(bar_src.contains("@tool") and not bar_src.contains("connect("),
+		"loading_bar.gd: là @tool và không nối signal")
+	var bar_clean := true
+	for token: String in ["GameManager", "AudioManager", "SettingsManager", "SaveManager",
+			"InputMap", "get_tree", "change_scene", "quit", "mouse_mode", "Input.", "save",
+			"paused", "process_mode", "_input", "_unhandled_input", "add_child", "load(", "preload("]:
+		if bar_src.contains(token):
+			bar_clean = false
+	check(bar_clean, "loading_bar.gd: không chứa token host/autoload/input/tree")
 	check_host_clean("res://ui/title/title_screen.gd", false)
 	check_host_clean("res://ui/options/options_screen.gd", false)
 	check_host_clean("res://ui/level_select/level_select.gd", true)

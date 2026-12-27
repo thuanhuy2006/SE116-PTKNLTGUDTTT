@@ -116,7 +116,8 @@ func _process(delta: float) -> void:
 	if _collapse_t >= 0.0:
 		_update_collapse(delta)
 	# pha 1 không thấy sông (nằm dưới nền hang) – ẩn đi, nhưng chỉ sau khi màn tải đóng: lúc đó vật liệu của nó đã vẽ trước
-	if not _river_shown and _river.visible and not LoadingScreen.is_open():
+	var gm := get_tree().root.get_node_or_null("GameManager") if is_inside_tree() else null
+	if not _river_shown and _river.visible and not (gm != null and bool(gm.call("is_loading_open"))):
 		_river.visible = false
 	if not _river_on or not _river.visible:
 		return

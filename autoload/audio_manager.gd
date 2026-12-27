@@ -135,7 +135,8 @@ func _process(_delta: float) -> void:
 	var scene := get_tree().current_scene
 	var path := scene.scene_file_path if scene != null else ""
 	if path != _last_scene_path:
-		if LoadingScreen.is_open() and _on_mobile():
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and bool(gm.call("is_loading_open")) and _on_mobile():
 			return   # điện thoại: nhạc màn mới giải nén + phát khi màn tải đã đóng (không kéo dài màn tải)
 		_last_scene_path = path
 		_sync_scene_bgm()
@@ -411,7 +412,8 @@ func prepare_sfx(spread := false) -> void:
 		if f.begins_with("sfx_") and f.get_extension() == "wav":
 			files.append(f)
 	if spread:
-		while LoadingScreen.is_open():
+		var gm := get_node_or_null("/root/GameManager")
+		while gm != null and bool(gm.call("is_loading_open")):
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return
@@ -459,7 +461,8 @@ func _register_bgm(f: String) -> void:
 
 func _register_later(files: Array[String]) -> void:
 	var tree := get_tree()
-	while LoadingScreen.is_open():
+	var gm := tree.root.get_node_or_null("GameManager")
+	while gm != null and bool(gm.call("is_loading_open")):
 		await tree.process_frame
 	await tree.create_timer(3.0, true, false, true).timeout
 	for f in files:

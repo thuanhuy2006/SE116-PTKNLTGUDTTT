@@ -8,11 +8,17 @@ extends Node
 ##   (ui/options/options_screen.tscn) và dừng game tới khi đóng (xem `_open_ingame_options`); cả Đấu trường Vô tận.
 
 signal progress_changed
+signal loading_opened
+signal loading_closed
 
 const TITLE_SCENE := "res://ui/title/title_screen.tscn"
 const LEVEL_SELECT_SCENE := "res://ui/level_select/level_select.tscn"
 const INVENTORY_SCENE := "res://ui/inventory/inventory_ui.tscn"
 const OPTIONS_SCENE := "res://ui/options/options_screen.tscn"
+const LOADING_SCENE := "res://ui/loading/loading_screen.tscn"
+const LOADING_LAYER := 110
+const LOADING_LOAD_SHARE := 0.3
+const LOADING_FADE_OUT := 0.3
 ## Lớp vẽ của Cài đặt trong lúc chơi: trên HUD / túi đồ (20) / bảng kỹ năng (70), dưới màn tối ScreenFade (90).
 const OPTIONS_LAYER := 80
 ## Đấu trường Vô tận không phải Level nhưng cũng mở được Cài đặt bằng Esc (= EndlessRunManager.ARENA_SCENE).
@@ -112,6 +118,28 @@ var _inv_skill_selected: String = "basic"
 var inv_animate_transitions := true
 var inv_force_animate_in_headless := false
 
+## Trạng thái host màn tải thụ động (ADR 0006): nạp chạy nền, làm mượt tiến độ và chặn đầu vào.
+var loading_trace: Array = []
+var _loading_layer: _LoadingHostLayer
+var _loading_ui: LoadingScreen
+var _loading_hold := 0
+var _loading_target := 0.0
+var _loading_shown := 0.0
+var _loading_closing := false
+var _loading_full_t := 0.0
+var _loading_fading := false
+var _loading_tween: Tween
+var _loading_vp_bound := false
+var _region_loading_backdrops: Dictionary = {}
+
+
+class _LoadingHostLayer extends CanvasLayer:
+	var screen: LoadingScreen
+
+	func _input(_event: InputEvent) -> void:
+		if visible and screen != null and is_instance_valid(screen) and screen.get_fade_alpha() > 0.01:
+			get_viewport().set_input_as_handled()
+
 
 ## Tài nguyên mọi map đều dùng – nạp 1 lần lúc khởi động và giữ suốt lượt chơi, mỗi lần vào map khỏi nạp lại. Đo 12/2026:
 ## riêng `foxy_3d.tscn` (script Foxy + các script hiệu ứng nó nạp theo) ~40% thời gian nạp scene của mọi map (máy tính
@@ -154,7 +182,8 @@ func _ready() -> void:
 		get_tree().root.add_child.call_deferred(bench)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tick_loading(delta)
 	var scene := get_tree().current_scene
 	if scene != _last_scene:
 		_last_scene = scene
@@ -282,7 +311,7 @@ func quit_game() -> void:
 func start_level(index: int) -> bool:
 	if not is_level_unlocked(index) or not has_scene(index):
 		return false
-	if LoadingScreen.is_open():   # đang tải màn khác (bấm 2 lần)
+	if is_loading_open():   # đang tải màn khác (bấm 2 lần)
 		return false
 	SaveManager.set_value("progress", "started", true)
 	current_level = index
@@ -339,7 +368,7 @@ func _change_scene(path: String, loading := false) -> void:
 	_returning = false
 	RegionTravel.clear_kept()   # bỏ các màn đang giữ để đi qua lại bằng Cổng Rễ (map rừng / màn boss)
 	if loading:
-		LoadingScreen.change_scene(get_tree(), path)
+		change_scene_with_loading(path)
 	else:
 		get_tree().change_scene_to_file(path)
 
@@ -835,3 +864,237 @@ func _index_of_scene(path: String) -> int:
 		if (LEVELS[i].get("parts", []) as Array).has(path):
 			return i
 	return -1
+
+
+# --- Host màn tải (LoadingScreen) --------------------------------------------
+
+func loading_mark(label: String) -> void:
+	loading_trace.append([Time.get_ticks_msec(), label])
+
+
+func is_loading_open() -> bool:
+	return current_loading_screen() != null
+
+
+func current_loading_screen() -> LoadingScreen:
+	if _loading_layer != null and is_instance_valid(_loading_layer) and not _loading_layer.is_queued_for_deletion() \
+			and _loading_ui != null and is_instance_valid(_loading_ui):
+		return _loading_ui
+	return null
+
+
+func loading_hold_count() -> int:
+	return _loading_hold
+
+
+func loading_progress() -> float:
+	return _loading_target
+
+
+## Đăng ký tranh nền màn tải riêng cho từng vùng (ví dụ "desert", "swamp", "mountain").
+func set_region_loading_backdrop(region_key: String, tex: Texture2D) -> void:
+	if region_key == "":
+		return
+	if tex == null:
+		_region_loading_backdrops.erase(region_key)
+	else:
+		_region_loading_backdrops[region_key] = tex
+
+
+func loading_backdrop_for_scene(scene_path: String) -> Texture2D:
+	if scene_path.begins_with("res://levels/"):
+		var region := scene_path.trim_prefix("res://levels/").get_slice("/", 0)
+		if _region_loading_backdrops.has(region):
+			return _region_loading_backdrops[region] as Texture2D
+	return null
+
+
+func _sync_loading_viewport() -> void:
+	if _loading_ui == null or not is_instance_valid(_loading_ui):
+		return
+	var vp := get_viewport()
+	if vp != null:
+		_loading_ui.apply_viewport_size(vp.get_visible_rect().size)
+
+
+## Mở (hoặc giữ thêm) màn tải thụ động ở cuối /root để chặn input trước menu/level.
+func open_loading(fade := 0.3, target_scene_path := "") -> LoadingScreen:
+	var ls := current_loading_screen()
+	if ls == null:
+		_loading_target = 0.0
+		_loading_shown = 0.0
+		_loading_closing = false
+		_loading_full_t = 0.0
+		_loading_fading = false
+		var packed := load(LOADING_SCENE) as PackedScene
+		ls = packed.instantiate() as LoadingScreen
+		_loading_ui = ls
+		_loading_layer = _LoadingHostLayer.new()
+		_loading_layer.name = "LoadingScreen"
+		_loading_layer.layer = LOADING_LAYER
+		_loading_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		_loading_layer.screen = ls
+		_loading_layer.add_child(ls)
+		get_tree().root.add_child(_loading_layer)
+		get_tree().root.move_child(_loading_layer, -1)
+		ls.set_fade_alpha(0.0)
+		ls.set_progress(0.0)
+		var vp := get_viewport()
+		if vp != null and not _loading_vp_bound:
+			_loading_vp_bound = true
+			vp.size_changed.connect(_sync_loading_viewport)
+		_sync_loading_viewport()
+		ls.set_backdrop_texture(loading_backdrop_for_scene(target_scene_path))
+	else:
+		get_tree().root.move_child(_loading_layer, -1)
+		var custom_bg := loading_backdrop_for_scene(target_scene_path)
+		if custom_bg != null:
+			ls.set_backdrop_texture(custom_bg)
+	_loading_hold += 1
+	_show_loading(fade)
+	return ls
+
+
+func _show_loading(fade: float) -> void:
+	_loading_closing = false
+	_loading_full_t = 0.0
+	if _loading_tween != null and _loading_tween.is_valid():
+		_loading_tween.kill()
+	_loading_fading = false
+	if _loading_layer != null:
+		_loading_layer.visible = true
+	if _loading_ui == null:
+		loading_opened.emit()
+		return
+	var alpha := _loading_ui.get_fade_alpha()
+	if fade <= 0.0 or alpha >= 0.999:
+		_loading_ui.set_fade_alpha(1.0)
+		loading_opened.emit()
+		return
+	_loading_fading = true
+	_loading_tween = create_tween().set_ignore_time_scale(true)
+	_loading_tween.tween_method(_loading_ui.set_fade_alpha, alpha, 1.0, fade * (1.0 - alpha))
+	_loading_tween.finished.connect(func() -> void:
+		_loading_fading = false
+		loading_opened.emit())
+
+
+func wait_loading_opened() -> void:
+	if _loading_fading:
+		await loading_opened
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func report_loading(t: float) -> void:
+	_loading_target = maxf(_loading_target, clampf(t, 0.0, 1.0))
+
+
+func release_loading() -> void:
+	_loading_hold = maxi(_loading_hold - 1, 0)
+	if _loading_hold == 0:
+		_loading_closing = true
+		_loading_full_t = 0.0
+
+
+func can_load_in_background() -> bool:
+	var tree := get_tree()
+	if OS.has_feature("web") and (OS.has_feature("nothreads") or not OS.has_feature("threads")):
+		return false
+	return tree.get_script() == null or tree.has_meta("loading_test")
+
+
+func load_packed_with_loading(path: String, lo: float, hi: float) -> PackedScene:
+	if ResourceLoader.has_cached(path) or not can_load_in_background():
+		var res := load(path) as PackedScene
+		report_loading(hi)
+		return res
+	var err := ResourceLoader.load_threaded_request(path, "PackedScene")
+	if err != OK:
+		var res := load(path) as PackedScene
+		report_loading(hi)
+		return res
+	var arr := []
+	while true:
+		var st := ResourceLoader.load_threaded_get_status(path, arr)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			if arr.size() > 0:
+				report_loading(lerpf(lo, hi, float(arr[0])))
+			await get_tree().process_frame
+			continue
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			report_loading(hi)
+			return ResourceLoader.load_threaded_get(path) as PackedScene
+		push_error("GameManager: không nạp được %s (trạng thái %d)" % [path, st])
+		return null
+	return null
+
+
+func change_scene_with_loading(path: String) -> void:
+	loading_trace.clear()
+	loading_mark("bắt đầu")
+	open_loading(0.15, path)
+	await wait_loading_opened()
+	loading_mark("màn tải hiện")
+	var packed := await load_packed_with_loading(path, 0.0, LOADING_LOAD_SHARE)
+	loading_mark("nạp scene")
+	var tree := get_tree()
+	if packed == null:
+		release_loading()
+		tree.change_scene_to_file(path)
+		return
+	if tree.change_scene_to_packed(packed) != OK:
+		push_error("GameManager: không đổi được sang %s" % path)
+		release_loading()
+		return
+	loading_mark("tạo node")
+	await tree.scene_changed
+	loading_mark("vào cây")
+	await tree.process_frame
+	release_loading()
+
+
+func _tick_loading(delta: float) -> void:
+	var ls := current_loading_screen()
+	if ls == null:
+		return
+	var dt := minf(delta / maxf(Engine.time_scale, 0.001), 0.1)
+	if _loading_closing:
+		_loading_target = 1.0
+	var gap := _loading_target - _loading_shown
+	if gap > 0.0:
+		var speed := gap * (10.0 if _loading_closing else 3.0) + (1.5 if _loading_closing else 0.08)
+		_loading_shown = minf(_loading_shown + speed * dt, _loading_target)
+	ls.set_progress(_loading_shown)
+	ls.advance_visuals(dt)
+	if _loading_closing and not _loading_fading and _loading_shown >= 0.999:
+		_loading_full_t += dt
+		if _loading_full_t >= 0.05:
+			_close_loading()
+
+
+func _close_loading() -> void:
+	if _loading_ui == null or not is_instance_valid(_loading_ui):
+		_loading_fading = false
+		return
+	_loading_fading = true
+	if _loading_tween != null and _loading_tween.is_valid():
+		_loading_tween.kill()
+	_loading_tween = create_tween().set_ignore_time_scale(true)
+	_loading_tween.tween_method(_loading_ui.set_fade_alpha, _loading_ui.get_fade_alpha(), 0.0, LOADING_FADE_OUT)
+	_loading_tween.finished.connect(func() -> void:
+		_loading_fading = false
+		if _loading_hold > 0:
+			_show_loading(0.0)
+			return
+		loading_mark("màn tải đóng")
+		var old_layer := _loading_layer
+		_loading_layer = null
+		_loading_ui = null
+		_loading_target = 0.0
+		_loading_shown = 0.0
+		_loading_closing = false
+		_loading_full_t = 0.0
+		loading_closed.emit()
+		if old_layer != null and is_instance_valid(old_layer):
+			old_layer.queue_free())

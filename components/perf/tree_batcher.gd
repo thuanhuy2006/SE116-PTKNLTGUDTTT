@@ -247,7 +247,8 @@ static func _shown_within(mi: Node, top: Node) -> bool:
 
 func _process(delta: float) -> void:
 	# node hình cây đã gỡ lúc vào màn (ForestTree._strip_visuals): giải phóng dần khi màn tải đã đóng
-	if not ForestTree.graveyard.is_empty() and not LoadingScreen.is_open():
+	var gm := get_tree().root.get_node_or_null("GameManager") if is_inside_tree() else null
+	if not ForestTree.graveyard.is_empty() and not (gm != null and bool(gm.call("is_loading_open"))):
 		ForestTree.drain_graveyard(GRAVE_PER_FRAME)
 	if not _batched or _kinds.is_empty():
 		return
