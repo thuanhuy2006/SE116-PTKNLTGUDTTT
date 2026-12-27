@@ -12,7 +12,7 @@ extends Button
 ## Component chỉ chọn style: không connect `pressed`, không set `disabled`, không luồng game.
 ## Kích thước nút do màn hình quyết định qua `custom_minimum_size`, không nằm ở đây.
 
-const STATES: Array[StringName] = [&"normal", &"hover", &"pressed", &"disabled"]
+const STATES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]
 
 ## Texture trạng thái bình thường; cũng được dùng lại cho các trạng thái thiếu texture riêng.
 @export var texture_normal: Texture2D:
@@ -119,6 +119,13 @@ func _refresh_styles() -> void:
 
 
 func _style_for(state: StringName) -> StyleBox:
+	if state == &"hover_pressed":
+		# Giữ khung 9-slice khi rê chuột lên nút đang bật (toggle) thay vì rơi về StyleBoxFlat hình chữ nhật.
+		if texture_pressed != null:
+			return _make_texture_stylebox(texture_pressed, hover_modulate, false)
+		if texture_normal != null:
+			return _make_texture_stylebox(texture_normal, pressed_modulate * hover_modulate, true)
+		return _flat_styles.get(state) as StyleBox
 	var own := get("texture_" + String(state)) as Texture2D
 	if own != null:
 		return _make_texture_stylebox(own, Color.WHITE, false)

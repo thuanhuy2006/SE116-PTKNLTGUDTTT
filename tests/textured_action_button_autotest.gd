@@ -160,7 +160,7 @@ func _run() -> void:
 	btn.texture_margin_top = 12.0
 	btn.texture_margin_right = 18.0
 	btn.texture_margin_bottom = 12.0
-	for st: StringName in [&"normal", &"hover", &"pressed", &"disabled"]:
+	for st: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		var st_box := btn.get_theme_stylebox(st) as StyleBoxTexture
 		check(st_box != null and is_equal_approx(st_box.texture_margin_left, 18.0)
 			and is_equal_approx(st_box.texture_margin_top, 12.0)
@@ -218,6 +218,47 @@ func _run() -> void:
 			"nhãn dài mở rộng chiều ngang (%.1f -> %.1f) nhưng biên 9-slice giữ nguyên 18px" % [short_min_w, wide_min_w])
 		primary_btn.free()
 		secondary_btn.free()
+
+	print("[10] ToggleRow và ChoiceRow giữ style 9-slice ở trạng thái pressed / hover_pressed")
+	var toggle_packed := load("res://ui/components/toggle_row.tscn") as PackedScene
+	var choice_packed := load("res://ui/components/choice_row.tscn") as PackedScene
+	check(toggle_packed != null and choice_packed != null,
+		"load được toggle_row.tscn và choice_row.tscn")
+	if toggle_packed != null and choice_packed != null:
+		var toggle_row := toggle_packed.instantiate() as ToggleRow
+		var choice_row := choice_packed.instantiate() as ChoiceRow
+		root.add_child(toggle_row)
+		root.add_child(choice_row)
+		await frames(2)
+		var tb := toggle_row.button
+		var t_pressed := tb.get_theme_stylebox(&"pressed") as StyleBoxTexture
+		var t_hover_pressed := tb.get_theme_stylebox(&"hover_pressed") as StyleBoxTexture
+		check(t_pressed != null and t_pressed.texture != null
+			and t_pressed.texture.resource_path == "res://assets/ui/common/btn_primary_9slice.svg"
+			and is_equal_approx(t_pressed.texture_margin_left, 18.0)
+			and is_equal_approx(t_pressed.texture_margin_top, 12.0)
+			and is_equal_approx(t_pressed.texture_margin_right, 18.0)
+			and is_equal_approx(t_pressed.texture_margin_bottom, 12.0),
+			"ToggleRow pressed dùng StyleBoxTexture btn_primary_9slice.svg (18, 12, 18, 12)")
+		check(t_hover_pressed != null and t_hover_pressed.texture != null
+			and t_hover_pressed.texture.resource_path == "res://assets/ui/common/btn_primary_9slice.svg"
+			and is_equal_approx(t_hover_pressed.texture_margin_left, 18.0)
+			and is_equal_approx(t_hover_pressed.texture_margin_top, 12.0)
+			and is_equal_approx(t_hover_pressed.texture_margin_right, 18.0)
+			and is_equal_approx(t_hover_pressed.texture_margin_bottom, 12.0)
+			and t_hover_pressed.modulate_color.is_equal_approx(tb.hover_modulate),
+			"ToggleRow hover_pressed giữ StyleBoxTexture btn_primary_9slice.svg kèm hover_modulate")
+		var cb := choice_row.button
+		var c_hover_pressed := cb.get_theme_stylebox(&"hover_pressed") as StyleBoxTexture
+		check(c_hover_pressed != null and c_hover_pressed.texture != null
+			and c_hover_pressed.texture.resource_path == "res://assets/ui/common/btn_secondary_9slice.svg"
+			and is_equal_approx(c_hover_pressed.texture_margin_left, 18.0)
+			and is_equal_approx(c_hover_pressed.texture_margin_top, 12.0)
+			and is_equal_approx(c_hover_pressed.texture_margin_right, 18.0)
+			and is_equal_approx(c_hover_pressed.texture_margin_bottom, 12.0),
+			"ChoiceRow hover_pressed giữ StyleBoxTexture btn_secondary_9slice.svg (18, 12, 18, 12)")
+		toggle_row.free()
+		choice_row.free()
 
 	btn.free()
 	_report_and_quit()

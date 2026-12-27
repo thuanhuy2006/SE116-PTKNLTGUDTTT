@@ -26,7 +26,6 @@ const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dự
 @onready var confirm_overlay: ConfirmOverlay = %ConfirmOverlay
 @onready var endless_overlay: EndlessEntryOverlay = %EndlessEntryOverlay
 
-var _hovered_button: TexturedActionButton = null
 var _focused_button: TexturedActionButton = null
 
 
@@ -55,8 +54,8 @@ func _ready() -> void:
 	for btn_name: StringName in [&"NewGameButton", &"ContinueButton", &"EndlessModeButton", &"SettingsButton", &"ExitButton"]:
 		var btn := menu.get_button(btn_name)
 		if btn != null:
+			# Di chuột chuyển thẳng focus thực và giữ nguyên khi rời chuột khỏi cụm menu.
 			btn.mouse_entered.connect(_on_menu_button_hovered.bind(btn))
-			btn.mouse_exited.connect(_on_menu_button_unhovered.bind(btn))
 			btn.focus_entered.connect(_on_menu_button_focused.bind(btn))
 			btn.focus_exited.connect(_on_menu_button_unfocused.bind(btn))
 
@@ -69,12 +68,10 @@ func _refresh_menu_indicator() -> void:
 	if _has_open_overlay():
 		menu.clear_active_button()
 		return
-	var active := _hovered_button if _hovered_button != null else _focused_button
-	menu.set_active_button(active)
+	menu.set_active_button(_focused_button)
 
 
 func _clear_menu_active_state() -> void:
-	_hovered_button = null
 	_focused_button = null
 	hover_pointer.hide()
 	menu.clear_active_button()
@@ -83,14 +80,10 @@ func _clear_menu_active_state() -> void:
 func _on_menu_button_hovered(btn: TexturedActionButton) -> void:
 	if btn == null or btn.disabled or _has_open_overlay():
 		return
-	_hovered_button = btn
+	if not btn.has_focus():
+		btn.grab_focus()
+	_focused_button = btn
 	_refresh_menu_indicator()
-
-
-func _on_menu_button_unhovered(btn: TexturedActionButton) -> void:
-	if _hovered_button == btn:
-		_hovered_button = null
-		_refresh_menu_indicator()
 
 
 func _on_menu_button_focused(btn: TexturedActionButton) -> void:
@@ -102,8 +95,10 @@ func _on_menu_button_focused(btn: TexturedActionButton) -> void:
 
 func _on_menu_button_unfocused(btn: TexturedActionButton) -> void:
 	if _focused_button == btn:
-		_focused_button = null
-		_refresh_menu_indicator()
+		var focus_owner := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		if focus_owner == null or not menu.is_ancestor_of(focus_owner):
+			_focused_button = null
+			_refresh_menu_indicator()
 
 
 ## Chơi mới: hỏi xác nhận khi đã có tiến trình, ngược lại bắt đầu ngay.

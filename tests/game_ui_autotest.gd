@@ -94,6 +94,35 @@ func _run() -> void:
 		"cột nút neo phải màn hình (cách mép phải 48 px)")
 	check(continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
 	check(exit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")
+	settings_button.mouse_entered.emit()
+	await wait_frames(1)
+	check(title.get_viewport().gui_get_focus_owner() == settings_button,
+		"di chuột vào nút đổi focus thực sang nút đó")
+	continue_button.mouse_entered.emit()
+	await wait_frames(1)
+	check(title.get_viewport().gui_get_focus_owner() == settings_button,
+		"di chuột qua nút bị mờ không cướp focus")
+	settings_button.mouse_exited.emit()
+	await wait_frames(1)
+	check(title.get_viewport().gui_get_focus_owner() == settings_button
+		and title.menu.get_node("%ActiveIndicator").visible,
+		"rời chuột khỏi cụm menu giữ nguyên focus và chỉ báo")
+	var accept_ev := InputEventAction.new()
+	accept_ev.action = "ui_accept"
+	accept_ev.pressed = true
+	root.push_input(accept_ev)
+	await wait_frames(1)
+	var accept_rel := InputEventAction.new()
+	accept_rel.action = "ui_accept"
+	accept_rel.pressed = false
+	root.push_input(accept_rel)
+	await wait_frames(2)
+	check(title.options_screen.visible,
+		"nhấn Enter kích hoạt đúng nút đang hover/focus (Cài đặt)")
+	press_esc()
+	await wait_frames(2)
+	check(not title.options_screen.visible,
+		"Esc đóng Cài đặt sau khi kiểm tra Enter")
 
 	print("== Cấu trúc Cài đặt")
 	var options_scene := load("res://ui/options/options_screen.tscn") as PackedScene
