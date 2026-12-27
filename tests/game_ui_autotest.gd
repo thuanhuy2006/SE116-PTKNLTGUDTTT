@@ -89,7 +89,9 @@ func _run() -> void:
 	var exit_button = title.menu.get_button(&"ExitButton")
 	var menu_buttons := [new_game_button, continue_button, endless_button, settings_button, exit_button]
 	check(texts(menu_buttons) == ["Chơi mới", "Tiếp tục", "Chế độ Vô Tận", "Cài đặt", "Thoát"], "5 nút (GDD + Chế độ Vô Tận): %s" % ", ".join(texts(menu_buttons)))
-	check(absf(new_game_button.get_global_rect().get_center().x - vp.x * 0.5) < 4.0, "cột nút ở giữa màn hình")
+	var ng_rect: Rect2 = new_game_button.get_global_rect()
+	check(ng_rect.position.x > vp.x * 0.5 and absf(ng_rect.end.x - (vp.x - 48.0)) < 4.0,
+		"cột nút neo phải màn hình (cách mép phải 48 px)")
 	check(continue_button.disabled, "chưa có tiến trình → Tiếp tục bị mờ")
 	check(exit_button.pressed.is_connected(gm.quit_game), "nút Thoát đóng trò chơi")
 
@@ -233,8 +235,11 @@ func _run() -> void:
 			"mở tới map 2 → ô Sa mạc mở, Đầm lầy + Núi còn khóa")
 	gm.unlock_up_to(2)
 	await wait_frames(1)
-	check(not sel.tiles[2].disabled and not sel.tiles[3].disabled,
-			"mở tới map 3 → Đầm lầy mở, Núi mở cùng (Đầm lầy chưa có boss nên không chặn Núi)")
+	check(not sel.tiles[2].disabled and sel.tiles[3].disabled,
+			"mở tới map 3 → Đầm lầy mở, Núi còn khóa")
+	gm.unlock_up_to(3)
+	await wait_frames(1)
+	check(not sel.tiles[3].disabled, "mở tới map 4 → Núi mở")
 	var all_scenes := true
 	for i in gm.LEVELS.size():
 		all_scenes = all_scenes and gm.has_scene(i)

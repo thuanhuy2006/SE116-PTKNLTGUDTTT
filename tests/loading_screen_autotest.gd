@@ -123,7 +123,9 @@ func _run() -> void:
 	check("foxy_camera_current", cam != null and fp != null and fp.is_ancestor_of(cam), str(cam))
 
 	# ---- 2. Cổng map → màn boss (đi 2 chiều để map được giữ lại)
-	RegionTravel.go(fp, BOSS, "SpawnPoint", false)
+	# Nạp động RegionTravel trong _run để tránh lỗi biên dịch SaveManager trước khi autoload sẵn sàng dưới --script
+	var region_travel: Script = load("res://components/region_travel.gd")
+	region_travel.call("go", fp, BOSS, "SpawnPoint", false)
 	got = await until(func() -> bool: return bool(gm.call("is_loading_open")), 3000)
 	check("loading_opens_on_travel", got)
 	var covered := [true]
@@ -132,7 +134,7 @@ func _run() -> void:
 		var at_boss := current_scene != null and current_scene.scene_file_path == BOSS
 		if at_boss and ShaderWarmup.is_running() and not bool(gm.call("is_loading_open")):
 			covered[0] = false
-		return at_boss and not RegionTravel.busy and not ShaderWarmup.is_running(), 60000)
+		return at_boss and not bool(region_travel.get("busy")) and not ShaderWarmup.is_running(), 60000)
 	check("arrived_boss", got)
 	check("boss_covered_while_warming", covered[0])
 	got = await until(func() -> bool: return not bool(gm.call("is_loading_open")), 10000)
@@ -141,20 +143,21 @@ func _run() -> void:
 	var bp := boss.get("player") as Node3D
 	var sp := boss.get("spawn_point") as Node3D
 	check("foxy_at_spawn", bp != null and sp != null and bp.global_position.distance_to(sp.global_position) < 1.0)
-	check("forest_kept", RegionTravel.kept_scene(FOREST) == forest)
+	check("forest_kept", region_travel.call("kept_scene", FOREST) == forest)
 
 	# ---- 3. Quay về map đang giữ (không nạp lại, không vẽ trước)
-	RegionTravel.go(bp, FOREST, "Checkpoint07", false)
+	region_travel.call("go", bp, FOREST, "Checkpoint07", false)
 	got = await until(func() -> bool: return bool(gm.call("is_loading_open")), 3000)
 	check("loading_opens_on_return", got)
-	got = await until(func() -> bool: return current_scene == forest and not RegionTravel.busy, 10000)
+	got = await until(func() -> bool: return current_scene == forest and not bool(region_travel.get("busy")), 10000)
 	check("back_to_same_forest", got)
 	check("no_warmup_on_kept", not ShaderWarmup.is_running())
 	got = await until(func() -> bool: return not bool(gm.call("is_loading_open")), 10000)
 	check("loading_closed_on_return", got)
 	check("not_paused_after_return", not paused)
 
-	RegionTravel.clear_kept()
+	region_travel.call("clear_kept")
+	await frames(3)
 	set_meta("warmup_test", null)
 	set_meta("loading_test", null)
 	print("RESULT %s (%d fail)" % ["PASS" if _fails == 0 else "FAIL", _fails])
