@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends Control
 
-## Host luồng màn hình tiêu đề (GDD 8.3): gradient, silhouette, tiêu đề, năm nút,
+## Host luồng màn hình tiêu đề (GDD 8.3): nền hoàng hôn dùng chung, biểu trưng vector, năm nút,
 ## hộp xác nhận, bảng Chế độ Vô Tận và lớp phủ Cài đặt đều do scene dựng sẵn; script chỉ nối
 ## signal và quyết định hiện / ẩn, disabled, focus.
 ## - Chơi mới: bắt đầu lại từ màn 1 (hỏi xác nhận nếu đang có tiến trình) → Bản đồ thế giới.
@@ -18,6 +18,7 @@ const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dự
 @onready var backdrop: TextureRect = $Backdrop
 @onready var backdrop_fx: Control = $BackdropFX
 @onready var right_scrim: TextureRect = $RightScrim
+@onready var emblem: TextureRect = $Emblem
 @onready var footer: Label = $Footer
 @onready var menu: TitleMenu = $TitleMenu
 @onready var hover_pointer: TextureRect = %HoverPointer
@@ -132,11 +133,12 @@ func _focus_settings() -> void:
 	menu.get_button(&"SettingsButton").grab_focus()
 
 
-## Ẩn nền chứa logo Foxy và cột menu khi mở lớp phủ tùy chỉnh nút cảm ứng để tránh đè nút vũ khí góc trên-phải.
+## Ẩn nền, biểu trưng và cột menu khi mở lớp phủ tùy chỉnh nút cảm ứng để tránh đè nút vũ khí góc trên-phải.
 func _on_touch_layout_visibility_changed(opened: bool) -> void:
 	backdrop.visible = not opened
 	backdrop_fx.visible = not opened
 	right_scrim.visible = not opened
+	emblem.visible = not opened
 	menu.visible = not opened
 	footer.visible = not opened
 

@@ -33,7 +33,7 @@ const SCENE_PATHS: Array[String] = [
 ## Node tác giả bắt buộc của từng scene; "%" là scene unique name.
 const REQUIRED_NODES: Dictionary = {
 	"res://ui/title/title_screen.tscn": [
-		"Backdrop", "Silhouette", "Title", "Subtitle", "TitleMenu",
+		"Backdrop", "Emblem", "TitleMenu",
 		"%OptionsScreen", "%ConfirmOverlay",
 	],
 	"res://ui/title/title_menu.tscn": ["ButtonColumn"],
@@ -117,6 +117,18 @@ func _check_title_screen() -> void:
 	var backdrop := scene.get_node_or_null("Backdrop") as TextureRect
 	check(backdrop != null and backdrop.stretch_mode == TextureRect.STRETCH_SCALE,
 		"Backdrop title_screen dùng STRETCH_SCALE, không lặp gradient")
+	check(backdrop != null and backdrop.texture != null
+		and backdrop.texture.resource_path == "res://assets/ui/loading/loading_bg.webp",
+		"Backdrop title_screen dùng chung loading_bg.webp không logo")
+	var bmat := backdrop.material as ShaderMaterial if backdrop != null else null
+	check(bmat != null and bmat.get_shader_parameter("protect_logo") == false,
+		"Backdrop title_screen tắt protect_logo")
+	var emblem := scene.get_node_or_null("Emblem") as TextureRect
+	var atlas := emblem.texture as AtlasTexture if emblem != null else null
+	check(emblem != null and emblem.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		and atlas != null and atlas.atlas != null
+		and atlas.atlas.resource_path == "res://assets/ui/icon-title-emblem.svg",
+		"Emblem title_screen dùng AtlasTexture icon-title-emblem.svg (KEEP_ASPECT_CENTERED)")
 	check(scene.get_node_or_null("TitleMenu") is TitleMenu,
 		"TitleMenu là instance component TitleMenu")
 	var options := scene.get_node_or_null("%OptionsScreen")

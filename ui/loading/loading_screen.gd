@@ -3,7 +3,8 @@ class_name LoadingScreen
 extends Control
 
 ## Thành phần màn tải thụ động tác giả hoàn toàn trong `loading_screen.tscn`.
-## Tái sử dụng tranh nền `title_screen_bg.jpg` (hỗ trợ ghi đè theo vùng qua `set_backdrop_texture`),
+## Dùng chung tranh nền hoàng hôn `loading_bg.webp` (2000x1115, không logo) với `TitleScreen`
+## (hỗ trợ ghi đè theo vùng qua `set_backdrop_texture`),
 ## hiển thị chữ vàng chuyển sắc và `LoadingBar` có dấu chân cáo. Toàn bộ việc nạp scene chạy nền,
 ## giữ/thả tham chiếu, chuyển cảnh và chặn đầu vào thuộc host `GameManager` (ADR 0004 / ADR 0006).
 

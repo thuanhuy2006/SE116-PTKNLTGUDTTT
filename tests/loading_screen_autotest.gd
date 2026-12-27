@@ -56,7 +56,7 @@ func _run() -> void:
 	if sm:
 		sm.call("set_value", "resume", "checkpoint", null)
 
-	# ---- 0. Kiểm tra cấu trúc scene authored thụ động & bỏ ảnh trùng loading_bg.webp
+	# ---- 0. Kiểm tra cấu trúc scene authored thụ động & dùng chung loading_bg.webp không logo
 	var packed_ls := load("res://ui/loading/loading_screen.tscn") as PackedScene
 	check("loading_scene_loads", packed_ls != null)
 	if packed_ls != null:
@@ -70,7 +70,7 @@ func _run() -> void:
 		var bar_node := preview.get_node_or_null("Bar") as Control
 		check("loading_authored_nodes", bg_node != null and leaves_node != null and motes_node != null and pct_node != null and bar_node != null)
 		check("loading_default_backdrop_deduped", bg_node != null and bg_node.texture != null
-			and bg_node.texture.resource_path == "res://assets/backgrounds/title_screen_bg.jpg")
+			and bg_node.texture.resource_path == "res://assets/ui/loading/loading_bg.webp")
 		preview.set_status_text("ĐANG TẢI VÙNG...")
 		preview.set_progress(0.45)
 		check("loading_passive_setters", pct_node.text == "ĐANG TẢI VÙNG... 45%" and is_equal_approx(float(bar_node.get("value")), 0.45), pct_node.text)
@@ -78,7 +78,7 @@ func _run() -> void:
 		preview.set_backdrop_texture(swap_tex)
 		check("loading_backdrop_override", bg_node.texture == swap_tex)
 		preview.set_backdrop_texture(null)
-		check("loading_backdrop_fallback", bg_node.texture != null and bg_node.texture.resource_path == "res://assets/backgrounds/title_screen_bg.jpg")
+		check("loading_backdrop_fallback", bg_node.texture != null and bg_node.texture.resource_path == "res://assets/ui/loading/loading_bg.webp")
 		preview.apply_viewport_size(Vector2(1280.0, 720.0))
 		check("loading_viewport_push", bg_node.pivot_offset.is_equal_approx(Vector2(640.0, 360.0)))
 		preview.free()
