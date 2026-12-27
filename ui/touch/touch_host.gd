@@ -298,7 +298,7 @@ func _refresh_combat(w: StringName) -> void:
 ## Vẽ trạng thái chiêu E / R lên hai nút tròn (nút cảm ứng, hoặc hai ô chiêu của HUD Vô Tận trên máy tính)
 static func paint_skills(p: Node, w: StringName, sk: TouchButton, ult: TouchButton) -> void:
 	var art: Array = WEAPON_ART[w]
-	var glow := SKILL_ICONS.glow_color(w)
+	var glow := SkillIcons.glow_color(w)
 	if sk != null:
 		sk.set_icon(art[1])
 		sk.set_core(glow)
