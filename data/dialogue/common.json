@@ -1,14 +1,4 @@
 {
-	"lines": {
-		"common.guide_skill": {"mode": "guide", "press": "skill",
-			"pages": [["guide", "Học được chiêu rồi! Bấm {skill}. Thanh nhỏ dưới máu là [b]năng lượng[/b], đánh trúng thì đầy lại."]],
-			"touch": [["guide", "Học được chiêu rồi! Chạm {skill}. Thanh nhỏ dưới máu là [b]năng lượng[/b], đánh trúng thì đầy lại."]]},
-		"common.guide_ult": {"mode": "guide", "press": "ult",
-			"pages": [["guide", "[b]Nộ[/b] đầy rồi! Bấm {ult}, tung hết sức luôn!"]],
-			"touch": [["guide", "[b]Nộ[/b] đầy rồi! Chạm {ult}, tung hết sức luôn!"]]}
-	},
-	"triggers": [
-		{"id": "common.guide_skill", "on": "ready", "skill": "e"},
-		{"id": "common.guide_ult", "on": "ready", "skill": "ult"}
-	]
+	"lines": {},
+	"triggers": []
 }

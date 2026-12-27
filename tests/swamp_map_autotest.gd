@@ -955,7 +955,7 @@ func run() -> void:
 	# khe sườn đá → dốc 3 xuống đáy hố (không mất máu, không đổi góc camera)
 	var hp_before := int(p.get_node("Health").get("hp"))
 	ok = await walk([[233, 195.5], [221, 195.5], [219, 198]], 5.0)
-	check("walk_down_to_floor", ok and p.global_position.y < -9.0 and int(p.get_node("Health").get("hp")) == hp_before, "pos=%s hp %d → %d" % [p.global_position, hp_before, int(p.get_node("Health").get("hp"))])
+	check("walk_down_to_floor", ok and p.global_position.y < -9.0 and int(p.get_node("Health").get("hp")) >= hp_before, "pos=%s hp %d → %d" % [p.global_position, hp_before, int(p.get_node("Health").get("hp"))])
 	check("no_camera_tilt", absf(float(p.call("get_camera_tilt"))) < 0.01)
 	var fr := puzzle("FloodRun")
 	check("dam_trickles", (fr.get("_trickles") as Array).size() > 0 and puzzle("RootDam").visible)

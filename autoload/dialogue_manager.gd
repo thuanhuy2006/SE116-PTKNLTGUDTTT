@@ -19,7 +19,7 @@ extends Node
 ## bản điện thoại hiện tên nút cảm ứng.
 ## "touch": [[speaker, "…"], …] (tùy chọn) – lời riêng cho bản điện thoại, không có thì dùng chung "pages".
 ## Bước hướng dẫn nút bấm: {"mode": "guide", "press": "move|jump|attack|dash|skill|ult|book", "pages": …} – game dừng, màn tối,
-##   chỉ sáng bong bóng (+ nút cần bấm trên điện thoại), bấm đúng thì chơi tiếp (ui/tutorial/tutorial_overlay.gd).
+##   Sylph hiện cạnh Foxy + bong bóng trên đầu Sylph (+ sáng nút cần bấm trên điện thoại), bấm đúng thì chơi tiếp (ui/tutorial/tutorial_overlay.gd).
 ##   Người nói "guide" = tinh linh của map (GUIDE_SPEAKER). Trigger thêm: "after" (đoạn "match" vừa xong) · "ready" (chiêu "skill"
 ##   vừa học ở Cây kỹ năng và tung được ngay) · "state": "windup" (với enemy – quái đang báo đòn) · "needs": id phải xem trước.
 ##   Đoạn dùng ở mọi map nằm trong data/dialogue/common.json. Người chơi cũ (đã qua bìa rừng trước khi có hướng dẫn) không bị nhắc.
@@ -46,6 +46,8 @@ const STEPS := {
 	"ult": {"action": &"ultimate", "touch": &"ultimate"},
 	"book": {"action": &"", "key": KEY_K, "touch": &"bag"},
 }
+## Độ rõ tối thiểu của tinh linh lúc hướng dẫn nút bấm
+const GUIDE_STRENGTH := 0.65
 
 ## {mã} trong câu thoại → [tên phím trên máy tính, tên nút trên điện thoại]
 const KEY_NAMES := {
@@ -389,6 +391,8 @@ func _start_guide(id: String, e: Dictionary) -> void:
 	_ensure_box().hide_toast()
 	get_tree().call_group("hud", "hide_notice")
 	_show_spirit(pages[0][0])
+	if is_instance_valid(_spirit):
+		_spirit.strength = maxf(_spirit.strength, GUIDE_STRENGTH)   # đang chỉ việc thì phải nhìn rõ, dù chương này còn mờ
 	get_tree().paused = true
 	_paused_by_us = true
 	var guide := _ensure_guide()

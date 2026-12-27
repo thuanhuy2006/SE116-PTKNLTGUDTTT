@@ -12,7 +12,7 @@ const MOSS := Color(0.5, 0.7, 0.32)
 const WOOD := Color(1.0, 0.72, 0.36)
 const WOOD_DARK := Color(0.85, 0.5, 0.2)
 const NA := 28
-const NH := 22
+const NH := 40
 
 var bark: SurfaceTool
 var wood: SurfaceTool
@@ -115,7 +115,8 @@ func _trunk(hinge: float) -> void:
 	for i in NA:
 		_tri(wood, g[i][NH], [Vector3(0.0, T.LENGTH - 0.35, 0.0), WOOD_DARK], g[i + 1][NH])
 	# cành khô: chỉ mọc hai bên + phía +Z (lúc nằm xuống mặt trên −Z phải trống để đi)
-	for b: Array in [[2.9, 0.15, 1.9, 0.2], [4.3, PI - 0.1, 2.2, 0.22], [5.6, 0.5, 1.6, 0.17], [6.6, PI - 0.5, 1.8, 0.17], [7.5, 0.0, 1.2, 0.13]]:
+	for b: Array in [[2.9, 0.15, 1.9, 0.2], [4.3, PI - 0.1, 2.2, 0.22], [5.6, 0.5, 1.6, 0.17], [6.6, PI - 0.5, 1.8, 0.17], [7.7, 0.1, 2.0, 0.19], [9.3, PI - 0.3, 2.3, 0.2],
+			[10.8, 0.35, 2.0, 0.18], [12.3, PI - 0.1, 2.0, 0.17], [13.7, 0.2, 1.7, 0.15], [14.9, PI - 0.4, 1.5, 0.14], [16.1, 0.3, 1.3, 0.13], [17.3, PI, 1.1, 0.12]]:
 		var d := Vector3(cos(b[1]), 0.55, sin(b[1])).normalized()
 		var p := Vector3(cos(b[1]) * 0.45, b[0], sin(b[1]) * 0.45)
 		var path := [[p, b[3]]]

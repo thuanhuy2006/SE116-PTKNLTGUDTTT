@@ -42,8 +42,8 @@ static func player_state(player: Node) -> String:
 	return String(((f as Object).get("current_state") as Node).name).to_lower()
 
 
-## Gây sát thương lên Foxy thay mặt quái (quái đã chết thì trừ thẳng vào Health)
-static func hurt(owner_enemy: Node, player: Node3D, amount: int, from: Vector3) -> void:
+## Gây sát thương lên Foxy thay mặt quái (quái đã chết thì trừ thẳng vào Health). `knock_if_unowned`: không có chủ (bẫy) mà vẫn muốn đẩy lùi
+static func hurt(owner_enemy: Node, player: Node3D, amount: int, from: Vector3, knock_if_unowned := false) -> void:
 	if player == null:
 		return
 	if is_instance_valid(owner_enemy) and owner_enemy is ForestEnemy and not (owner_enemy as ForestEnemy).is_dead():
@@ -52,7 +52,11 @@ static func hurt(owner_enemy: Node, player: Node3D, amount: int, from: Vector3) 
 		return
 	var h := player.get_node_or_null("Health")
 	if h:
-		h.damage(amount, from)
+		var heavy: bool = (owner_enemy as ForestEnemy).knocks_player() if is_instance_valid(owner_enemy) and owner_enemy is ForestEnemy else knock_if_unowned
+		if heavy:
+			h.damage(amount, from)
+		else:
+			h.damage_light(amount, from)
 
 
 static func first_player(node: Node) -> Node3D:

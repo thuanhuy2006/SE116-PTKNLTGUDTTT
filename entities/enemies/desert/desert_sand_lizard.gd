@@ -235,7 +235,7 @@ class SandOrb:
 					else:
 						var h := pn.get_node_or_null("Health")
 						if h:
-							h.damage(damage, global_position)
+							h.damage_light(damage, global_position)
 					_pop()
 					return
 		if not hit.is_empty() or _dist >= max_dist:

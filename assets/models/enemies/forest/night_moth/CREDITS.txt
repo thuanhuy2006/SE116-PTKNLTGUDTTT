@@ -1,0 +1,5 @@
+night_moth.glb – bản low poly của "Lunamoth - Stylized animated model"
+Tác giả gốc: Meleagors (https://sketchfab.com/Meleagors)
+Nguồn: https://sketchfab.com/3d-models/lunamoth-stylized-animated-model-c28c7a2239c743b58e3ce55d0ad5eaeb
+Giấy phép: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) – phải ghi tên tác giả khi phát hành.
+Đã sửa: dựng lại lưới low poly, đổi màu, rút khung xương, cắt / ghép lại các động tác.

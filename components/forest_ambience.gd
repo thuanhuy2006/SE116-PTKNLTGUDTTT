@@ -6,6 +6,7 @@ extends Node3D
 ## Ban đêm (DayNight.is_night): bụi phấn đổi thành đốm sáng xanh vàng như đom đóm, lá rơi thưa hơn.
 
 @export var area := Vector3(30.0, 9.0, 24.0)
+## 0 = không có lá rơi (Rừng đêm, 25/12/2026: lá bay ngang màn hình gây rối, bỏ hẳn – không tạo node)
 @export var leaf_count := 60
 @export var mote_count := 70
 
@@ -15,9 +16,10 @@ var _player: Node3D
 
 
 func _ready() -> void:
-	_leaves = _make_leaves()
+	if leaf_count > 0:
+		_leaves = _make_leaves()
+		add_child(_leaves)
 	_motes = _make_motes()
-	add_child(_leaves)
 	add_child(_motes)
 	if Engine.has_singleton("DayNight") or has_node("/root/DayNight"):
 		var dn := get_node_or_null("/root/DayNight")
@@ -32,12 +34,14 @@ func _process(_delta: float) -> void:
 		if _player == null:
 			return
 	var p := _player.global_position
-	_leaves.global_position = p + Vector3(0, 5.5, -1.0)
+	if _leaves:
+		_leaves.global_position = p + Vector3(0, 5.5, -1.0)
 	_motes.global_position = p + Vector3(0, 1.6, -1.0)
 
 
 func _on_time_changed(night: bool) -> void:
-	_leaves.speed_scale = 0.6 if night else 1.0
+	if _leaves:
+		_leaves.speed_scale = 0.6 if night else 1.0
 	var m := _motes.mesh.surface_get_material(0) as StandardMaterial3D
 	m.albedo_color = Color(0.75, 1.0, 0.45, 0.95) if night else Color(1.0, 0.95, 0.75, 0.8)
 	m.emission = Color(0.6, 1.0, 0.35) if night else Color(1.0, 0.9, 0.6)

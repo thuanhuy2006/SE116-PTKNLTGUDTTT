@@ -3,8 +3,9 @@
 [ext_resource type="PackedScene" uid="uid://b3xnu4y83f87t" path="res://assets/models/checkpoint/Checkpoint.glb" id="1_r6hke"]
 [ext_resource type="Script" uid="uid://bvyx1v4fmrcj6" path="res://components/checkpoint.gd" id="3_cpscr"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_area"]
-size = Vector3(4, 4, 4)
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_area"]
+height = 4.0
+radius = 4.5
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_pillar"]
 height = 2.7
@@ -27,7 +28,7 @@ respawn_marker = NodePath("RespawnPoint")
 
 [node name="Shape" type="CollisionShape3D" parent="." unique_id=2033869999]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
-shape = SubResource("BoxShape3D_area")
+shape = SubResource("CylinderShape3D_area")
 
 [node name="Model" parent="." unique_id=782694022 instance=ExtResource("1_r6hke")]
 

@@ -1,38 +1,28 @@
 class_name GlowPath
 extends Node3D
 
-## Nấm phát quang ven ĐƯỜNG CHÍNH (map Rừng đêm). Ngoài sương: sáng sẵn, thưa, dẫn đường. TRONG SƯƠNG: nấm NGỦ, từ xa không
-## thấy gì – CHỈ đàn đom đóm của Foxy tới gần mới đánh thức, thức rồi thì GIỮ SÁNG (quầng thấy xuyên sương = vệt đường đã đi).
-## Vừa thắp đèn: nấm đoạn kế tiếp loé `flash_time` giây rồi ngủ lại – nhìn cho kịp hướng đi. Nhánh cụt không có nấm.
+## Nấm phát quang (map Rừng đêm). Luật 24/12/2026: LUÔN SÁNG, kể cả trong sương (trước đây nấm trong sương ngủ, chờ đàn đom đóm đánh thức) –
+## người chơi mới phải biết đi đâu. Nấm chỉ có MỘT nghĩa: "đi lối này", luôn xanh lơ.
+##   - NẤM DỌC ĐƯỜNG CHÍNH: cụm nhỏ, thưa, quầng nhạt. Ngã rẽ cụt không có nấm – muốn tìm rương thì phải rời nấm.
+##   - CẠNH MỖI ĐÈN: đúng một cây nấm lớn, quầng rõ hơn – thấy từ xa trong sương để định hướng tới đèn (đã bỏ vòng nấm quanh đèn: trông như
+##     một phép gì đó của đèn, người chơi không hiểu để làm gì).
 ## Builder (tools/forest_night_gameplay.gd) dựng các MultiMeshInstance3D con, mỗi cây nấm gắn chỉ số cụm qua meta
-## "clump_idx" (PackedInt32Array, cùng thứ tự instance); `clumps` = tâm các cụm. MultiMesh bật custom data:
-## INSTANCE_CUSTOM.r = mức sáng, .g = 1 nếu cụm nằm trong sương (shader glow_shroom / glow_cast / glow_halo / glow_pool đọc).
+## "clump_idx" (PackedInt32Array, cùng thứ tự instance); `clumps` = tâm các cụm, từ `first_lamp` trở đi là cây nấm cạnh đèn.
+## INSTANCE_CUSTOM: r = mức sáng, g = 1 nếu cụm nằm trong sương, a = 1 nếu là nấm cạnh đèn.
 ## Các lớp: Glow_<nấm> (thân), Glow_Cast (hắt sáng – đọc bộ đệm độ sâu, chỉ máy tính), Glow_GroundPools (quầng trên đất,
 ## thay Glow_Cast trên điện thoại), Glow_Halo (quầng xuyên sương).
-## Group "glow_path": FireflyLamp gọi `flash_at(điểm, bán kính)` khi làn sáng chạy qua.
 
 @export var clumps: PackedVector3Array = PackedVector3Array()
-@export var wake_speed := 1.6
-@export var flash_time := 2.0
+@export var first_lamp := 1 << 30
 
-var _level := PackedFloat32Array()      # mức sáng hiện tại mỗi cụm
-var _target := PackedFloat32Array()     # 0 ngủ / 1 đã thức
-var _flash_t := PackedFloat32Array()    # giây còn loé (chưa thức)
-var _active: Array[int] = []            # cụm đang đổi độ sáng
-var _mmis: Array[MultiMeshInstance3D] = []
 var _by_clump: Array = []               # cụm → [[mmi, instance], ...]
 var _foggy := PackedFloat32Array()      # 1 = cụm nằm trong vùng sương
-var _check := 0.0
-var _player: Node3D
 
 
 func _ready() -> void:
 	add_to_group("glow_path")
 	if Engine.is_editor_hint():
 		return
-	_level.resize(clumps.size())
-	_target.resize(clumps.size())
-	_flash_t.resize(clumps.size())
 	_foggy.resize(clumps.size())
 	_by_clump.resize(clumps.size())
 	for i in clumps.size():
@@ -42,7 +32,6 @@ func _ready() -> void:
 		if mmi == null or mmi.multimesh == null or not mmi.has_meta("clump_idx"):
 			continue
 		_rebuild(mmi)
-		_mmis.append(mmi)
 		var idx: PackedInt32Array = mmi.get_meta("clump_idx")
 		for k in idx.size():
 			if idx[k] >= 0 and idx[k] < clumps.size():
@@ -55,8 +44,7 @@ func _ready() -> void:
 	if cast and pools:
 		cast.visible = not lite
 		pools.visible = lite
-	# nấm ngoài sương (bãi trăng, lối mòn sáng trăng) sáng sẵn; chỉ nấm trong sương mới "ngủ" chờ ánh sáng
-	_wake_outside_fog.call_deferred()
+	_setup.call_deferred()
 
 
 ## Dựng lại MultiMesh từ meta "xf" (12 số / cây: 3 cột basis + gốc). KHÔNG tin bộ đệm lưu trong scene: editor đang mở map mà
@@ -92,81 +80,20 @@ static func store_transforms(root: Node) -> void:
 		mmi.set_meta("xf", xf)
 
 
-func _wake_outside_fog() -> void:
+func _setup() -> void:
 	var fogs := get_tree().get_nodes_in_group("night_fog")
 	for i in clumps.size():
 		var p := clumps[i]
-		var foggy := false
 		for f in fogs:
+			if f.get("dynamic") == true:
+				continue   # sương chỉ có lúc đánh Bướm đêm
 			var rc: Vector4 = f.get("rect")
 			if p.x >= rc.x - 1.0 and p.x <= rc.z + 1.0 and p.z >= rc.y - 1.0 and p.z <= rc.w + 1.0:
-				foggy = true
+				_foggy[i] = 1.0
 				break
-		_foggy[i] = 1.0 if foggy else 0.0
-		if not foggy:
-			_target[i] = 1.0
-			_level[i] = 1.0
-			_active.erase(i)
-		_show(i, _level[i])
+		_show(i)
 
 
-func _show(i: int, v: float) -> void:
+func _show(i: int) -> void:
 	for e in _by_clump[i]:
-		(e[0] as MultiMeshInstance3D).multimesh.set_instance_custom_data(e[1], Color(v, _foggy[i], 0, 0))
-
-
-## Đánh thức mọi cụm trong bán kính r quanh p (mặt phẳng XZ)
-func wake_at(p: Vector3, r: float) -> void:
-	var r2 := r * r
-	for i in clumps.size():
-		if _target[i] >= 1.0:
-			continue
-		var d := Vector2(clumps[i].x - p.x, clumps[i].z - p.z)
-		if d.length_squared() <= r2:
-			_target[i] = 1.0
-			if not _active.has(i):
-				_active.append(i)
-
-
-## Làn sáng chạy qua: cụm loé lên rồi ngủ lại (không tính là đã thức)
-func flash_at(p: Vector3, r: float) -> void:
-	for i in clumps.size():
-		if _target[i] < 1.0 and Vector2(clumps[i].x - p.x, clumps[i].z - p.z).length_squared() <= r * r:
-			_flash_t[i] = flash_time
-			if not _active.has(i):
-				_active.append(i)
-
-
-## Mức sáng đang hiện của cụm i (test)
-func level_of(i: int) -> float:
-	return _level[i]
-
-
-func _process(delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
-	_check -= delta
-	if _check <= 0.0:
-		_check = 0.15
-		_scan()
-	if _active.is_empty():
-		return
-	for i in _active.duplicate():
-		_flash_t[i] = maxf(0.0, _flash_t[i] - delta)
-		var up := _target[i] >= 1.0 or _flash_t[i] > 0.0
-		_level[i] = move_toward(_level[i], 1.0 if up else 0.0, delta * wake_speed)
-		# bừng sáng hơi quá rồi lắng xuống – thấy rõ khoảnh khắc nấm thức dậy
-		var v := _level[i]
-		var shown := v * (1.0 + 0.6 * sin(v * PI)) if up else v
-		_show(i, shown)
-		if (v >= 1.0 and _target[i] >= 1.0) or (v <= 0.0 and not up):
-			_active.erase(i)
-
-
-## Chỉ đàn đom đóm của Foxy đánh thức nấm (đèn / lồng ở xa sáng lên không làm lộ đường)
-func _scan() -> void:
-	if _player == null or not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node3D
-	var swarm := get_tree().get_first_node_in_group("firefly_swarm") as FireflySwarm
-	if _player and swarm and swarm.is_lit():
-		wake_at(_player.global_position, swarm.radius() + 0.5)
+		(e[0] as MultiMeshInstance3D).multimesh.set_instance_custom_data(e[1], Color(1.0, _foggy[i], 0.0, 1.0 if i >= first_lamp else 0.0))

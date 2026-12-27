@@ -439,7 +439,7 @@ class FrogGlob:
 				if absf(d.y) < 1.6 and Vector2(d.x, d.z).length() <= HIT_RADIUS:
 					var h := pn.get_node_or_null("Health")
 					if h:
-						h.damage(damage, to)
+						h.damage_light(damage, to)
 			var pd := DesertAshAdder.PoisonPuddle.spawn(get_parent(), to, maxi(damage / 2, 1))
 			pd.slow_mult = 0.6
 			queue_free()

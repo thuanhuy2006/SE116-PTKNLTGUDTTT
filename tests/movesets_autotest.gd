@@ -130,7 +130,7 @@ func t_setup() -> void:
 	put_player(o + Vector3(0, 0, 30))
 	var list := [
 		["res://entities/enemies/forest/sickle_mantis.gd", 1.35, "amber", 2],
-		["res://entities/enemies/forest/bramble_warden.gd", 1.25, "amber", 3],
+		["res://entities/enemies/forest/bramble_warden.gd", 1.55, "amber", 3],
 		["res://entities/enemies/desert/desert_beacon_eye.gd", 1.2, "sand_gem", 2],
 		["res://entities/enemies/desert/desert_twin_linker.gd", 1.1, "sand_gem", 1],
 		["res://entities/enemies/swamp/swamp_brood_mother.gd", 1.35, "swamp_scale", 3],

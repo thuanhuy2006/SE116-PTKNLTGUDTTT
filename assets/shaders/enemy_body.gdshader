@@ -13,6 +13,7 @@ uniform float vein_scale = 7.0;
 uniform float seed = 0.0;
 uniform vec4 dark_color : source_color = vec4(0.16, 0.07, 0.24, 1.0);
 uniform float dark_strength = 0.32;
+uniform float gain = 1.0;	// nhân sáng màu thân (quái tối ở map đêm)
 uniform float flash = 0.0;	// nháy trắng lúc trúng đòn (CombatFeelVfx)
 
 varying vec3 lp;
@@ -38,7 +39,7 @@ float vnoise(vec3 x) {
 }
 
 void fragment() {
-	vec3 base = COLOR.rgb;
+	vec3 base = COLOR.rgb * gain;
 	vec3 glow = base * UV.x;
 	float dark = dark_strength * infection;
 	float k = (1.0 - dark) * (1.0 - flash);

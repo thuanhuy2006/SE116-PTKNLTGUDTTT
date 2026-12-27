@@ -21,6 +21,8 @@ signal cleared
 @export var reward_gates: Array[NodePath] = []
 @export var wave_delay := 1.2
 @export var title := "Đấu trường"
+## Dòng HUD lúc thắng
+@export var clear_text := "%s đã được thanh tẩy! Đường tắt và cổng mới đã mở."
 ## Trễ trước khi khóa cổng + thả quái; hết trễ mà Foxy đã ra khỏi vùng thì hủy (chờ lần bước vào sau)
 @export var close_delay := 0.7
 ## Bãi MỞ (không có `lock_gates`): Foxy cách tâm bãi quá số mét này (mặt phẳng XZ) là đã bỏ dở trận – xem `player_engaged()`
@@ -124,8 +126,19 @@ func _next_wave() -> void:
 			get_tree().call_group("hud", "flash_message", "Đợt %d / %d" % [wave + 1, _waves.size()], 1.4)
 		for fe in to_spawn:
 			_ensure_enemy_died_connected(fe)
-			fe.spawn_in()
+			# meta "spawn_delay" (giây): ra muộn hơn các con khác trong đợt
+			var late: float = fe.get_meta("spawn_delay", 0.0)
+			if late > 0.0:
+				_spawn_late(fe, wave, late)
+			else:
+				fe.spawn_in()
 		return
+
+
+func _spawn_late(fe: ForestEnemy, w: int, sec: float) -> void:
+	await get_tree().create_timer(sec, false).timeout
+	if is_instance_valid(fe) and running and wave == w and not fe.active and not fe.is_dead():
+		fe.spawn_in()
 
 
 func _physics_process(delta: float) -> void:
@@ -281,5 +294,5 @@ func _finish() -> void:
 				g.call("unlock")
 			elif g.has_method("open"):
 				g.call("open", true)
-	get_tree().call_group("hud", "flash_message", "%s đã được thanh tẩy! Đường tắt và cổng mới đã mở." % title, 3.0)
+	get_tree().call_group("hud", "flash_message", clear_text % title if clear_text.contains("%s") else clear_text, 3.0)
 	cleared.emit()

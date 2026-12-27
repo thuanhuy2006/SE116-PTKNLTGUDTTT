@@ -278,7 +278,7 @@ class VenomGlob:
 							else:
 								var h := pn.get_node_or_null("Health")
 								if h:
-									h.damage(damage, to)
+									h.damage_light(damage, to)
 							if pn.has_method("apply_poison"):
 								pn.call("apply_poison", poison_tick_damage, poison_secs)
 				PoisonPuddle.spawn(get_parent(), to, damage)
@@ -380,7 +380,7 @@ class PoisonPuddle:
 			elif _tick_t <= 0.0:
 				var h := pn.get_node_or_null("Health")
 				if h:
-					h.damage(damage, global_position)
+					h.damage_light(damage, global_position)
 		if _tick_t <= 0.0:
 			_tick_t = tick
 		if _t > life - 0.5:

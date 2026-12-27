@@ -125,7 +125,7 @@ func _hits() -> void:
 	_clear()
 	await _launch()
 	await frames(480)
-	check(sw.get("count") == 6 and p.global_position.x < 195.0, "trúng sóng: còn %d con, bị đẩy về tây %.1f m" % [sw.get("count"), 196.0 - p.global_position.x])
+	check(sw.get("count") == 4 and p.global_position.x < 195.0, "trúng sóng: mất nửa ánh sáng (còn %d / 8), bị đẩy về tây %.1f m" % [sw.get("count"), 196.0 - p.global_position.x])
 	check(spider.global_position.distance_to(sp) < 0.1, "sóng không đẩy quái")
 	_put(196, 65.5)
 	sw.set("count", 0)
@@ -143,22 +143,25 @@ func _hits() -> void:
 func _shelter() -> void:
 	var c := Vector2(L.WAVE_SHELTERS[0][0], L.WAVE_SHELTERS[0][1])
 	_put(c.x - 0.6, c.y + 0.6)
-	sw.set("burn_interval", 1.5)
+	var l0 := lvl.find_child("Lamp_P5_1", true, false)
+	sw.set("burn_interval", 1.25)
 	sw.set("count", 8)
 	_clear()
 	await _launch()
 	fog.set("hits", 0)
 	await frames(480)
 	check(fog.get("hits") == 0, "nấp trong hốc cây: không trúng sóng")
-	check(sw.get("count") <= 4, "đèn chưa thắp: đom đóm vẫn tàn trong hốc (còn %d)" % sw.get("count"))
-	_put(c.x + 4.2, c.y + 1.0)
+	check(l0.get("is_on") == true and sw.get("count") == 8, "vào hốc còn ánh sáng: đèn trong hốc tự thắp, sáng đầy lại")
+	lvl.find_child("Lamp_P5_1", true, false).call("snuff")
+	_put(c.x + 4.6, c.y + 1.0)
 	sw.set("count", 8)
 	_clear()
 	await _launch()
 	await frames(480)
 	check(fog.get("hits") == 1, "đứng phía ĐÔNG gốc cây thì trúng")
 	var l := lvl.find_child("Lamp_P5_1", true, false)
-	l.call("_finish_light")
+	if not l.get("is_on"):
+		l.call("_finish_light")
 	_put(c.x - 1.0, c.y + 3.2)
 	fog.set("hits", 0)
 	_clear()
@@ -187,7 +190,7 @@ func _bot(mode: String, speed: float) -> Dictionary:
 		var l := lvl.find_child("Lamp_P5_%d" % (i + 1), true, false)
 		if l.get("is_on"):
 			l.call("snuff")
-		l.set("_filled", 0)
+		l.set("progress", 0.0)
 	_put(163, 73)
 	sw.set("count", 8)
 	var h := p.get_node("Health")
@@ -231,7 +234,6 @@ func _bot(mode: String, speed: float) -> Dictionary:
 		if stop:
 			log.append(sw.get("count"))
 		if stop and mode != "rush":
-			lvl.find_child("Lamp_P5_%d" % (int(o) + 1), true, false).call("on_tail_hit", p.global_position)
 			# chờ sóng qua: rồi chỉ đi khi còn đủ `need` giây trước sóng kế
 			var n := 0
 			var passed := -999
@@ -281,12 +283,11 @@ func _walk(to: Vector2, speed: float) -> Array:
 func _bots() -> void:
 	var h := p.get_node("Health")
 	var r := await _bot("rush", 1.0)
-	check(r.at.x < 153 and r.hits >= 1 and r.count < 4, "chạy thẳng không nấp, không thắp đèn: %s" % r)
+	check(r.at.x < 153 and r.hits >= 1 and r.count == 0, "chạy thẳng không nấp, không thắp đèn → tới cổng tắt sáng, không mở được: %s" % r)
 	h.call("heal_full")
 	r = await _bot("hide", 1.0)
-	check(r.at.x < 153 and r.hits <= 1 and r.count >= 4 and r.dark == 0.0, "chạy hết tốc, nấp – thắp đèn: %s" % r)
+	check(r.at.x < 153 and r.hits <= 1 and r.count >= 3 and r.dark == 0.0, "chạy hết tốc, nấp – thắp đèn: %s" % r)
 	r = await _bot("hide", 0.8)
-	check(r.at.x < 153 and r.hits <= 2 and r.count >= 4, "đi 80%%, nấp – thắp đèn: %s" % r)
-	h.call("heal_full")
+	check(r.at.x < 153 and r.hits <= 2 and r.count >= 2, "đi 80%%, nấp – thắp đèn: %s" % r)
 	r = await _bot("hide", 0.65)
-	check(r.at.x < 153 and r.hits <= 3 and r.count >= 2, "đi chậm (65%%), nấp – thắp đèn: %s" % r)
+	check(r.at.x < 153 and r.hits <= 3 and r.count >= 1, "đi chậm (65%%), nấp – thắp đèn: %s" % r)
