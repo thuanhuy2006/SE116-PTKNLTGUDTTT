@@ -328,7 +328,11 @@ func _on_attack_dragged(dir: Vector2, rel: Vector2) -> void:
 func _on_button(id: StringName, down: bool) -> void:
 	var g := _guide()
 	if g != null and down and id == g.touch_id():
-		g.press()   # game chạy lại trước, nút có tác dụng ngay
+		var dm := get_node_or_null("/root/DialogueManager")
+		if dm != null and dm.has_method("complete_guide"):
+			dm.call("complete_guide")
+		else:
+			g.press()   # game chạy lại trước, nút có tác dụng ngay
 	if WEAPON_BUTTONS.has(id):
 		if down and player != null and player.has_method("switch_weapon"):
 			player.call("switch_weapon", WEAPON_BUTTONS[id])

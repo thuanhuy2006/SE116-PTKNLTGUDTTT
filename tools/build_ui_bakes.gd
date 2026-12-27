@@ -2,10 +2,9 @@ extends SceneTree
 
 ## Vẽ sẵn phần hình tĩnh của UI thành ảnh (assets/ui/baked/) – trong game mỗi ảnh 1 lần vẽ thay cho hàng trăm / nghìn lệnh draw_*:
 ##   book_page_left / right.webp  ← InventoryUI.make_live_page (xấp giấy + giấy sần + thớ giấy + mép trang)
-##   dialogue_leaves.webp         ← DialogueBox.LeafCorners (live = true), ×2
 ##   skills/<vũ khí>_<basic|e|ult>.webp ← SkillIcons.draw (biểu tượng cây kỹ năng) – nút Đánh thường / E / R cảm ứng
 ## Chạy (CÓ renderer, không --headless), rồi mở editor / `--import` để nhập lại:
-##   godot --path . --script res://tools/build_ui_bakes.gd [-- skills]   (skills: chỉ dựng biểu tượng kỹ năng)
+##   godot --path . --script res://tools/build_ui_bakes.gd [-- skills]
 
 const OUT := "res://assets/ui/baked/"
 const ICONS := preload("res://ui/inventory/skill_icons.gd")
@@ -27,26 +26,6 @@ func _run() -> void:
 			var box := Rect2(Vector2.ZERO, Vector2(SKILL_PX, SKILL_PX))
 			c.draw.connect(func() -> void: ICONS.draw(c, box.grow(-SKILL_INSET), w, id))
 			await _bake(c, box.size, Vector2.ZERO, 1.0, "skills/%s_%s" % [String(w).to_lower(), id])
-	if OS.get_cmdline_user_args().has("skills"):
-		quit()
-		return
-	# Lần đầu chưa có ảnh thì script dưới không biên dịch được (preload ảnh) → đặt ảnh tạm trước
-	var missing := false
-	for f in ["dialogue_leaves"]:
-		if not FileAccess.file_exists(OUT + f + ".webp"):
-			Image.create(4, 4, false, Image.FORMAT_RGBA8).save_webp(OUT + f + ".webp")
-			missing = true
-	if missing:
-		print("Đã đặt ảnh tạm – chạy `--import` rồi chạy lại công cụ này")
-		quit(1)
-		return
-	var dlg: GDScript = load("res://ui/dialogue/dialogue_box.gd")
-	var lc: GDScript = dlg.get_script_constant_map()["LeafCorners"]
-	var lcc := lc.get_script_constant_map()
-	var leaves: Control = lc.new()
-	leaves.set("live", true)
-	leaves.size = Vector2(740, 150)
-	await _bake(leaves, Vector2((lcc["CELL_B"] as Rect2).end.x, (lcc["CELL_B"] as Rect2).end.y), Vector2.ZERO, float(lcc["BAKE_SCALE"]), "dialogue_leaves")
 	quit()
 
 

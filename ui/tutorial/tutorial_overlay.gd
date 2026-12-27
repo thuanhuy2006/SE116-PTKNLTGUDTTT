@@ -1,379 +1,271 @@
+@tool
 class_name TutorialOverlay
 extends CanvasLayer
 
-## Một bước hướng dẫn nút bấm: game dừng, cả màn tối đi, chỉ còn bong bóng thoại nhỏ sáng – điện thoại thì sáng thêm
-## đúng nút cần bấm – chờ người chơi bấm đúng nút rồi trở lại bình thường. DialogueManager mở bằng đoạn thoại
-## `"mode": "guide", "press": "<bước>"` (data/dialogue/*.json), tự dừng / chạy lại game.
-##
-## Máy tính: nuốt mọi phím khác; phím đúng thì phát `completed` TRƯỚC rồi để sự kiện đi tiếp → Foxy làm luôn động tác đó.
-## Điện thoại: TouchHost (group "touch_host") giữ nút hiện, chỉ nhận nút của bước này rồi gọi `press()`.
-## Esc / chữ "Bỏ qua" = bỏ bước đang hiện (không để ai kẹt).
+## Thành phần hướng dẫn nút bấm thụ động tác giả hoàn toàn trong `tutorial_overlay.tscn`.
+## - Lớp phủ tối `spotlight_dim.gdshader`, bong bóng giấy da `#F1E3C4` viền gỗ `#6A4726` + chỉ vàng `#CFA255`,
+##   chân dung tròn lồng `frame_portrait_ring.svg`, dãy nút phím hổ phách tối dựng sẵn và viên thuốc `"Esc · bỏ qua"`.
+## THỤ ĐỘNG (ADR 0004 / ADR 0006): không signal nghiệp vụ, không autoload, không input, không pause,
+## không `get_tree`, không `add_child`, không `load`/`preload`, không `connect(`, không `func _draw`.
 
-signal completed
-
-const LAYER := 55          # trên HUD / nút cảm ứng / túi đồ, dưới khung thoại (60)
-const MIN_TIME := 0.45     # bỏ qua phím bấm sẵn trước khi người chơi kịp thấy (đang chém liên tục thì không lướt mất bước)
-const BUBBLE_W := 330.0
-const DIM_SHADER := preload("res://ui/tutorial/spotlight_dim.gdshader")
-const AXES: Array[StringName] = [&"left", &"right", &"up", &"down"]
-
-## bước → {"action": action trên máy tính ("" = theo `key`), "touch": id nút cảm ứng ("stick" = cần xoay)}
-const STEPS := {
-	"move": {"action": &"", "touch": &"stick"},
-	"jump": {"action": &"jump", "touch": &"jump"},
-	"attack": {"action": &"attack", "touch": &"attack"},
-	"dash": {"action": &"dash", "touch": &"dash"},
-	"skill": {"action": &"skill_e", "touch": &"skill_e"},
-	"ult": {"action": &"ultimate", "touch": &"ultimate"},
-	"book": {"action": &"", "key": KEY_K, "touch": &"bag"},
-}
+const MIN_TIME := 0.45
+const MAX_KEY_SLOTS := 4
 
 var step := ""
+var _touch_target: StringName = &""
 var _t := 0.0
 var _open := false
-var _root: Control
-var _dim: ColorRect
-var _mat: ShaderMaterial
-var _bubble: PanelContainer
-var _tail: Polygon2D
-var _portrait: DialogueBox.Portrait
-var _name: Label
-var _text: RichTextLabel
-var _keys: HBoxContainer
-var _skip: Label
+var _viewport_size := Vector2(1152.0, 648.0)
+var _spot_center := Vector2.ZERO
+var _spot_radius := 0.0
 var _tw: Tween
+var _key_slots: Array[PanelContainer] = []
+var _or_labels: Array[Label] = []
+
+@onready var _root: Control = %Root
+@onready var _dim: ColorRect = %Dim
+@onready var _tail: Polygon2D = %Tail
+@onready var _bubble: PanelContainer = %Bubble
+@onready var _fallback_disc: Panel = %FallbackDisc
+@onready var _fallback_glyph: Label = %FallbackGlyph
+@onready var _portrait_art: TextureRect = %PortraitArt
+@onready var _speaker_name: Label = %SpeakerName
+@onready var _text: RichTextLabel = %Text
+@onready var _keys_row: HBoxContainer = %KeysRow
+@onready var _skip_pill: PanelContainer = %SkipPill
+@onready var _skip_label: Label = %SkipLabel
 
 
 func _ready() -> void:
-	layer = LAYER
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	process_priority = 90
-	add_to_group(&"tutorial_overlay")
-	_build()
-	_root.visible = false
+	_collect_key_pool()
+	_ensure_unique_dim_material()
+	apply_viewport_size(_viewport_size)
+
+
+func _collect_key_pool() -> void:
+	_key_slots.clear()
+	_or_labels.clear()
+	if _keys_row == null:
+		return
+	for i in MAX_KEY_SLOTS:
+		var slot := _keys_row.get_node_or_null("KeySlot_%d" % i) as PanelContainer
+		if slot != null:
+			_key_slots.append(slot)
+		if i > 0:
+			var lb := _keys_row.get_node_or_null("OrLabel_%d" % i) as Label
+			if lb != null:
+				_or_labels.append(lb)
+
+
+func _ensure_unique_dim_material() -> void:
+	if _dim != null and _dim.material is ShaderMaterial:
+		_dim.material = (_dim.material as ShaderMaterial).duplicate()
+
+
+## Host đẩy kích thước viewport hiện tại để căn bong bóng và shader vòng sáng.
+func apply_viewport_size(vs: Vector2) -> void:
+	if vs.x <= 0.0 or vs.y <= 0.0:
+		return
+	_viewport_size = vs
+	if _root != null:
+		_root.offset_left = 0.0
+		_root.offset_top = 0.0
+		_root.offset_right = 0.0
+		_root.offset_bottom = 0.0
+	_layout()
 
 
 func is_open() -> bool:
 	return _open
 
 
-## Đã hiện đủ lâu để nhận nút
 func is_ready() -> bool:
 	return _open and _t >= MIN_TIME
 
 
-## Nút cảm ứng của bước này ("" nếu không mở)
 func touch_id() -> StringName:
-	return STEPS[step]["touch"] if _open else &""
+	return _touch_target if _open else &""
 
 
-func _build() -> void:
-	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
-	_dim = ColorRect.new()
-	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mat = ShaderMaterial.new()
-	_mat.shader = DIM_SHADER
-	_dim.material = _mat
-	_root.add_child(_dim)
-	_tail = Polygon2D.new()
-	_tail.color = Color(1.0, 0.98, 0.925)
-	_root.add_child(_tail)
-	_bubble = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 0.98, 0.925)
-	sb.set_corner_radius_all(16)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 16
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	_bubble.add_theme_stylebox_override("panel", sb)
-	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_bubble)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	_bubble.add_child(row)
-	_portrait = DialogueBox.Portrait.new()
-	_portrait.custom_minimum_size = Vector2(68, 68)
-	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_portrait)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(col)
-	_name = Label.new()
-	_name.add_theme_font_size_override("font_size", 14)
-	col.add_child(_name)
-	_text = RichTextLabel.new()
-	_text.bbcode_enabled = true
-	_text.fit_content = true
-	_text.scroll_active = false
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size.x = BUBBLE_W
-	_text.add_theme_font_size_override("normal_font_size", 18)
-	_text.add_theme_font_size_override("bold_font_size", 18)
-	_text.add_theme_color_override("default_color", Color(0.17, 0.165, 0.15))
-	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_text)
-	_keys = HBoxContainer.new()
-	_keys.add_theme_constant_override("separation", 6)
-	col.add_child(_keys)
-	_skip = Label.new()
-	_skip.add_theme_font_size_override("font_size", 15)
-	_skip.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
-	_skip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_skip)
+func spotlight() -> Array:
+	if not _open or _spot_radius <= 0.0:
+		return [Vector2.ZERO, 0.0]
+	return [_spot_center, _spot_radius]
 
 
-## Dựng sẵn dưới màn tải (shader lớp tối + cỡ chữ của bong bóng) – lần mở đầu tiên khỏi khựng
-func warm(on: bool) -> void:
-	if _open:
-		return
-	_root.visible = on
-	_root.modulate.a = 1.0
-	if on:
-		_text.text = DialogueBox.WARM_CHARS + "[b]" + DialogueBox.WARM_CHARS + "[/b]"
+func get_skip_rect() -> Rect2:
+	if _skip_pill == null:
+		return Rect2()
+	return Rect2(_skip_pill.position, _skip_pill.get_combined_minimum_size()).grow(16.0)
 
 
-func open(step_id: String, speaker: Dictionary, text: String) -> void:
-	step = step_id
-	_t = 0.0
-	_open = true
-	var col: Color = speaker.get("color", Color.WHITE)
-	_portrait.setup(speaker)
-	_name.text = str(speaker.get("name", ""))
-	_name.add_theme_color_override("font_color", col.darkened(0.4))
-	# map đêm vốn đã tối: phủ nhẹ hơn, không thì mất hẳn Foxy và khung cảnh
-	var dn := get_node_or_null("/root/DayNight")
-	_mat.set_shader_parameter("dim", 0.42 if dn != null and dn.get("is_night") == true else 0.74)
-	_text.text = text.replace("[b]", "[b][color=#%s]" % col.darkened(0.5).to_html(false)).replace("[/b]", "[/color][/b]")
-	var touch := _host() != null
-	_fill_keys([] if touch else key_caps(step))
-	_skip.text = "Bỏ qua ›" if touch else "Esc – bỏ qua"
-	_bubble.reset_size()
-	_root.visible = true
-	if _tw and _tw.is_valid():
-		_tw.kill()
-	_root.modulate.a = 0.0
-	_tw = create_tween()
-	_tw.tween_property(_root, "modulate:a", 1.0, 0.22)
+func set_dim(amount: float) -> void:
+	if _dim != null and _dim.material is ShaderMaterial:
+		(_dim.material as ShaderMaterial).set_shader_parameter(&"dim", clampf(amount, 0.0, 1.0))
+
+
+func set_spotlight(center: Vector2, radius: float) -> void:
+	_spot_center = center
+	_spot_radius = maxf(0.0, radius)
 	_layout()
 
 
-## Người chơi đã bấm đúng (hoặc bỏ qua): game chạy lại ngay trong `completed`, lớp tối mờ đi
+## Chuẩn bị hiển thị dưới màn tải để nạp trước shader lớp tối và glyph tiếng Việt.
+func warm(on: bool, warm_text := "") -> void:
+	if _open or _root == null:
+		return
+	visible = on
+	_root.visible = on
+	_root.modulate.a = 1.0
+	if on and _text != null and warm_text != "":
+		_text.text = warm_text + "[b]" + warm_text + "[/b]"
+
+
+## Mở một bước hướng dẫn với dữ liệu người nói, phím hiển thị và nhãn bỏ qua do host cung cấp.
+func open_step(step_id: String, touch_target: StringName, speaker: Dictionary, text: String,
+		key_caps_list: Array[String], skip_text: String) -> void:
+	step = step_id
+	_touch_target = touch_target
+	_t = 0.0
+	_open = true
+	var col: Color = speaker.get("color", Color.WHITE)
+	_apply_portrait(speaker)
+	if _speaker_name != null:
+		_speaker_name.text = str(speaker.get("name", ""))
+		_speaker_name.add_theme_color_override("font_color", col.darkened(0.45))
+	if _text != null:
+		_text.text = text.replace("[b]", "[b][color=#%s]" % col.darkened(0.5).to_html(false)).replace("[/b]", "[/color][/b]")
+	_fill_key_pool(key_caps_list)
+	if _skip_label != null:
+		_skip_label.text = skip_text
+	if _bubble != null:
+		_bubble.reset_size()
+	if _skip_pill != null:
+		_skip_pill.reset_size()
+	visible = true
+	if _root != null:
+		_root.visible = true
+		if _tw != null and _tw.is_valid():
+			_tw.kill()
+		_root.modulate.a = 0.0
+		_tw = create_tween()
+		_tw.tween_property(_root, "modulate:a", 1.0, 0.22)
+	_layout()
+
+
+## Kết thúc bước hướng dẫn đang mở và làm mờ dần lớp phủ.
 func press() -> void:
 	if not _open:
 		return
 	_open = false
-	if _tw and _tw.is_valid():
+	_spot_radius = 0.0
+	if _tw != null and _tw.is_valid():
 		_tw.kill()
+	if _root == null:
+		visible = false
+		return
 	_tw = create_tween()
 	_tw.tween_property(_root, "modulate:a", 0.0, 0.18)
 	_tw.tween_callback(func() -> void:
 		if not _open:
-			_root.visible = false)
-	completed.emit()
+			if _root != null:
+				_root.visible = false
+			visible = false)
 
 
-func _host() -> Node:
-	return get_tree().get_first_node_in_group(&"touch_host")
+func _apply_portrait(sp: Dictionary) -> void:
+	var tex := sp.get("portrait_tex") as Texture2D
+	var col: Color = sp.get("color", Color(0.35, 0.26, 0.18))
+	var glyph := str(sp.get("glyph", str(sp.get("name", "?")).substr(0, 1)))
+	if _portrait_art != null:
+		_portrait_art.texture = tex
+		_portrait_art.visible = tex != null
+	if _fallback_disc != null:
+		var sb := _fallback_disc.get_theme_stylebox("panel") as StyleBoxFlat
+		if sb != null:
+			var dup := sb.duplicate() as StyleBoxFlat
+			dup.bg_color = col.darkened(0.28)
+			_fallback_disc.add_theme_stylebox_override("panel", dup)
+		_fallback_disc.visible = tex == null
+	if _fallback_glyph != null:
+		_fallback_glyph.text = glyph
+		_fallback_glyph.add_theme_font_size_override("font_size", 28 if glyph.length() <= 1 else 18)
+		_fallback_glyph.visible = tex == null
 
 
-# ---------------------------------------------------------------- bố cục
-
-## Vòng sáng quanh nút cần bấm (px màn hình): [tâm, bán kính]; bán kính 0 = không có nút trên màn hình
-func spotlight() -> Array:
-	var host := _host()
-	if host == null or not _open:
-		return [Vector2.ZERO, 0.0]
-	var ctl := host.call("guide_control", touch_id()) as Control
-	if ctl == null or not ctl.is_visible_in_tree():
-		return [Vector2.ZERO, 0.0]
-	var r := ctl.get_global_rect()
-	return [r.get_center(), minf(r.size.x, r.size.y) * 0.5 * 1.16 + 6.0]
+func _fill_key_pool(caps: Array[String]) -> void:
+	if _keys_row == null:
+		return
+	var shown_count := mini(caps.size(), _key_slots.size())
+	_keys_row.visible = shown_count > 0
+	for i in _key_slots.size():
+		var slot := _key_slots[i]
+		var active := i < shown_count
+		slot.visible = active
+		if i > 0 and (i - 1) < _or_labels.size():
+			_or_labels[i - 1].visible = active and step != "move"
+		if not active:
+			continue
+		var cap := caps[i]
+		var lbl := slot.get_node_or_null("KeyLabel") as Label
+		var mouse := slot.get_node_or_null("MouseIcon") as Control
+		var is_mouse := cap.begins_with("mouse")
+		if lbl != null:
+			lbl.visible = not is_mouse
+			lbl.text = cap
+		if mouse != null:
+			mouse.visible = is_mouse
+			if is_mouse:
+				var left_hot := mouse.get_node_or_null("LeftHot") as Panel
+				var right_hot := mouse.get_node_or_null("RightHot") as Panel
+				if left_hot != null:
+					left_hot.visible = cap == "mouse1"
+				if right_hot != null:
+					right_hot.visible = cap == "mouse2"
+		slot.custom_minimum_size = Vector2(108.0, 36.0) if cap == "Space" else Vector2(36.0, 36.0)
 
 
 func _layout() -> void:
-	var vs := _root.get_viewport_rect().size
-	var sp := spotlight()
-	var c: Vector2 = sp[0]
-	var rad: float = sp[1]
-	_mat.set_shader_parameter(&"rect_size", vs)
-	_mat.set_shader_parameter(&"hole", Vector3(c.x, c.y, rad))
-	_mat.set_shader_parameter(&"clock", _t)
+	if _dim == null or _bubble == null or _tail == null or _skip_pill == null:
+		return
+	var vs := _viewport_size
+	if _dim.material is ShaderMaterial:
+		var dm := _dim.material as ShaderMaterial
+		dm.set_shader_parameter(&"rect_size", vs)
+		dm.set_shader_parameter(&"hole", Vector3(_spot_center.x, _spot_center.y, _spot_radius))
+		dm.set_shader_parameter(&"clock", _t)
 	var b := _bubble.get_combined_minimum_size()
 	_bubble.size = b
-	_tail.visible = rad > 0.0
-	if rad > 0.0:
-		# ngay trên vòng sáng (hết chỗ thì xuống dưới), lệch về phía giữa màn hình; đuôi chỉ vào nút
-		var above := c.y - rad - 26.0 - b.y >= 12.0
-		var x := clampf(c.x - b.x * (0.78 if c.x > vs.x * 0.5 else 0.22), 12.0, vs.x - b.x - 12.0)
-		var y := c.y - rad - 26.0 - b.y if above else c.y + rad + 26.0
+	var ss := _skip_pill.get_combined_minimum_size()
+	_skip_pill.size = ss
+	_tail.visible = _spot_radius > 0.0
+	if _spot_radius > 0.0:
+		var above := _spot_center.y - _spot_radius - 26.0 - b.y >= 12.0
+		var x := clampf(_spot_center.x - b.x * (0.78 if _spot_center.x > vs.x * 0.5 else 0.22), 12.0, vs.x - b.x - 12.0)
+		var y := _spot_center.y - _spot_radius - 26.0 - b.y if above else _spot_center.y + _spot_radius + 26.0
 		_bubble.position = Vector2(x, y).round()
-		var tx := clampf(c.x, x + 28.0, x + b.x - 28.0)
+		var tx := clampf(_spot_center.x, x + 28.0, x + b.x - 28.0)
 		var edge := y + b.y - 1.0 if above else y + 1.0
-		_tail.polygon = PackedVector2Array([Vector2(tx - 11, edge), Vector2(tx + 11, edge), Vector2(lerpf(tx, c.x, 0.4), edge + (17.0 if above else -17.0))])
+		_tail.polygon = PackedVector2Array([
+			Vector2(tx - 11.0, edge),
+			Vector2(tx + 11.0, edge),
+			Vector2(lerpf(tx, _spot_center.x, 0.4), edge + (17.0 if above else -17.0)),
+		])
+		# Đặt viên thuốc bỏ qua ở phía đối diện vòng sáng để không che nút cần bấm
+		var skip_y := (y - ss.y - 8.0) if above else (y + b.y + 8.0)
+		if skip_y < 8.0 or skip_y + ss.y > vs.y - 8.0:
+			skip_y = 14.0
+		_skip_pill.position = Vector2(clampf(x + b.x - ss.x, 12.0, vs.x - ss.x - 12.0), skip_y).round()
 	else:
-		_bubble.position = Vector2((vs.x - b.x) * 0.5, vs.y * 0.66 - b.y * 0.5).round()
-	var ss := _skip.get_combined_minimum_size()
-	# chỗ trống giữa-trên: không đè nút nào của bản điện thoại
-	_skip.position = Vector2((vs.x - ss.x) * 0.5, 18.0).round()
-
-
-func _skip_rect() -> Rect2:
-	return Rect2(_skip.position, _skip.get_combined_minimum_size()).grow(16.0)
+		var bx := (vs.x - b.x) * 0.5
+		var by := vs.y * 0.66 - b.y * 0.5
+		_bubble.position = Vector2(bx, by).round()
+		_skip_pill.position = Vector2(clampf(_bubble.position.x + b.x - ss.x, 12.0, vs.x - ss.x - 12.0), _bubble.position.y + b.y + 8.0).round()
 
 
 func _process(delta: float) -> void:
-	if not _open:
+	if Engine.is_editor_hint() or not _open:
 		return
 	_t += minf(delta, 0.05)
-	_layout()
-	# cần xoay / phím di chuyển: đang giữ cũng tính (khỏi phải nhả ra bấm lại)
-	if step == "move" and is_ready():
-		for a in AXES:
-			if InputMap.has_action(a) and Input.get_action_strength(a) > 0.35:
-				press()
-				return
-
-
-# ---------------------------------------------------------------- nhận phím (máy tính)
-
-func _input(event: InputEvent) -> void:
-	if not _open:
-		return
-	var touch := _host() != null
-	var tap := Vector2.INF
-	if event is InputEventScreenTouch and event.pressed:
-		tap = (event as InputEventScreenTouch).position
-	elif event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		tap = (event as InputEventMouseButton).position
-	if tap != Vector2.INF and is_ready() and _skip_rect().has_point(tap):
-		get_viewport().set_input_as_handled()
-		press()
-		return
-	if touch:   # TouchControls đọc chạm, TouchHost lọc nút
-		return
-	if not (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton or event is InputEventAction):
-		return
-	if not event.is_pressed():   # nhả phím giữ từ trước: để lọt, không thì Foxy kẹt phím
-		return
-	if is_ready() and not event.is_echo():
-		if event.is_action_pressed(&"ui_cancel"):
-			get_viewport().set_input_as_handled()
-			press()
-			return
-		if _matches(event):
-			press()   # game chạy lại rồi sự kiện đi tiếp → Foxy thực hiện đúng động tác vừa bấm
-			return
-	for a in AXES:    # phím di chuyển cứ giữ được, hết bước là Foxy chạy tiếp
-		if InputMap.has_action(a) and event.is_action(a):
-			return
-	get_viewport().set_input_as_handled()
-
-
-func _matches(event: InputEvent) -> bool:
-	var s: Dictionary = STEPS[step]
-	if s.has("key"):
-		var k := event as InputEventKey
-		return k != null and (k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode) == int(s["key"])
-	var action: StringName = s["action"]
-	return action != &"" and InputMap.has_action(action) and event.is_action_pressed(action)
-
-
-# ---------------------------------------------------------------- hình phím (máy tính)
-
-## Phím của bước theo Input Map hiện tại (người chơi có thể đã đổi phím): chữ trên phím, hoặc "mouse1" / "mouse2"
-static func key_caps(step_id: String) -> Array[String]:
-	var out: Array[String] = []
-	var s: Dictionary = STEPS[step_id]
-	if s.has("key"):
-		out.append(OS.get_keycode_string(int(s["key"])))
-		return out
-	var actions: Array = [&"up", &"left", &"down", &"right"] if step_id == "move" else [s["action"]]
-	for a: StringName in actions:
-		if not InputMap.has_action(a):
-			continue
-		for ev in InputMap.action_get_events(a):
-			var cap := event_cap(ev)
-			if cap != "" and not out.has(cap):
-				out.append(cap)
-				if step_id == "move":   # 1 phím / hướng
-					break
-	return out
-
-
-static func event_cap(ev: InputEvent) -> String:
-	if ev is InputEventMouseButton:
-		var b := (ev as InputEventMouseButton).button_index
-		return "mouse%d" % b if b == MOUSE_BUTTON_LEFT or b == MOUSE_BUTTON_RIGHT else ""
-	if ev is InputEventKey:
-		var k := ev as InputEventKey
-		var code := k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
-		return OS.get_keycode_string(code)
-	return ""
-
-
-func _fill_keys(caps: Array) -> void:
-	for c in _keys.get_children():
-		_keys.remove_child(c)
-		c.queue_free()
-	_keys.visible = not caps.is_empty()
-	for i in caps.size():
-		if i > 0 and step != "move":
-			var lb := Label.new()
-			lb.text = "hoặc"
-			lb.add_theme_font_size_override("font_size", 15)
-			lb.add_theme_color_override("font_color", Color(0.42, 0.38, 0.32))
-			_keys.add_child(lb)
-		var cap := KeyCap.new()
-		cap.label = str(caps[i])
-		_keys.add_child(cap)
-
-
-## Một phím bàn phím, hoặc con chuột tô sáng nút trái ("mouse1") / phải ("mouse2")
-class KeyCap extends Control:
-	var label := ""
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var w := 34.0
-		if label.begins_with("mouse"):
-			w = 28.0
-		elif label.length() > 1:
-			w = get_theme_default_font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 26.0
-			if label == "Space":
-				w = 110.0
-		custom_minimum_size = Vector2(w, 38)
-
-	func _draw() -> void:
-		var ink := Color(0.24, 0.2, 0.16)
-		if label.begins_with("mouse"):
-			var body := StyleBoxFlat.new()
-			body.bg_color = Color.WHITE
-			body.border_color = ink
-			body.set_border_width_all(2)
-			body.set_corner_radius_all(13)
-			draw_style_box(body, Rect2(1, 1, 26, 36))
-			var hot := StyleBoxFlat.new()
-			hot.bg_color = Color(0.95, 0.55, 0.15)
-			var left := label == "mouse1"
-			hot.corner_radius_top_left = 10 if left else 1
-			hot.corner_radius_top_right = 1 if left else 10
-			draw_style_box(hot, Rect2(4 if left else 15, 4, 9, 13))
-			draw_line(Vector2(14, 3), Vector2(14, 18), ink, 2.0)
-			draw_line(Vector2(3, 18), Vector2(25, 18), ink, 2.0)
-			return
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color.WHITE
-		sb.border_color = ink
-		sb.set_border_width_all(2)
-		sb.border_width_bottom = 5
-		sb.set_corner_radius_all(7)
-		draw_style_box(sb, Rect2(Vector2.ZERO, size))
-		var f := get_theme_default_font()
-		var tw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		draw_string(f, Vector2((size.x - tw) * 0.5, 23), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+	if _dim != null and _dim.material is ShaderMaterial:
+		(_dim.material as ShaderMaterial).set_shader_parameter(&"clock", _t)

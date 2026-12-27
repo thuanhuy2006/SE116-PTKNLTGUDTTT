@@ -55,6 +55,8 @@ const COMPONENT_REGISTRY: Array[Dictionary] = [
 	{"path": "res://ui/inventory/skill_tree_page.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/inventory/skill_node_card.gd", "connects": 0, "tool": true},
 	{"path": "res://ui/inventory/skill_icons.gd", "connects": 0, "tool": false},
+	{"path": "res://ui/dialogue/dialogue_box.gd", "connects": 0, "tool": true},
+	{"path": "res://ui/tutorial/tutorial_overlay.gd", "connects": 0, "tool": true},
 ]
 
 
@@ -414,6 +416,14 @@ func _run() -> void:
 	for entry: Dictionary in COMPONENT_REGISTRY:
 		# Ép kiểu tường minh để lỗi registry hiện ra ngay tại đây, không lọt vào check_script_clean.
 		check_script_clean(String(entry["path"]), int(entry["connects"]), bool(entry["tool"]))
+	for passive_path: String in ["res://ui/dialogue/dialogue_box.gd", "res://ui/tutorial/tutorial_overlay.gd"]:
+		var p_src := strip_comments(FileAccess.get_file_as_string(passive_path))
+		var has_signal := false
+		for ln: String in p_src.split("\n"):
+			if ln.lstrip(" \t").begins_with("signal "):
+				has_signal = true
+		check(not has_signal and not p_src.contains("DialogueManager") and not p_src.contains("DayNight"),
+			"%s: không khai báo signal, không chứa DialogueManager/DayNight" % passive_path.get_file())
 	check_host_clean("res://ui/title/title_screen.gd", false)
 	check_host_clean("res://ui/options/options_screen.gd", false)
 	check_host_clean("res://ui/level_select/level_select.gd", true)
