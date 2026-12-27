@@ -5,8 +5,8 @@ extends Control
 ## Cụm trạng thái người chơi (trên-trái) dùng khung cáo ngang 8 tinh thể (frame_player_fox.webp
 ## và mask_player_fox_apertures.webp). Toàn bộ hiệu ứng đổ màu và hào quang dùng hai shader
 ## GL Compatibility gắn sẵn trong scene: BehindReadyAura (hào quang mặt trời khi nộ đầy 100% và
-## quầng sáng sau mỗi tinh thể đạt 4/4) cùng GaugeFills (rãnh HP ống trụ có vệt mất máu, huy
-## hiệu nộ chân cáo và 8 tinh thể 4 điểm mỗi viên). Hạt lửa CrystalFire_0..7 đặt phía sau
+## quầng sáng sau mỗi tinh thể đầy) cùng GaugeFills (rãnh HP ống trụ có vệt mất máu, huy
+## hiệu nộ chân cáo và 8 tinh thể tỷ lệ theo tổng năng lượng). Hạt lửa CrystalFire_0..7 đặt phía sau
 ## GaugeFills và Frame để giữ sắc nét từng mặt cắt tinh thể.
 ## Đặc tả nguồn: ADR 0004, ADR 0008, ADR 0009 và Ticket 06.
 
@@ -70,11 +70,6 @@ const BLINK_HALF_PERIOD := 0.08
 @export var ult_potion_texture: Texture2D = null:
 	set(v):
 		ult_potion_texture = v
-		_apply_frame_textures()
-
-@export var crystal_texture: Texture2D = null:
-	set(v):
-		crystal_texture = v
 		_apply_frame_textures()
 
 @export_group("Avatar")
@@ -180,7 +175,7 @@ const BLINK_HALF_PERIOD := 0.08
 		_sync_shaders()
 
 @export_group("Weapon Gauge")
-## Giá trị xem trước của 8 tinh thể năng lượng (mỗi tinh thể 4 điểm, tối đa 32 điểm).
+## Giá trị xem trước của 8 tinh thể năng lượng (mỗi tinh thể chiếm 1/8 thanh năng lượng).
 @export var weapon_value: float = 20.0:
 	set(v):
 		weapon_value = v
@@ -192,6 +187,10 @@ const BLINK_HALF_PERIOD := 0.08
 		weapon_max_value = v
 		if is_node_ready():
 			_sync_weapon_preview()
+## Thời gian trượt mượt mực năng lượng giữa hai giá trị (0 = nhảy tức thì).
+@export var weapon_smooth_duration: float = 0.14:
+	set(v):
+		weapon_smooth_duration = maxf(0.0, v)
 @export var weapon_show_value: bool = false
 @export var weapon_highlight_full: bool = true:
 	set(v):
@@ -231,10 +230,12 @@ var _viewport_height := 0.0
 var _hp_damage_value := 100.0
 var _hp_damage_alpha := 1.0
 var _hp_heal_flash := 0.0
+var _weapon_display_crystals := 8.0
 var _blink_tween: Tween
 var _phase_tween: Tween
 var _drain_tween: Tween
 var _heal_tween: Tween
+var _weapon_tween: Tween
 var _crystal_fires: Array[CPUParticles2D] = []
 
 @onready var _aura_rect: ColorRect = %BehindReadyAura
@@ -257,6 +258,8 @@ func _ready() -> void:
 	ultimate_current = clampf(ultimate_value, 0.0, ultimate_max) if ultimate_max > 0.0 else 0.0
 	weapon_max = weapon_max_value
 	weapon_current = clampf(weapon_value, 0.0, weapon_max) if weapon_max > 0.0 else 0.0
+	_kill_weapon_tween()
+	_weapon_display_crystals = _weapon_target_crystals()
 	_apply_frame_textures()
 	_apply_avatar()
 	_apply_ult_key_label()
@@ -392,12 +395,22 @@ func set_ultimate(current: float, max_val: float) -> void:
 	_sync_particles()
 
 
-## Cập nhật năng lượng 8 tinh thể vũ khí (luôn 4 điểm mỗi tinh thể; chỉ phát sáng khi đủ 4/4).
+## Cập nhật năng lượng 8 tinh thể vũ khí (tỷ lệ theo max_val; trượt mượt và chỉ phát sáng khi tinh thể đầy 1.0).
 func set_weapon_resource(current: float, max_val: float) -> void:
 	weapon_max = max_val
 	weapon_current = clampf(current, 0.0, max_val) if max_val > 0.0 else 0.0
-	_sync_shaders()
-	_sync_particles()
+	var target := _weapon_target_crystals()
+	if Engine.is_editor_hint() or not is_inside_tree() or weapon_smooth_duration <= 0.0 \
+			or is_equal_approx(_weapon_display_crystals, target):
+		_kill_weapon_tween()
+		_weapon_display_crystals = target
+		_sync_shaders()
+		_sync_particles()
+		return
+	_kill_weapon_tween()
+	_weapon_tween = create_tween()
+	_weapon_tween.tween_method(_set_weapon_display_crystals, _weapon_display_crystals, target, weapon_smooth_duration) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 ## Đổi tông màu tinh thể năng lượng theo vũ khí đang cầm.
@@ -454,10 +467,28 @@ func _sync_ult_preview() -> void:
 func _sync_weapon_preview() -> void:
 	if not Engine.is_editor_hint():
 		return
+	_kill_weapon_tween()
 	weapon_max = weapon_max_value
 	weapon_current = clampf(weapon_value, 0.0, weapon_max) if weapon_max > 0.0 else 0.0
+	_weapon_display_crystals = _weapon_target_crystals()
 	_sync_shaders()
 	_sync_particles()
+
+
+func _weapon_target_crystals() -> float:
+	return clampf(weapon_current / weapon_max, 0.0, 1.0) * float(CRYSTAL_COUNT) if weapon_max > 0.0 else 0.0
+
+
+func _set_weapon_display_crystals(v: float) -> void:
+	_weapon_display_crystals = clampf(v, 0.0, float(CRYSTAL_COUNT))
+	_sync_shaders()
+	_sync_particles()
+
+
+func _kill_weapon_tween() -> void:
+	if _weapon_tween != null:
+		_weapon_tween.kill()
+		_weapon_tween = null
 
 
 func _reapply_layout() -> void:
@@ -476,7 +507,6 @@ func _apply_frame_textures() -> void:
 		var gm := _gauge_fills.material as ShaderMaterial
 		gm.set_shader_parameter("mask_tex", mask_texture)
 		gm.set_shader_parameter("ult_potion_tex", ult_potion_texture)
-		gm.set_shader_parameter("crystal_tex", crystal_texture)
 
 
 func _apply_avatar() -> void:
@@ -520,7 +550,7 @@ func _sync_shaders() -> void:
 	var hp_r := _hp_ratio()
 	var dmg_r := maxf(hp_r, _hp_damage_ratio())
 	var ult_r := _ult_ratio()
-	var energy := clampf(weapon_current, 0.0, float(CRYSTAL_COUNT * 4))
+	var crystals := clampf(_weapon_display_crystals, 0.0, float(CRYSTAL_COUNT))
 	var ult_glow := 1.0 if (ultimate_glow_when_full and ultimate_full_effect > 0) else 0.0
 	var cryst_glow := 1.0 if (weapon_glow_when_full and weapon_full_effect > 0) else 0.0
 
@@ -535,7 +565,7 @@ func _sync_shaders() -> void:
 		gm.set_shader_parameter("hp_bg_color", health_bg_color)
 		gm.set_shader_parameter("ult_ratio", ult_r)
 		gm.set_shader_parameter("ult_glow_enabled", ult_glow)
-		gm.set_shader_parameter("weapon_energy", energy)
+		gm.set_shader_parameter("weapon_crystals", crystals)
 		gm.set_shader_parameter("crystal_glow_enabled", cryst_glow)
 		gm.set_shader_parameter("crystal_color", weapon_crystal_color)
 		gm.set_shader_parameter("crystal_empty_color", weapon_crystal_empty_color)
@@ -545,7 +575,7 @@ func _sync_shaders() -> void:
 		am.set_shader_parameter("ult_ratio", ult_r)
 		am.set_shader_parameter("ult_glow_enabled", ult_glow)
 		am.set_shader_parameter("ult_glow_color", ultimate_glow_color)
-		am.set_shader_parameter("weapon_energy", energy)
+		am.set_shader_parameter("weapon_crystals", crystals)
 		am.set_shader_parameter("crystal_glow_enabled", cryst_glow)
 		am.set_shader_parameter("crystal_color", weapon_crystal_color)
 
@@ -556,10 +586,10 @@ func _sync_particles() -> void:
 	var ult_full := _ult_ratio() >= 0.999 and ultimate_glow_when_full and ultimate_full_effect > 0
 	if _ult_sparks != null:
 		_ult_sparks.emitting = ult_full
-	var energy := clampf(weapon_current, 0.0, float(CRYSTAL_COUNT * 4))
+	var crystals := clampf(_weapon_display_crystals, 0.0, float(CRYSTAL_COUNT))
 	var glow_on := weapon_glow_when_full and weapon_full_effect > 0
 	for i in _crystal_fires.size():
-		var fill_i := clampf((energy - float(i) * 4.0) / 4.0, 0.0, 1.0)
+		var fill_i := clampf(crystals - float(i), 0.0, 1.0)
 		_crystal_fires[i].emitting = glow_on and fill_i >= 0.999
 
 

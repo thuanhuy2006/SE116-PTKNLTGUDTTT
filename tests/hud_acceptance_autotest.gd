@@ -220,11 +220,11 @@ func _section_authored_preview() -> void:
 	var gm := fills.material as ShaderMaterial
 	var mask_tex := gm.get_shader_parameter("mask_tex") as Texture2D if gm != null else null
 	var pot_tex := gm.get_shader_parameter("ult_potion_tex") as Texture2D if gm != null else null
-	var cryst_tex := gm.get_shader_parameter("crystal_tex") as Texture2D if gm != null else null
 	check(mask_tex != null and mask_tex.resource_path == "res://assets/ui/mask_player_fox_apertures.webp"
-		and pot_tex != null and pot_tex.resource_path == "res://assets/ui/fill_totem_ult_potion.webp"
-		and cryst_tex != null and cryst_tex.resource_path == "res://assets/ui/fill_totem_crystal.webp",
-		"cluster: GaugeFills shader gắn đủ mask, ult_potion và crystal texture")
+		and pot_tex != null and pot_tex.resource_path == "res://assets/ui/fill_totem_ult_potion.webp",
+		"cluster: GaugeFills shader gắn đủ mask và ult_potion texture")
+	check(cluster.get("crystal_texture") == null and not FileAccess.file_exists("res://assets/ui/fill_totem_crystal.webp"),
+		"cluster: đã gỡ bỏ texture năng lượng cũ fill_totem_crystal.webp")
 	check(key_lbl.text == "R", "cluster: UltKeyLabel authored chữ 'R'")
 	check(hp_lbl.text == "100 / 100", "cluster: HpReadout authored '100 / 100'")
 	cluster.free()
@@ -374,21 +374,59 @@ func _section_fox_cluster_behavior() -> void:
 	var fires := cluster.get_node("%CrystalFire") as Control
 	var sparks := cluster.get_node("%UltReadySparks") as CPUParticles2D
 
-	# Kiểm tra quy tắc khóa cứng: tinh thể chỉ cháy khi đạt đúng 4/4 điểm (không tính chi phí lẻ)
-	cluster.call("set_weapon_resource", 11.5, 32.0)
+	# Kiểm tra tỷ lệ 8 tinh thể trên toàn bộ thanh năng lượng + trượt mượt + lửa chỉ bật khi viên đầy 1.0
+	cluster.call("set_weapon_resource", 0.0, 20.0)
+	await frames(16)
+	check(is_equal_approx(float(gmat.get_shader_parameter("weapon_crystals")), 0.0)
+		and not fires.get_node("CrystalFire_0").emitting,
+		"0/20 năng lượng: weapon_crystals = 0.0 và tắt lửa cả 8 tinh thể")
+
+	cluster.call("set_weapon_resource", 20.0, 20.0)
 	await frames(2)
-	check(fires.get_node("CrystalFire_0").emitting
+	var mid_crystals := float(gmat.get_shader_parameter("weapon_crystals"))
+	check(mid_crystals > 0.0 and mid_crystals < 8.0,
+		"0 -> 20/20 trượt mượt giữa chừng sau 2 khung (thực tế %.2f)" % mid_crystals)
+	await frames(16)
+	var all_lit := true
+	for i in 8:
+		if not fires.get_node("CrystalFire_%d" % i).emitting:
+			all_lit = false
+	check(is_equal_approx(float(gmat.get_shader_parameter("weapon_crystals")), 8.0) and all_lit,
+		"20/20 năng lượng: lấp đầy đủ 8 tinh thể và bật lửa cả 8 viên")
+
+	cluster.call("set_weapon_resource", 1.0, 20.0)
+	await frames(16)
+	check(absf(float(gmat.get_shader_parameter("weapon_crystals")) - 0.4) <= 0.01
+		and not fires.get_node("CrystalFire_0").emitting,
+		"1/20 năng lượng: tinh thể #1 đầy 0.4 (chưa bật lửa)")
+
+	cluster.call("set_weapon_resource", 7.0, 20.0)
+	await frames(16)
+	check(absf(float(gmat.get_shader_parameter("weapon_crystals")) - 2.8) <= 0.01
+		and fires.get_node("CrystalFire_0").emitting
 		and fires.get_node("CrystalFire_1").emitting
 		and not fires.get_node("CrystalFire_2").emitting
 		and not fires.get_node("CrystalFire_7").emitting,
-		"11.5 năng lượng: chỉ 2 tinh thể đạt 4/4 phát lửa (tinh thể #3 ở 3.5/4 tắt lửa)")
-	cluster.call("set_weapon_resource", 12.0, 32.0)
-	await frames(2)
-	check(fires.get_node("CrystalFire_2").emitting and not fires.get_node("CrystalFire_3").emitting,
-		"12.0 năng lượng: tinh thể #3 đạt đúng 4/4 bật lửa")
-	check(is_equal_approx(float(gmat.get_shader_parameter("weapon_energy")), 12.0)
-		and is_equal_approx(float(amat.get_shader_parameter("weapon_energy")), 12.0),
-		"weapon_energy đẩy đồng bộ tới cả hai shader")
+		"7/20 năng lượng: 2.8 tinh thể -> chỉ 2 viên đầy phát lửa (viên #3 ở 0.8 tắt lửa)")
+
+	cluster.call("set_weapon_resource", 7.5, 20.0)
+	await frames(16)
+	check(absf(float(gmat.get_shader_parameter("weapon_crystals")) - 3.0) <= 0.01
+		and fires.get_node("CrystalFire_2").emitting
+		and not fires.get_node("CrystalFire_3").emitting,
+		"7.5/20 năng lượng: 3.0 tinh thể -> viên #3 vừa đầy bật lửa")
+	check(is_equal_approx(float(gmat.get_shader_parameter("weapon_crystals")), 3.0)
+		and is_equal_approx(float(amat.get_shader_parameter("weapon_crystals")), 3.0),
+		"weapon_crystals đẩy đồng bộ tới cả hai shader")
+
+	cluster.call("set_weapon_resource", 30.0, 30.0)
+	await frames(16)
+	var endless_lit := true
+	for i in 8:
+		if not fires.get_node("CrystalFire_%d" % i).emitting:
+			endless_lit = false
+	check(is_equal_approx(float(gmat.get_shader_parameter("weapon_crystals")), 8.0) and endless_lit,
+		"30/30 năng lượng (Vô Tận): lấp đầy đủ 8 tinh thể và bật lửa cả 8 viên")
 
 	# Nộ 100% -> tia sáng + hạt vàng
 	cluster.call("set_ultimate", 100.0, 100.0)

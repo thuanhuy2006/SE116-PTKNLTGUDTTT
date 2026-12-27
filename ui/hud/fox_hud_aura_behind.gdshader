@@ -2,12 +2,12 @@ shader_type canvas_item;
 render_mode blend_add;
 
 // Hào quang nền đặt PHÍA SAU lớp đổ màu và khung HUD cáo ngang 8 tinh thể (GL Compatibility):
-// - Tinh thể đầy 4/4: quầng sáng mềm tỏa ra sau từng viên, không che mặt cắt tinh thể.
+// - Tinh thể đầy (1.0): quầng sáng mềm tỏa ra sau từng viên, không che mặt cắt tinh thể.
 // - Nộ đầy 100%: tia sáng mặt trời vàng ấm xoay chậm sau viền huy hiệu chân cáo.
 
 uniform float ult_ratio : hint_range(0.0, 1.0) = 0.0;
 uniform float ult_glow_enabled : hint_range(0.0, 1.0) = 1.0;
-uniform float weapon_energy : hint_range(0.0, 32.0) = 20.0;
+uniform float weapon_crystals : hint_range(0.0, 8.0) = 8.0;
 uniform float crystal_glow_enabled : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 crystal_color : source_color = vec4(0.22, 0.72, 1.0, 1.0);
 uniform vec4 ult_glow_color : source_color = vec4(1.0, 0.74, 0.16, 1.0);
@@ -38,7 +38,7 @@ float crystal_fill_for(int idx) {
 	if (ov >= 0.0) {
 		return clamp(ov, 0.0, 1.0);
 	}
-	return clamp((weapon_energy - float(idx) * 4.0) / 4.0, 0.0, 1.0);
+	return clamp(weapon_crystals - float(idx), 0.0, 1.0);
 }
 
 void fragment() {
@@ -66,7 +66,7 @@ void fragment() {
 		glow += (ult_glow_color.rgb * (ring + wide) + gold_core * sunburst) * pulse;
 	}
 
-	// 2. Quầng sáng sau từng tinh thể đã đầy 4/4
+	// 2. Quầng sáng sau từng tinh thể đã đầy hoàn toàn
 	if (crystal_glow_enabled > 0.5) {
 		float cxs[8] = float[8](0.4843, 0.5340, 0.5838, 0.6336, 0.6835, 0.7333, 0.7830, 0.8331);
 		for (int i = 0; i < 8; i++) {

@@ -1007,9 +1007,11 @@ func _section_setters() -> void:
 	check(hp_readout.text == "80 / 100", "readout '80 / 100'")
 
 	hud.call("set_weapon_resource", 2.0, 3.0)
+	await frames(16)
 	check(float(cluster.get("weapon_current")) == 2.0 and float(cluster.get("weapon_max")) == 3.0, "set_weapon_resource(2,3)")
-	check(is_equal_approx(float(gmat.get_shader_parameter("weapon_energy")), 2.0),
-		"weapon_energy shader = 2.0 (thực tế %.2f)" % float(gmat.get_shader_parameter("weapon_energy")))
+	var exp_crystals := 2.0 / 3.0 * 8.0
+	check(absf(float(gmat.get_shader_parameter("weapon_crystals")) - exp_crystals) <= 0.02,
+		"weapon_crystals shader ≈ %.3f (thực tế %.3f)" % [exp_crystals, float(gmat.get_shader_parameter("weapon_crystals"))])
 
 	var colors: Array = hud.get("weapon_colors")
 	check(colors.size() >= 4 and (colors[0] as Color).is_equal_approx(Color("#58ACF0"))
@@ -1031,6 +1033,14 @@ func _section_setters() -> void:
 		and (full_colors[3] as Color).is_equal_approx(Color("#CE93D8")),
 		"weapon_full_colors khớp chuẩn (Sword #73B8F0, Fan #A5D6A7, Gun #FFD180, Hammer #CE93D8)")
 	hud.call("set_weapon_resource", 20.0, 20.0)
+	await frames(16)
+	var fires := cluster.get_node("%CrystalFire") as Control
+	var all_burning := true
+	for i in 8:
+		if not fires.get_node("CrystalFire_%d" % i).emitting:
+			all_burning = false
+	check(is_equal_approx(float(gmat.get_shader_parameter("weapon_crystals")), 8.0) and all_burning,
+		"20/20 năng lượng → weapon_crystals = 8.0 và cả 8 tinh thể phát lửa")
 	var color_ok := true
 	for i in 4:
 		hud.call("set_active_weapon", i)

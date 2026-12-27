@@ -6,7 +6,6 @@
 [ext_resource type="Texture2D" path="res://assets/ui/frame_player_fox.webp" id="4_frame"]
 [ext_resource type="Texture2D" path="res://assets/ui/mask_player_fox_apertures.webp" id="5_mask"]
 [ext_resource type="Texture2D" path="res://assets/ui/fill_totem_ult_potion.webp" id="6_ult_potion"]
-[ext_resource type="Texture2D" path="res://assets/ui/fill_totem_crystal.webp" id="7_crystal"]
 [ext_resource type="Shader" path="res://ui/hud/fox_hud_gauges.gdshader" id="8_gauge_shader"]
 [ext_resource type="Shader" path="res://ui/hud/fox_hud_aura_behind.gdshader" id="9_aura_shader"]
 [ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="10_body_font"]
@@ -17,7 +16,7 @@ resource_local_to_scene = true
 shader = ExtResource("9_aura_shader")
 shader_parameter/ult_ratio = 0.0
 shader_parameter/ult_glow_enabled = 1.0
-shader_parameter/weapon_energy = 20.0
+shader_parameter/weapon_crystals = 8.0
 shader_parameter/crystal_glow_enabled = 1.0
 shader_parameter/crystal_color = Color(0.22, 0.72, 1, 1)
 shader_parameter/ult_glow_color = Color(1, 0.74, 0.16, 1)
@@ -50,7 +49,6 @@ resource_local_to_scene = true
 shader = ExtResource("8_gauge_shader")
 shader_parameter/mask_tex = ExtResource("5_mask")
 shader_parameter/ult_potion_tex = ExtResource("6_ult_potion")
-shader_parameter/crystal_tex = ExtResource("7_crystal")
 shader_parameter/hp_ratio = 1.0
 shader_parameter/hp_damage_ratio = 1.0
 shader_parameter/hp_damage_alpha = 1.0
@@ -61,7 +59,7 @@ shader_parameter/hp_bg_color = Color(0.11, 0.05, 0.06, 0.92)
 shader_parameter/ult_ratio = 0.0
 shader_parameter/ult_glow_enabled = 1.0
 shader_parameter/ult_bg_color = Color(0.09, 0.11, 0.13, 0.9)
-shader_parameter/weapon_energy = 20.0
+shader_parameter/weapon_crystals = 8.0
 shader_parameter/crystal_glow_enabled = 1.0
 shader_parameter/crystal_color = Color(0.22, 0.72, 1, 1)
 shader_parameter/crystal_empty_color = Color(0.13, 0.18, 0.24, 0.88)
@@ -80,7 +78,6 @@ script = ExtResource("1_cluster")
 frame_texture = ExtResource("4_frame")
 mask_texture = ExtResource("5_mask")
 ult_potion_texture = ExtResource("6_ult_potion")
-crystal_texture = ExtResource("7_crystal")
 avatar_texture = ExtResource("3_avatar_img")
 
 [node name="BehindReadyAura" type="ColorRect" parent="." unique_id=1498123401]
@@ -218,7 +215,7 @@ color_ramp = SubResource("Gradient_fire_color")
 [node name="CrystalFire_5" type="CPUParticles2D" parent="CrystalFire"]
 material = SubResource("CanvasItemMaterial_add")
 position = Vector2(257.39, 57.38)
-emitting = false
+emitting = true
 amount = 14
 texture = SubResource("GradientTexture2D_wisp")
 lifetime = 0.8
@@ -241,7 +238,7 @@ color_ramp = SubResource("Gradient_fire_color")
 [node name="CrystalFire_6" type="CPUParticles2D" parent="CrystalFire"]
 material = SubResource("CanvasItemMaterial_add")
 position = Vector2(274.83, 57.38)
-emitting = false
+emitting = true
 amount = 14
 texture = SubResource("GradientTexture2D_wisp")
 lifetime = 0.8
@@ -264,7 +261,7 @@ color_ramp = SubResource("Gradient_fire_color")
 [node name="CrystalFire_7" type="CPUParticles2D" parent="CrystalFire"]
 material = SubResource("CanvasItemMaterial_add")
 position = Vector2(292.42, 57.38)
-emitting = false
+emitting = true
 amount = 14
 texture = SubResource("GradientTexture2D_wisp")
 lifetime = 0.8

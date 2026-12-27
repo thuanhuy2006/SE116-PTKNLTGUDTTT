@@ -5,7 +5,6 @@ shader_type canvas_item;
 
 uniform sampler2D mask_tex : source_color, filter_linear;
 uniform sampler2D ult_potion_tex : source_color, filter_linear;
-uniform sampler2D crystal_tex : source_color, filter_linear;
 
 // Thanh HP ngang
 uniform float hp_ratio : hint_range(0.0, 1.0) = 1.0;
@@ -21,8 +20,8 @@ uniform float ult_ratio : hint_range(0.0, 1.0) = 0.0;
 uniform float ult_glow_enabled : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 ult_bg_color : source_color = vec4(0.09, 0.11, 0.13, 0.90);
 
-// 8 tinh thể năng lượng vũ khí (tối đa 32 điểm, mỗi tinh thể 4 điểm)
-uniform float weapon_energy : hint_range(0.0, 32.0) = 20.0;
+// 8 tinh thể năng lượng vũ khí (hiển thị tỷ lệ 0..8 tinh thể cho toàn bộ thanh năng lượng)
+uniform float weapon_crystals : hint_range(0.0, 8.0) = 8.0;
 uniform float crystal_glow_enabled : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 crystal_color : source_color = vec4(0.22, 0.72, 1.0, 1.0);
 uniform vec4 crystal_empty_color : source_color = vec4(0.13, 0.18, 0.24, 0.88);
@@ -57,7 +56,7 @@ float crystal_fill_for(int idx) {
 	if (ov >= 0.0) {
 		return clamp(ov, 0.0, 1.0);
 	}
-	return clamp((weapon_energy - float(idx) * 4.0) / 4.0, 0.0, 1.0);
+	return clamp(weapon_crystals - float(idx), 0.0, 1.0);
 }
 
 void fragment() {
@@ -136,7 +135,7 @@ void fragment() {
 		out_col = vec4(col, alpha * m.g);
 	}
 
-	// 3. Tám tinh thể năng lượng (kênh B)
+	// 3. Tám tinh thể năng lượng (kênh B, mỗi viên 1/8 thanh)
 	if (m.b > 0.1) {
 		int c_idx = 0;
 		float cx = 0.4843;
@@ -158,27 +157,36 @@ void fragment() {
 		float alpha = crystal_empty_color.a;
 
 		if (c_fill > 0.001 && ly_bot <= c_fill) {
-			vec3 tex_c = texture(crystal_tex, vec2(ly_bot, lx)).rgb;
-			float lum = dot(tex_c, vec3(0.299, 0.587, 0.114));
-			vec3 deep_c = crystal_color.rgb * 0.42;
-			vec3 mid_c = crystal_color.rgb * 1.05;
-			vec3 hi_c = mix(crystal_color.rgb, vec3(1.0), 0.82);
-			vec3 filled = lum < 0.5
-				? mix(deep_c, mid_c, lum * 2.0)
-				: mix(mid_c, hi_c, (lum - 0.5) * 2.0);
+			// Mặt cắt pha lê nghiêng theo góc khung (~16 độ) thay cho texture ngang cũ bị bẹt và bạc màu
+			float sx = clamp(lx - (ly_bot - 0.5) * 0.28, 0.0, 1.0);
+			vec3 deep_c = crystal_color.rgb * 0.36;
+			vec3 mid_c = crystal_color.rgb * 0.96;
+			vec3 hi_c = mix(crystal_color.rgb, vec3(1.0), 0.52);
 
-			float ridge = exp(-pow((lx - 0.42) / 0.24, 2.0)) * 0.24;
-			filled += mix(crystal_color.rgb, vec3(1.0), 0.75) * ridge;
+			vec3 filled;
+			if (sx < 0.36) {
+				filled = mix(mid_c, hi_c, 0.35 + (sx / 0.36) * 0.55);
+			} else if (sx < 0.66) {
+				float table_t = (sx - 0.36) / 0.30;
+				float band = exp(-pow((ly_bot - (0.38 + table_t * 0.34)) / 0.16, 2.0)) * 0.32;
+				filled = mix(hi_c * 0.90, mid_c, table_t * 0.85) + mix(crystal_color.rgb, vec3(1.0), 0.65) * band;
+			} else {
+				filled = mix(mid_c * 0.85, deep_c, (sx - 0.66) / 0.34);
+			}
+
+			filled *= mix(0.84, 1.08, ly_bot);
+			float ridge = exp(-pow((sx - 0.36) / 0.09, 2.0)) * 0.28;
+			filled += mix(crystal_color.rgb, vec3(1.0), 0.72) * ridge;
 
 			if (c_fill < 0.999) {
-				float line = smoothstep(0.075, 0.0, abs(ly_bot - c_fill));
-				filled += mix(crystal_color.rgb, vec3(1.0), 0.85) * line * 0.70;
+				float line = smoothstep(0.08, 0.0, abs(ly_bot - c_fill));
+				filled += mix(crystal_color.rgb, vec3(1.0), 0.82) * line * 0.65;
 			} else if (crystal_glow_enabled > 0.5) {
-				// Chỉ phát sáng khi tinh thể đạt đủ 4/4 điểm, giữ mặt cắt sắc nét
+				// Chỉ phát sáng nhẹ khi tinh thể đầy hoàn toàn, giữ sắc nét mặt cắt và độ bão hòa màu
 				float pulse = 0.5 + 0.5 * sin(TIME * 3.4 + float(c_idx) * 0.9);
-				filled *= 1.12 + pulse * 0.06;
-				float rim_hi = exp(-pow((lx - 0.32) / 0.18, 2.0)) * 0.14;
-				filled += mix(crystal_color.rgb, vec3(1.0), 0.70) * rim_hi;
+				filled *= 1.10 + pulse * 0.07;
+				float rim_hi = exp(-pow((sx - 0.26) / 0.10, 2.0)) * 0.16;
+				filled += mix(crystal_color.rgb, vec3(1.0), 0.68) * rim_hi;
 			}
 			col = filled;
 			alpha = 1.0;
