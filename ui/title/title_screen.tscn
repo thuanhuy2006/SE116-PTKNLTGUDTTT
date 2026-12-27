@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://ui/title/confirm_overlay.tscn" id="5_confirm"]
 [ext_resource type="PackedScene" path="res://ui/title/endless_entry_overlay.tscn" id="6_endless"]
 [ext_resource type="Texture2D" path="res://assets/ui/loading/loading_bg.webp" id="7_bg"]
-[ext_resource type="Texture2D" path="res://assets/ui/title_menu/pointer_arrow.png" id="8_pointer"]
 [ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="9_body_font"]
 [ext_resource type="Shader" path="res://assets/shaders/living_sunset_bg.gdshader" id="10_bg_shader"]
 [ext_resource type="Texture2D" path="res://assets/ui/title_menu/fx_leaf.png" id="11_fx_leaf"]
@@ -150,17 +149,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="HoverPointer" type="TextureRect" parent="."]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_right = 34.0
-offset_bottom = 15.0
-mouse_filter = 2
-texture = ExtResource("8_pointer")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="Footer" type="Label" parent="."]
 layout_mode = 1

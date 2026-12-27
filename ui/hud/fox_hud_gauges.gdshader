@@ -25,39 +25,14 @@ uniform float weapon_crystals : hint_range(0.0, 8.0) = 8.0;
 uniform float crystal_glow_enabled : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 crystal_color : source_color = vec4(0.22, 0.72, 1.0, 1.0);
 uniform vec4 crystal_empty_color : source_color = vec4(0.13, 0.18, 0.24, 0.88);
-// Cho phép xem trước từng tinh thể độc lập khi giá trị >= 0
-uniform float override_c0 = -1.0;
-uniform float override_c1 = -1.0;
-uniform float override_c2 = -1.0;
-uniform float override_c3 = -1.0;
-uniform float override_c4 = -1.0;
-uniform float override_c5 = -1.0;
-uniform float override_c6 = -1.0;
-uniform float override_c7 = -1.0;
 
-// Tọa độ UV chuẩn hóa từ frame_player_fox_8c.webp (957x403)
+// Tọa độ UV chuẩn hóa từ frame_player_fox.webp (957x403)
 const vec4 HP_RECT = vec4(0.3459, 0.5285, 0.5496, 0.1365);
 const vec2 PAW_CENTER = vec2(0.1087, 0.7407);
 const vec2 PAW_RAD = vec2(0.0630, 0.1495);
 const float CRYST_Y0 = 0.3375;
 const float CRYST_Y1 = 0.4814;
 const float CRYST_HALF_W = 0.0188;
-
-float crystal_fill_for(int idx) {
-	float ov = -1.0;
-	if (idx == 0) ov = override_c0;
-	else if (idx == 1) ov = override_c1;
-	else if (idx == 2) ov = override_c2;
-	else if (idx == 3) ov = override_c3;
-	else if (idx == 4) ov = override_c4;
-	else if (idx == 5) ov = override_c5;
-	else if (idx == 6) ov = override_c6;
-	else if (idx == 7) ov = override_c7;
-	if (ov >= 0.0) {
-		return clamp(ov, 0.0, 1.0);
-	}
-	return clamp(weapon_crystals - float(idx), 0.0, 1.0);
-}
 
 void fragment() {
 	vec4 m = texture(mask_tex, UV);
@@ -148,7 +123,7 @@ void fragment() {
 		else if (UV.x < 0.8081) { c_idx = 6; cx = 0.7830; }
 		else { c_idx = 7; cx = 0.8331; }
 
-		float c_fill = crystal_fill_for(c_idx);
+		float c_fill = clamp(weapon_crystals - float(c_idx), 0.0, 1.0);
 		float lx = clamp((UV.x - (cx - CRYST_HALF_W)) / (CRYST_HALF_W * 2.0), 0.0, 1.0);
 		float ly_bot = clamp((CRYST_Y1 - UV.y) / (CRYST_Y1 - CRYST_Y0), 0.0, 1.0);
 

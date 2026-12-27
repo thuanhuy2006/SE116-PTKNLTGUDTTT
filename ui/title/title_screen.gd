@@ -21,7 +21,6 @@ const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dự
 @onready var emblem: TextureRect = $Emblem
 @onready var footer: Label = $Footer
 @onready var menu: TitleMenu = $TitleMenu
-@onready var hover_pointer: TextureRect = %HoverPointer
 @onready var options_screen: OptionsScreen = %OptionsScreen
 @onready var confirm_overlay: ConfirmOverlay = %ConfirmOverlay
 @onready var endless_overlay: EndlessEntryOverlay = %EndlessEntryOverlay
@@ -50,7 +49,6 @@ func _ready() -> void:
 	var first := continue_button if not continue_button.disabled else menu.get_button(&"NewGameButton")
 	first.grab_focus.call_deferred()
 
-	hover_pointer.hide()
 	for btn_name: StringName in [&"NewGameButton", &"ContinueButton", &"EndlessModeButton", &"SettingsButton", &"ExitButton"]:
 		var btn := menu.get_button(btn_name)
 		if btn != null:
@@ -73,7 +71,6 @@ func _refresh_menu_indicator() -> void:
 
 func _clear_menu_active_state() -> void:
 	_focused_button = null
-	hover_pointer.hide()
 	menu.clear_active_button()
 
 

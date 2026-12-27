@@ -42,6 +42,11 @@ var _feed: Dictionary = {}
 var _feed_rows: Array[Control] = []
 var _fly_pool: Array[TextureRect] = []
 var _heal_pool: Array[Label] = []
+var _heal_tweens: Dictionary = {}
+var _heal_cursor: int = 0
+var _bag_tween: Tween = null
+var _skill_tween: Tween = null
+var _warn_tween: Tween = null
 var _tracker_left := 0.0
 var _title_queue: Array[Dictionary] = []
 var _title_left := 0.0
@@ -172,20 +177,25 @@ func set_touch_layout(on: bool) -> void:
 func bounce_bag() -> void:
 	if bag == null:
 		return
+	if is_instance_valid(_bag_tween):
+		_bag_tween.kill()
 	bag.pivot_offset = bag.size * 0.5
-	var t := create_tween()
-	t.tween_property(bag, "rotation", -0.08, 0.07)
-	t.parallel().tween_property(bag, "scale", Vector2.ONE * 1.15, 0.07)
-	t.tween_property(bag, "rotation", 0.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(bag, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bag_tween = create_tween()
+	_bag_tween.tween_property(bag, "rotation", -0.08, 0.07)
+	_bag_tween.parallel().tween_property(bag, "scale", Vector2.ONE * 1.15, 0.07)
+	_bag_tween.tween_property(bag, "rotation", 0.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bag_tween.parallel().tween_property(bag, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func bounce_skill() -> void:
 	if skill_btn == null:
 		return
+	if is_instance_valid(_skill_tween):
+		_skill_tween.kill()
 	skill_btn.pivot_offset = skill_btn.size * 0.5
 	skill_btn.scale = Vector2.ONE * 0.4
-	create_tween().tween_property(skill_btn, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_skill_tween = create_tween()
+	_skill_tween.tween_property(skill_btn, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Hiển thị hoặc cộng dồn dòng nhặt nguyên liệu bằng pool Row0..Row3 dựng sẵn trong scene.
@@ -220,6 +230,9 @@ func heal(amount: int, anchor_pos: Vector2) -> void:
 	var lbl := _acquire_heal_label()
 	if lbl == null:
 		return
+	var prev_tw: Tween = _heal_tweens.get(lbl) as Tween
+	if is_instance_valid(prev_tw):
+		prev_tw.kill()
 	lbl.text = "+%d" % amount
 	lbl.add_theme_font_size_override("font_size", maxi(10, roundi(_h * 0.034)))
 	lbl.reset_size()
@@ -227,10 +240,13 @@ func heal(amount: int, anchor_pos: Vector2) -> void:
 	lbl.modulate.a = 1.0
 	lbl.visible = true
 	var tw := lbl.create_tween().set_parallel()
+	_heal_tweens[lbl] = tw
 	tw.tween_property(lbl, "position:y", lbl.position.y - _h * 0.05, 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lbl, "modulate:a", 0.0, 0.45).set_delay(0.6)
 	tw.chain().tween_callback(func() -> void:
-		lbl.visible = false)
+		if _heal_tweens.get(lbl) == tw:
+			_heal_tweens.erase(lbl)
+			lbl.visible = false)
 
 
 ## Tiến độ nhiệm vụ: thẻ nhỏ phía trên, giữ TRACK_HOLD giây kể từ lần cập nhật cuối.
@@ -263,7 +279,10 @@ func warn(text: String, seconds := 2.4) -> void:
 	apply_viewport_size(_viewport_size)
 	_warn.pivot_offset = _warn.size * 0.5
 	_warn.scale = Vector2.ONE * 1.25
-	_warn.create_tween().tween_property(_warn, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(_warn_tween):
+		_warn_tween.kill()
+	_warn_tween = _warn.create_tween()
+	_warn_tween.tween_property(_warn, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func is_busy() -> bool:
@@ -352,7 +371,11 @@ func _acquire_heal_label() -> Label:
 	for lbl in _heal_pool:
 		if not lbl.visible:
 			return lbl
-	return _heal_pool[0] if not _heal_pool.is_empty() else null
+	if _heal_pool.is_empty():
+		return null
+	var idx := _heal_cursor % _heal_pool.size()
+	_heal_cursor = (idx + 1) % _heal_pool.size()
+	return _heal_pool[idx]
 
 
 func _style_feed_row(row: Control) -> void:

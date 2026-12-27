@@ -20,12 +20,27 @@ extends Node
 
 ## Cờ chống nối đôi: bind() idempotent, _ready chỉ tự nối khi scene đã gán đủ hai tham chiếu.
 var _bound := false
+var _erm: Node = null
+var _sm: Node = null
+var _dm: Node = null
+var _dialogue_box: Node = null
+var _autoloads_cached := false
+
+
+func _cache_autoloads() -> void:
+	if _autoloads_cached or not is_inside_tree():
+		return
+	_autoloads_cached = true
+	_erm = get_node_or_null("/root/EndlessRunManager")
+	_sm = get_node_or_null("/root/SaveManager")
+	_dm = get_node_or_null("/root/DialogueManager")
 
 
 func _ready() -> void:
 	# Cầu nối legacy (ADR 0003): tham gia group "hud" VÔ ĐIỀU KIỆN — 16 call site gameplay
 	# call_group("hud", ...) phải tới được host kể cả khi chưa đủ hai tham chiếu để bind.
 	add_to_group("hud")
+	_cache_autoloads()
 	# Scene gán sẵn hai tham chiếu export → tự nối một lần khi vào cây (scene F6 không cần glue).
 	if hud != null and player != null:
 		bind()
@@ -53,6 +68,7 @@ func bind() -> void:
 	if _bound or hud == null or player == null:
 		return
 	_bound = true
+	_cache_autoloads()
 	_ensure_feedback()
 	_ensure_damage_numbers()
 	_ensure_touch()
@@ -295,29 +311,30 @@ func _toggle_skill_panel() -> void:
 
 
 func _endless_fight() -> bool:
-	var erm := get_node_or_null("/root/EndlessRunManager")
-	return erm != null and bool(erm.get("is_active")) \
-		and not int(erm.get("state")) in [int(erm.RunState.SHOP), int(erm.RunState.COMBAT_WAVE)]
+	_cache_autoloads()
+	return is_instance_valid(_erm) and bool(_erm.get(&"is_active")) \
+		and not int(_erm.get(&"state")) in [int(_erm.RunState.SHOP), int(_erm.RunState.COMBAT_WAVE)]
 
 
 func _endless_boss() -> bool:
-	var erm := get_node_or_null("/root/EndlessRunManager")
-	return erm != null and bool(erm.get("is_active")) and int(erm.get("state")) == int(erm.RunState.BOSS_COMBAT)
+	_cache_autoloads()
+	return is_instance_valid(_erm) and bool(_erm.get(&"is_active")) and int(_erm.get(&"state")) == int(_erm.RunState.BOSS_COMBAT)
 
 
 func _has_skill_book() -> bool:
-	var sm := get_node_or_null("/root/SaveManager")
-	return sm != null and sm.call("get_value", "progress", "skill_book", false) == true
+	_cache_autoloads()
+	return is_instance_valid(_sm) and _sm.call(&"get_value", "progress", "skill_book", false) == true
 
 
 func _sync_feedback_visibility(bounce_skill: bool) -> void:
 	if _fx == null or not is_instance_valid(_fx):
 		return
 	var touch_on := _fx.touch_layout
+	var endless_boss := _endless_boss()
 	_fx.visible = not _dialogue_box_open()
-	_fx.set_endless_boss(_endless_boss())
+	_fx.set_endless_boss(endless_boss)
 	_fx.set_bag_visible(not touch_on and not _endless_fight())
-	_fx.set_skill_visible(_has_skill_book() and not touch_on and not _endless_boss(), bounce_skill)
+	_fx.set_skill_visible(_has_skill_book() and not touch_on and not endless_boss, bounce_skill)
 
 
 func _project_world(world_pos: Vector3) -> Dictionary:
@@ -404,8 +421,15 @@ var _notice_left := 0.0              # giây còn lại của dòng đang hiện
 
 
 func _dialogue_box_open() -> bool:
-	var box := get_node_or_null("/root/DialogueBox")
-	return box != null and box.has_method("is_open") and bool(box.call("is_open"))
+	_cache_autoloads()
+	if not is_instance_valid(_dialogue_box):
+		if is_instance_valid(_dm):
+			var dm_box: Variant = _dm.get(&"_box")
+			if dm_box is Node and is_instance_valid(dm_box):
+				_dialogue_box = dm_box as Node
+		elif is_inside_tree():
+			_dialogue_box = get_node_or_null("/root/DialogueBox")
+	return is_instance_valid(_dialogue_box) and _dialogue_box.has_method(&"is_open") and bool(_dialogue_box.call(&"is_open"))
 
 
 func _queue_notice(text: String, seconds: float) -> void:

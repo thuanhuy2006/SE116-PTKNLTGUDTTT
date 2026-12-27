@@ -12,34 +12,9 @@ uniform float crystal_glow_enabled : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 crystal_color : source_color = vec4(0.22, 0.72, 1.0, 1.0);
 uniform vec4 ult_glow_color : source_color = vec4(1.0, 0.74, 0.16, 1.0);
 
-uniform float override_c0 = -1.0;
-uniform float override_c1 = -1.0;
-uniform float override_c2 = -1.0;
-uniform float override_c3 = -1.0;
-uniform float override_c4 = -1.0;
-uniform float override_c5 = -1.0;
-uniform float override_c6 = -1.0;
-uniform float override_c7 = -1.0;
-
 const vec2 PAW_CENTER = vec2(0.1087, 0.7407);
 const float ASPECT = 2.3747;
 const float CRYST_CY = 0.4117;
-
-float crystal_fill_for(int idx) {
-	float ov = -1.0;
-	if (idx == 0) ov = override_c0;
-	else if (idx == 1) ov = override_c1;
-	else if (idx == 2) ov = override_c2;
-	else if (idx == 3) ov = override_c3;
-	else if (idx == 4) ov = override_c4;
-	else if (idx == 5) ov = override_c5;
-	else if (idx == 6) ov = override_c6;
-	else if (idx == 7) ov = override_c7;
-	if (ov >= 0.0) {
-		return clamp(ov, 0.0, 1.0);
-	}
-	return clamp(weapon_crystals - float(idx), 0.0, 1.0);
-}
 
 void fragment() {
 	// Quy đổi UV từ vùng mở rộng 15% mỗi phía (1.30x) về tọa độ khung [0..1]
@@ -70,7 +45,7 @@ void fragment() {
 	if (crystal_glow_enabled > 0.5) {
 		float cxs[8] = float[8](0.4843, 0.5340, 0.5838, 0.6336, 0.6835, 0.7333, 0.7830, 0.8331);
 		for (int i = 0; i < 8; i++) {
-			if (crystal_fill_for(i) >= 1.0) {
+			if (weapon_crystals - float(i) >= 1.0) {
 				vec2 dc = (fuv - vec2(cxs[i], CRYST_CY)) * vec2(ASPECT, 1.0);
 				float d = length(vec2(dc.x * 1.45, dc.y * 0.88));
 				float pulse = 0.88 + 0.12 * sin(TIME * 3.4 + float(i) * 0.9);

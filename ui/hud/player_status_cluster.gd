@@ -20,7 +20,7 @@ const CRYSTAL_COUNT := 8
 ## Biên chặn dưới 8.0 khi chưa đủ weapon_max (> 1 ULP của fp16 tại 8.0 là 0.0078125).
 const CRYSTAL_SUBFULL_CAP := 0.01
 
-## Tọa độ UV chuẩn hóa đo từ frame_player_fox_8c.webp (957x403).
+## Tọa độ UV chuẩn hóa đo từ frame_player_fox.webp (957x403).
 const AVATAR_CENTER_UV := Vector2(0.2440, 0.4417)
 const AVATAR_RADIUS_H_UV := 0.2599
 const AVATAR_OVERBLEED := 1.05
