@@ -137,7 +137,7 @@ const PROPS_1 := [
 ]
 ## Vật cản khu 1 để Quạt đẩy quái đập vào: [tên, x, z, cỡ, góc, gò?]. Hai gò nằm đúng chỗ đánh, chìm theo cát khi bãi sập; hai cây đứng ở cửa bão.
 ## Go_1 nằm xuôi gió so với con quái làm mẫu (gió cả map thổi xuống tây nam)
-const CACTI_1 := [["Go_1", 34.4, 169.6, 1.0, 150.0, true], ["Go_2", 20.6, 164.6, 1.0, 20.0, true],
+const CACTI_1 := [["Go_1", 31.2, 170.2, 1.0, 150.0, true], ["Go_2", 20.6, 164.6, 1.0, 20.0, true],
 		["XuongRong_1", 38.8, 162.6, 1.0, 200.0, false], ["XuongRong_2", 38.8, 173.6, 0.95, 60.0, false]]
 const PROPS_2 := [
 	["giant_ribcage", 176.4, 152.6, 3, 0.86, 0.1, 0, 0],
@@ -227,7 +227,7 @@ const PROPS_A := [
 ]
 ## [đợt, script, x, z]
 const FOES_1 := [
-	[1, "desert_scarab", 32.7, 166.6],          # con đầu: trồi một mình trước Go_1 (chỗ thật do SandStormAmbush._lesson chọn)
+	[1, "desert_scarab", 32.7, 166.6],          # con đầu: trồi một mình sát Go_2 (chỗ thật do SandStormAmbush._place_first đặt)
 	[1, "desert_scarab", 24.6, 164.0], [1, "desert_scarab", 25.4, 173.4],
 	[2, "desert_sand_viper", 18.6, 170.0], [2, "desert_sand_viper", 30.4, 163.2],
 ]
@@ -1095,10 +1095,8 @@ func _build_gameplay() -> void:
 	_add(k1, amb)
 	amb.storm = amb.get_path_to(st1)
 	amb.arena = amb.get_path_to(arena)
-	var rocks: Array[NodePath] = []
-	for c in CACTI_1:
-		rocks.append(amb.get_path_to(k1.get_node(String(c[0]))))
-	amb.lesson_rocks = rocks
+	amb.lesson_rock = amb.get_path_to(k1.get_node("Go_2"))
+	amb.land = Vector2(0.7, -0.6)
 
 	# --- khu 2
 	var k2 := _group(g, "Khu2")
@@ -1245,7 +1243,7 @@ func _build_debug_start() -> void:
 	d.points = [
 		["1 Chỗ xuất phát (chơi từ đầu)", "Checkpoint_1"],
 		["1 Trước cơn bão (vào bão thì quái mới ra)", at.call(36.0, 168.0)],
-		["1 Quái trồi lên ngay", at.call(35.0, 168.0), "Gameplay/Khu1/GioLatCat", "trigger"],
+		["1 Quái trồi lên ngay", at.call(39.6, 167.5), "Gameplay/Khu1/GioLatCat", "trigger"],
 		["1 Bãi sập ngay – khỏi đánh", at.call(SINK.x - 9.5, SINK.y + 1.0), "Gameplay/Khu1/BaiLun", "debug_sink"],
 		["A Phố ngầm (rương, lốc)", "Checkpoint_A"],
 		["2 Miệng giếng", "Checkpoint_2"],

@@ -604,8 +604,8 @@ func t_fight() -> void:
 	check(await until(func() -> bool: return _alive(arena).size() == 3, 12), "không đụng tới con đầu thì sau vài giây đủ 3 con đợt 1")
 	var gap := 99.0
 	for e in _alive(arena):
-		gap = minf(gap, Vector2(e.global_position.x - f.global_position.x, e.global_position.z - f.global_position.z).length())
-	check(gap > 4.0, "không con nào trồi sát chân Foxy (gần nhất %.1f m)" % gap)
+		gap = minf(gap, Vector2(e.home.x - f.global_position.x, e.home.z - f.global_position.z).length())      # chỗ trồi lên (con đầu bị bỏ yên thì đã lao vào đánh)
+	check(gap > 3.0, "không con nào trồi sát chân Foxy (gần nhất %.1f m)" % gap)
 	await secs(0.8)
 	check(_alive(arena).filter(func(e) -> bool: return e.is_physics_processing()).size() >= 2 and _alive(arena).all(func(e) -> bool: return absf(e.global_position.y) < 0.4), "trồi xong thì đứng trên mặt đất và ra đánh")
 	# đang đánh mà vào bão: bị thổi ra ngay, không mất máu, quái không theo
@@ -712,6 +712,10 @@ func t_debug() -> void:
 		f.camera_focus_enabled = false
 		var to: Vector3 = q[1] if q[1] is Vector3 else lv.get_node("Gameplay/Checkpoints/" + str(q[1])).global_position
 		await secs(0.3)
+		if q.size() > 3 and q[3] == "trigger":          # làn cát cuốn ngay về giữa bãi
+			await secs(1.4)
+			var amb := lv.get_node(q[2])
+			to = amb.global_position + Vector3(amb.land.x, 0, amb.land.y)
 		check(Vector2(f.global_position.x - to.x, f.global_position.z - to.z).length() < 3.0, "'%s' – bắt đầu đúng chỗ (%.0f; %.0f)" % [q[0], f.global_position.x, f.global_position.z])
 		if q.size() > 2 and q[3] == "trigger":
 			check(await until(func() -> bool: return _alive(lv.get_node("Gameplay/Khu1/Arena_K1")).size() == 1, 6), "quái trồi lên ngay, khỏi vào bão")
@@ -958,14 +962,14 @@ func t_slam() -> void:
 	var racks := [lv.get_node("Gameplay/Khu1/Go_1"), lv.get_node("Gameplay/Khu1/Go_2")]
 	var door := [lv.get_node("Gameplay/Khu1/XuongRong_1"), lv.get_node("Gameplay/Khu1/XuongRong_2")]
 	var mid := (racks[0].global_position + racks[1].global_position) * 0.5 as Vector3
-	check(mid.distance_to(lv.get_node("Gameplay/Khu1/BaiLun").global_position) < 2.2 and door.all(func(n) -> bool: return n.global_position.x > 38.0), "hai gò trong bãi quanh tâm hố sập, hai cây ở cửa bão")
+	check(mid.distance_to(lv.get_node("Gameplay/Khu1/BaiLun").global_position) < 1.2 and door.all(func(n) -> bool: return n.global_position.x > 38.0), "hai gò trong bãi quanh tâm hố sập, hai cây ở cửa bão")
 	# con đầu trồi một mình trước gò đá, chờ người chơi quạt nó vào đá
 	check(f.current_weapon == &"Fan", "vào map là cầm sẵn Quạt")
 	await _into_storm()
 	check(await until(func() -> bool: return _alive(arena).size() == 1, 8), "vào bão thật, bị thổi ra, một con trồi lên trước")
 	await secs(1.0)
 	var one = _alive(arena)[0]
-	var rock := racks[0].global_position as Vector3
+	var rock := racks[1].global_position as Vector3
 	var at0 := one.global_position as Vector3
 	check(Vector2(at0.x - rock.x, at0.z - rock.z).length() < 2.7 and _alive(arena).size() == 1, "nó đứng sát gò đá (%.1f m tính từ tâm gò), các con khác chưa ra" % Vector2(at0.x - rock.x, at0.z - rock.z).length())
 	var side0 := (Vector3(at0.x - rock.x, 0, at0.z - rock.z).normalized() as Vector3).rotated(Vector3.UP, 0.6)      # quạt lệch ~34°
@@ -1394,48 +1398,26 @@ func t_guide() -> void:
 	root.size = Vector2i(1152, 648)          # headless mặc định cửa sổ vuông → khung hình hẹp hơn thật
 	var said := RegEx.create_from_string("\\{[^}]*\\}|\\[[^\\]]*\\]").sub(str(dm.lines["desert.guide_fan_wall"]["pages"][0][1]), "", true)
 	check(RegEx.create_from_string("\\p{L}").search_all(said).size() <= 8, "câu hướng dẫn tối đa 8 chữ cái: %s" % said)
-	# 0) bị thổi ra rồi chạy ngay vào giữa bãi: con quái dời theo, popup vẫn mở (trước đây đứng chờ ở cửa bão mãi)
-	for at in [Vector2(26, 168), Vector2(20, 163), Vector2(23, 176), Vector2(31.5, 162)]:
-		await _fresh()
-		f.get_node("Health").set("immune", true)
-		var ar := lv.get_node("Gameplay/Khu1/Arena_K1")
-		var reach0 := f.melee_pull_max as float
-		put(40, 167.5)
-		await secs(0.2)
-		lv.get_node("Gameplay/Khu1/GioLatCat").trigger()
-		await secs(1.2)
-		walk(at.x, at.y, 5.0)
-		var open := await until(_guide_open, 9)
-		check(open, "chạy tới (%.0f; %.0f) giữa bãi: popup vẫn mở" % [at.x, at.y])
-		if not open:
-			continue
-		var one = _alive(ar)[0]
-		var far := f.global_position.distance_to(one.global_position) as float
-		await secs(0.6)
-		await _click()
-		check(await until(func() -> bool: return one.is_braced(), 1.6), "  từ chỗ cách %.1f m, một nhát là choáng" % far)
-		await until(func() -> bool: return _alive(ar).size() >= 2, 7)
-		check(is_equal_approx(f.melee_pull_max, reach0), "  xong bài thì tầm lướt tới trở lại như thường")
-		steer(Vector2.ZERO)
-	# 1) bị bão thổi ra, cầm Quạt · 2) đang cầm Kiếm, đứng phía tây gò · 3) đứng xa rồi mới lại gần · 4) Esc bỏ qua
-	for c in [["thổi ra", 0.0, 0.0, &"Fan"], ["phía tây, cầm Kiếm", 29.6, 167.0, &"Sword"], ["đứng xa", 4.0, 168.0, &"Fan"], ["Esc", 38.4, 168.4, &"Fan"]]:
+	# ở đâu lúc làn cát quét tới cũng bị cuốn về cùng một chỗ giữa bãi, con quái đầu trồi đúng một chỗ, không lặn đi đâu nữa
+	# [tên, x, z, vũ khí, giữ phím hướng] – "bão" = vào bão thật rồi bị thổi ra
+	var spots: Array[Vector3] = []
+	for c in [["bão", 0.0, 0.0, &"Fan", Vector2.ZERO], ["mép bão phía nam, giữ phím phải, cầm Kiếm", 41.0, 173.0, &"Sword", Vector2.RIGHT],
+			["mép bão phía bắc, giữ phím trái", 41.0, 163.0, &"Fan", Vector2.LEFT], ["trong bãi, phía tây", 17.0, 171.0, &"Fan", Vector2.UP], ["Esc", 40.0, 167.5, &"Fan", Vector2.ZERO]]:
 		await _fresh()
 		f.get_node("Health").set("immune", true)
 		var arena := lv.get_node("Gameplay/Khu1/Arena_K1")
 		var amb := lv.get_node("Gameplay/Khu1/GioLatCat")
-		if c[1] == 0.0:
+		var stand := amb.global_position + Vector3(amb.land.x, 0, amb.land.y) as Vector3
+		if c[0] == "bão":
 			await _into_storm()
 		else:
 			put(c[1], c[2])
 			await secs(0.2)
 			amb.trigger()
 		f.switch_weapon(c[3])
-		if c[0] == "đứng xa":
-			check(await until(func() -> bool: return _alive(arena).size() == 1, 8), "đứng xa: con đầu vẫn trồi")
-			var e0 = _alive(arena)[0]
-			await secs(6.0)
-			check(not _guide_open() and e0.global_position.distance_to(f.global_position) > 6.0, "Foxy ở xa thì chưa dừng game, con quái đứng chờ")
-			walk(18.0, 168.0, 6.0)
+		steer(c[4])
+		check(await until(func() -> bool: return Vector2(f.global_position.x - stand.x, f.global_position.z - stand.z).length() < 0.3, 1.6), "%s: làn cát cuốn Foxy về giữa bãi" % c[0])
+		check(absf(f.global_position.y) < 1.3 and f.global_position.distance_to(lv.get_node("Gameplay/Khu1/Go_1").global_position) > 2.0, "  không chui vào gò đá")
 		check(await until(_guide_open, 9), "%s: hướng dẫn mở" % c[0])
 		if not _guide_open():
 			continue
@@ -1445,7 +1427,9 @@ func t_guide() -> void:
 		check(paused and _alive(arena).size() == 1 and sp != null and str(sp.model_script).contains("destina"), "  game dừng, một con quái, Destina hiện ra")
 		check(f.current_weapon == &"Fan", "  tự đổi sang Quạt")
 		var d := f.global_position.distance_to(foe.global_position) as float
-		check(d < 11.0 and amb._mark != null and is_instance_valid(amb._arrow), "  Foxy cách %.1f m, có vùng sáng và mũi tên" % d)
+		spots.append(foe.global_position)
+		check(f.global_position.distance_to(stand) < 0.6 and foe.global_position.distance_to(spots[0]) < 0.1, "  Foxy đứng yên chỗ đáp, con quái trồi đúng một chỗ")
+		check(d < 5.0 and amb._mark != null and is_instance_valid(amb._arrow), "  Foxy cách %.1f m, có vùng sáng và mũi tên" % d)
 		var hp0 := foe.hp as float
 		await secs(1.0)
 		check(foe.hp == hp0 and _guide_open(), "  chưa bấm thì mọi thứ đứng yên")
@@ -1464,4 +1448,4 @@ func t_guide() -> void:
 		check(not paused and not is_instance_valid(amb._arrow), "  hết dừng, mũi tên biến mất")
 		check(await until(func() -> bool: return _alive(arena).size() >= 2, 7), "  hai con còn lại trồi lên sau đó")
 		await secs(1.0)
-		check(not _guide_open(), "  không hướng dẫn lại lần nữa")
+		check(not _guide_open() and not f.cinematic_lock, "  không hướng dẫn lại lần nữa, điều khiển bình thường")
