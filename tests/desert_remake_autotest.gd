@@ -1403,9 +1403,9 @@ func t_guide() -> void:
 	var dm := root.get_node("DialogueManager")
 	root.size = Vector2i(1152, 648)          # headless mặc định cửa sổ vuông → khung hình hẹp hơn thật
 	for k in ["pages", "touch"]:
-		var said := str(dm.lines["desert.guide_fan_wall"][k][0][1]).replace("{attack}", "chuột trái" if k == "pages" else "nút Đánh thường")
+		var said := str(dm.lines["desert.guide_fan_wall"][k][0][1]).replace("{attack}", "chuột trái")
 		said = RegEx.create_from_string("\\[[^\\]]*\\]").sub(said, "", true)
-		check(said.split(" ", false).size() <= (8 if k == "pages" else 9), "câu hướng dẫn tối đa 8 chữ: %s" % said)
+		check(said.split(" ", false).size() <= 8, "câu hướng dẫn tối đa 8 chữ: %s" % said)
 	# ở đâu lúc làn cát quét tới cũng bị cuốn về cùng một chỗ giữa bãi, con quái đầu trồi đúng một chỗ, không lặn đi đâu nữa
 	# [tên, x, z, vũ khí, giữ phím hướng] – "bão" = vào bão thật rồi bị thổi ra
 	var spots: Array[Vector3] = []
