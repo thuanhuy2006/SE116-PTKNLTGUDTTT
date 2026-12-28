@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/desert/sandstone_paving_v3.png" id="1_rqq6q"]
+
+[resource]
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.25, 1.36, 1.62, 1)
+albedo_texture = ExtResource("1_rqq6q")
+roughness = 0.85
+uv1_scale = Vector3(0.16, 0.16, 0.16)
+uv1_triplanar = true
