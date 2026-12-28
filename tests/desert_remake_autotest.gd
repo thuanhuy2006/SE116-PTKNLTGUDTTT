@@ -601,12 +601,16 @@ func t_fight() -> void:
 	steer(Vector2.ZERO)
 	check(amb.triggered and hp() == 100, "tự quay ra sớm: quái vẫn ra, không mất máu")
 	health.set("immune", true)
-	check(await until(func() -> bool: return _alive(arena).size() == 3, 12), "không đụng tới con đầu thì sau vài giây đủ 3 con đợt 1")
+	check(await until(func() -> bool: return _alive(arena).size() == 1 and _alive(arena)[0].is_physics_processing(), 12), "không đụng tới con đầu thì sau vài giây nó tự đánh")
+	await secs(2.0)
+	check(_alive(arena).size() == 1, "chưa hạ con đầu: hai con kia chưa ra")
+	_alive(arena)[0].call("_die", Vector3.ZERO)
+	check(await until(func() -> bool: return _alive(arena).size() == 2, 5), "hạ con đầu: hai con kia trồi lên")
 	var gap := 99.0
 	for e in _alive(arena):
 		gap = minf(gap, Vector2(e.home.x - f.global_position.x, e.home.z - f.global_position.z).length())      # chỗ trồi lên (con đầu bị bỏ yên thì đã lao vào đánh)
-	check(gap > 3.0, "không con nào trồi sát chân Foxy (gần nhất %.1f m)" % gap)
-	await secs(0.8)
+	check(gap > 2.4, "không con nào trồi sát chân Foxy (gần nhất %.1f m)" % gap)
+	await secs(5.0)
 	check(_alive(arena).filter(func(e) -> bool: return e.is_physics_processing()).size() >= 2 and _alive(arena).all(func(e) -> bool: return absf(e.global_position.y) < 0.4), "trồi xong thì đứng trên mặt đất và ra đánh")
 	# đang đánh mà vào bão: bị thổi ra ngay, không mất máu, quái không theo
 	health.set("immune", false)
@@ -638,7 +642,7 @@ func t_fight() -> void:
 	# chạy ngược ra đường: quái không đuổi theo
 	put(4.0, 167.0)
 	await secs(4.0)
-	check(_alive(arena).size() == 3 and _alive(arena).all(func(e) -> bool: return amb._norm(e.global_position) < 1.04), "chạy ra đường: quái đứng lại trong bãi")
+	check(_alive(arena).size() == 2 and _alive(arena).all(func(e) -> bool: return amb._norm(e.global_position) < 1.04), "chạy ra đường: quái đứng lại trong bãi")
 	# chết giữa trận: quay lại đánh tiếp, không phải vào bão lại
 	_alive(arena)[0].call("_die", Vector3.ZERO)
 	await secs(0.3)
@@ -646,7 +650,7 @@ func t_fight() -> void:
 	await secs(0.5)
 	check(arena.suspended and _alive(arena).is_empty(), "gục giữa trận: trận tạm dừng")
 	put(20.0, 168.0)
-	check(await until(func() -> bool: return _alive(arena).size() == 2, 5), "quay lại bãi: đánh tiếp 2 con còn lại, không phải vào bão")
+	check(await until(func() -> bool: return _alive(arena).size() == 1, 5), "quay lại bãi: đánh tiếp con còn lại, không phải vào bão")
 	await secs(0.6)
 	# hết đợt 1 lúc Foxy đang trong bão: chờ ra rồi mới trũng
 	put(30.0, 168.0)
@@ -981,7 +985,9 @@ func t_slam() -> void:
 	await secs(0.1)
 	check(root.find_children("*", "Label", true, false).any(func(l) -> bool: return l.text == "CHOÁNG!" and l.visible), "hiện chữ CHOÁNG!")
 	check(_alive(arena).size() == 1, "đang choáng thì hai con kia vẫn chưa ra")
-	check(await until(func() -> bool: return _alive(arena).size() == 3, 6), "xong bài học thì hai con còn lại trồi lên")
+	for e in _alive(arena):
+		e.call("_die", Vector3.ZERO)
+	check(await until(func() -> bool: return _alive(arena).size() == 2, 6), "hạ con đầu thì hai con còn lại trồi lên")
 	# tự làm bằng Quạt thật, cả hai cây
 	var foe = _alive(arena)[0]
 	for e in _alive(arena):
@@ -1396,8 +1402,10 @@ func _click() -> void:
 func t_guide() -> void:
 	var dm := root.get_node("DialogueManager")
 	root.size = Vector2i(1152, 648)          # headless mặc định cửa sổ vuông → khung hình hẹp hơn thật
-	var said := RegEx.create_from_string("\\{[^}]*\\}|\\[[^\\]]*\\]").sub(str(dm.lines["desert.guide_fan_wall"]["pages"][0][1]), "", true)
-	check(RegEx.create_from_string("\\p{L}").search_all(said).size() <= 8, "câu hướng dẫn tối đa 8 chữ cái: %s" % said)
+	for k in ["pages", "touch"]:
+		var said := str(dm.lines["desert.guide_fan_wall"][k][0][1]).replace("{attack}", "chuột trái" if k == "pages" else "nút Đánh thường")
+		said = RegEx.create_from_string("\\[[^\\]]*\\]").sub(said, "", true)
+		check(said.split(" ", false).size() <= (8 if k == "pages" else 9), "câu hướng dẫn tối đa 8 chữ: %s" % said)
 	# ở đâu lúc làn cát quét tới cũng bị cuốn về cùng một chỗ giữa bãi, con quái đầu trồi đúng một chỗ, không lặn đi đâu nữa
 	# [tên, x, z, vũ khí, giữ phím hướng] – "bão" = vào bão thật rồi bị thổi ra
 	var spots: Array[Vector3] = []
@@ -1446,6 +1454,15 @@ func t_guide() -> void:
 			await _click()
 		check(await until(func() -> bool: return foe.is_braced(), 1.6), "  đánh thường một nhát: đập vào vật cản, choáng (máu %d / %d)" % [foe.hp, foe.max_hp])
 		check(not paused and not is_instance_valid(amb._arrow), "  hết dừng, mũi tên biến mất")
-		check(await until(func() -> bool: return _alive(arena).size() >= 2, 7), "  hai con còn lại trồi lên sau đó")
-		await secs(1.0)
+		await secs(3.0)
+		check(is_instance_valid(foe) and _alive(arena).size() == 1, "  chưa hạ con đầu thì hai con kia chưa ra")
+		foe.call("_die", Vector3.ZERO)
+		check(await until(func() -> bool: return _alive(arena).size() == 2, 4), "  hạ xong: hai con còn lại trồi lên")
+		var by := {}
+		for e in _alive(arena):
+			for g in ["Go_1", "Go_2"]:
+				if e.home.distance_to(lv.get_node("Gameplay/Khu1/" + g).global_position) < 3.2:
+					by[g] = true
+		check(by.size() == 2, "  mỗi con trồi sát một gò đá")
+		await secs(0.5)
 		check(not _guide_open() and not f.cinematic_lock, "  không hướng dẫn lại lần nữa, điều khiển bình thường")

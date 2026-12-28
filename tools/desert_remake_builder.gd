@@ -227,7 +227,7 @@ const PROPS_A := [
 ]
 ## [đợt, script, x, z]
 const FOES_1 := [
-	[1, "desert_scarab", 32.7, 166.6],          # con đầu: trồi một mình sát Go_2 (chỗ thật do SandStormAmbush._place_first đặt)
+	[1, "desert_scarab", 32.7, 166.6],          # con đầu: trồi một mình sát Go_2 (chỗ thật do SandStormAmbush đặt); hạ xong thì hai con sau mới trồi sát Go_1, Go_2
 	[1, "desert_scarab", 24.6, 164.0], [1, "desert_scarab", 25.4, 173.4],
 	[2, "desert_sand_viper", 18.6, 170.0], [2, "desert_sand_viper", 30.4, 163.2],
 ]
@@ -1096,6 +1096,7 @@ func _build_gameplay() -> void:
 	amb.storm = amb.get_path_to(st1)
 	amb.arena = amb.get_path_to(arena)
 	amb.lesson_rock = amb.get_path_to(k1.get_node("Go_2"))
+	amb.rocks = [amb.get_path_to(k1.get_node("Go_2")), amb.get_path_to(k1.get_node("Go_1"))] as Array[NodePath]
 	amb.land = Vector2(0.7, -0.6)
 
 	# --- khu 2

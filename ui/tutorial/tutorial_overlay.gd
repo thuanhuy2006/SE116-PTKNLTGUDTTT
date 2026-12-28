@@ -26,7 +26,6 @@ var _feet := Vector2.ZERO
 var _tip := Vector2.INF
 ## Tinh linh đứng bên phải (1) hay bên trái (-1) Foxy – vùng sáng và bong bóng mở theo
 var side := 1.0
-var font_size := FONT_SIZE
 var _tw: Tween
 
 @onready var _root: Control = %Root
@@ -133,11 +132,8 @@ func open_step(step_id: String, touch_target: StringName, speaker: Dictionary, t
 	_speaker_name.add_theme_color_override("font_color", col.darkened(0.4))
 	_text.text = text.replace("[b]", "[b][color=#%s]" % col.darkened(0.5).to_html(false)).replace("[/b]", "[/color][/b]")
 	# bong bóng ôm vừa câu chữ
-	_text.add_theme_font_size_override("normal_font_size", font_size)
-	_text.add_theme_font_size_override("bold_font_size", font_size)
-	var no_img := RegEx.create_from_string("\\[img[^\\]]*\\].*?\\[/img\\]").sub(text, "", true)
-	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(no_img, "", true)
-	var w := _text.get_theme_font("bold_font").get_string_size(plain, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + (28.0 if no_img != text else 0.0)
+	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(text, "", true)
+	var w := _text.get_theme_font("bold_font").get_string_size(plain, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 	_text.custom_minimum_size.x = minf(ceilf(w) + 14.0, MAX_W)
 	_skip_label.text = skip_text
 	_bubble.reset_size()

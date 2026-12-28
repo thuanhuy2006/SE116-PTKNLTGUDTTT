@@ -49,7 +49,6 @@ const STEPS := {
 ## Độ rõ tối thiểu của tinh linh lúc hướng dẫn nút bấm (speakers.json "guide_strength" ghi đè – Destina sáng vàng, còn mờ thì chìm vào cát)
 const GUIDE_STRENGTH := 0.65
 
-const MOUSE_ICON := "res://assets/ui/icon-mouse-left.svg"
 ## {mã} trong câu thoại → [tên phím trên máy tính, tên nút trên điện thoại]
 const KEY_NAMES := {
 	"move": ["W A S D", "cần xoay bên trái"],
@@ -425,7 +424,6 @@ func _start_guide(id: String, e: Dictionary) -> void:
 	var touch := _touch_host() != null
 	var target: StringName = STEPS[step]["touch"]
 	guide.side = 1.0
-	guide.font_size = int(e.get("size", TutorialOverlay.FONT_SIZE))
 	guide.set_dim(float(e.get("dim", _night_dim())))
 	var sp := _guide_spotlight(target)
 	guide.set_spotlight(sp[0] as Vector2, float(sp[1]))
@@ -608,13 +606,6 @@ static func key_text(text: String) -> String:
 		return text
 	var touch := touch_ui()
 	for k: String in KEY_NAMES:
-		# {mã!} = chỉ hình phím, không chữ: chuột → hình con chuột, phím khác → tên phím; điện thoại bỏ trống (nút đã được khoanh sáng)
-		if text.contains("{%s!}" % k):
-			var pic := ""
-			if not touch:
-				var caps: Array[String] = key_caps(KEY_STEPS.get(k, ""))
-				pic = "[img=24x32]%s[/img] " % MOUSE_ICON if caps.has("mouse1") else "[b]%s[/b] " % (caps[0] if not caps.is_empty() else str(KEY_NAMES[k][0]))
-			text = text.replace("{%s!}" % k, pic)
 		if text.contains("{%s}" % k):
 			text = text.replace("{%s}" % k, "[b]%s[/b]" % (KEY_NAMES[k][1] if touch else _pc_key(k)))
 	return text
