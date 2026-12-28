@@ -9,7 +9,8 @@ extends Node
 @export var start_at := 0:
 	set(v):
 		start_at = v
-## [tên hiển thị, tên checkpoint] hoặc [tên hiển thị, Vector3]
+## [tên hiển thị, tên checkpoint] hoặc [tên hiển thị, Vector3]; thêm [.., đường dẫn node tính từ màn, tên hàm] nếu tới nơi còn phải
+## gọi một hàm (vd map Sa mạc: cho bãi lún sập luôn, khỏi đánh)
 @export var points: Array = []
 
 
@@ -38,4 +39,4 @@ func _go(lv: Node) -> void:
 	for i in 2:
 		await get_tree().physics_frame
 	if is_instance_valid(lv) and lv is Level:
-		load("res://components/debug/debug_warp.gd").call("warp_to", lv, points[start_at - 1][1])
+		load("res://components/debug/debug_warp.gd").call("go", lv, points[start_at - 1])
