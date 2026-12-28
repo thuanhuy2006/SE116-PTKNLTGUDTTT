@@ -1422,11 +1422,12 @@ func t_guide() -> void:
 		var land_at := f.global_position as Vector3
 		var free := 0
 		var wait := 0.0
+		check(_alive(arena).is_empty(), "%s: vừa về tới nơi thì quái chưa trồi" % c[0])
 		while not _guide_open() and wait < 3.0:
 			free += int(not f.cinematic_lock)
 			await physics_frame
 			wait += 1.0 / 60.0
-		check(_guide_open() and wait < 1.1, "%s: hướng dẫn mở %.2f s sau khi về tới nơi" % [c[0], wait])
+		check(_guide_open() and wait > 1.0 and wait < 2.0, "%s: hướng dẫn mở %.2f s sau khi về tới nơi" % [c[0], wait])
 		check(free == 0 and f.global_position.distance_to(land_at) < 0.45, "  trong lúc chờ không di chuyển được")
 		if not _guide_open():
 			continue
@@ -1438,7 +1439,7 @@ func t_guide() -> void:
 		var d := f.global_position.distance_to(foe.global_position) as float
 		spots.append(foe.global_position)
 		check(f.global_position.distance_to(stand) < 0.6 and foe.global_position.distance_to(spots[0]) < 0.1, "  Foxy đứng yên chỗ đáp, con quái trồi đúng một chỗ")
-		check(d < 5.0 and amb._mark != null and is_instance_valid(amb._arrow), "  Foxy cách %.1f m, có vùng sáng và mũi tên" % d)
+		check(d < 5.0 and amb._mark != null, "  Foxy cách %.1f m, có vùng sáng" % d)
 		var hp0 := foe.hp as float
 		await secs(1.0)
 		check(foe.hp == hp0 and _guide_open(), "  chưa bấm thì mọi thứ đứng yên")
@@ -1454,7 +1455,7 @@ func t_guide() -> void:
 		else:
 			await _click()
 		check(await until(func() -> bool: return foe.is_braced(), 1.6), "  đánh thường một nhát: đập vào vật cản, choáng (máu %d / %d)" % [foe.hp, foe.max_hp])
-		check(not paused and not is_instance_valid(amb._arrow), "  hết dừng, mũi tên biến mất")
+		check(not paused, "  hết dừng")
 		var by := {}
 		for e in _alive(arena):
 			for g in ["Go_1", "Go_2"]:

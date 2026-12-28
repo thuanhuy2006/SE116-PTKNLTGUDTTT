@@ -26,7 +26,8 @@ extends Node3D
 const LESSON_GAP := 0.45       # khe giữa thân con đầu và vật cản (m)
 const LESSON_HOLD := 7.0       # hướng dẫn xong, đứng rũ cát chờ tối đa
 const CARRY := 1.15            # gió cuốn Foxy về giữa bãi mất bấy nhiêu giây
-const FIRST_MOUND := 0.75       # con đầu trồi nhanh hơn: xong đúng lúc Foxy đáp xuống
+const FIRST_MOUND := 0.75       # hai rắn đợt 2 trồi nhanh hơn một chút: Foxy đang bị khóa chờ
+const LOOK_TIME := 0.3         # quái trồi xong đứng yên chừng này cho người chơi kịp nhìn, rồi hướng dẫn mới mở
 const LOCK_WAIT := 1.5         # đáp rồi mà hướng dẫn chưa mở được thì khóa điều khiển chờ tối đa bấy nhiêu giây
 const PAIR_NEAR := 3.4         # bài hai con: con đầu trồi cách Foxy, hai thân cách nhau bấy nhiêu mét
 const PAIR_GAP := 0.5
@@ -42,9 +43,9 @@ var _lesson_foe: ForestEnemy
 var _pair_done := false        # đã qua bài "quạt hai con vào nhau" (đợt 2)
 var _pair: Array[ForestEnemy] = []
 var _mark: Node3D
-var _arrow: Node3D
 var _slam := {}                # quái → cửa sổ đẩy ở khung trước (nhận ra nhát quạt mới)
 var _carrying := false
+var _landed := false           # đang bị cuốn nhưng đã chạm đất, trượt nốt
 var _held := false             # đang khóa điều khiển chờ con quái đầu trồi xong
 var _storm: SandStormZone
 var _arena: ArenaEncounter
@@ -79,7 +80,7 @@ func trigger() -> void:
 		_storm.fierce = true
 	_sweep()
 	_carry()
-	_arena.set_deferred("monitoring", true)      # quái trồi lên ngay trong lúc Foxy còn đang bị cuốn
+	_arena.set_deferred("monitoring", true)
 	if not _arena.running and not _arena.suspended:
 		_arena.start()
 
@@ -108,6 +109,7 @@ func _carry() -> void:
 		return
 	_held = true
 	_carrying = true
+	_landed = false
 	SandTravel.hold(f, true, CARRY + 1.2)
 	var from := f.global_position
 	var to := global_position + Vector3(land.x, 0, land.y)
@@ -140,6 +142,7 @@ func _carry() -> void:
 		f.visual_root.rotation.x = -lean
 		if hop >= 1.0 and not landed:
 			landed = true
+			_landed = true
 			f.animator.play(&"idle", 0.15)
 			Sfx.play(&"land", 0.0, 0.05, 0.8)
 			SandFx.puff(self, p, 1.5, 20)
@@ -171,6 +174,11 @@ func _let_go() -> void:
 ## Một con trồi lên. Đợt 1 cả ba con trồi CÙNG LÚC: con đầu sát `lesson_rock` có hướng dẫn quạt nó đập vào,
 ## hai con kia đứng hai bên vật cản còn lại, chờ bài học xong mới đánh
 func rise(fe: ForestEnemy) -> void:
+	# chờ Foxy chạm đất rồi mới đùn cát: người chơi phải thấy trọn lúc quái trồi lên
+	while _carrying and not _landed:
+		await get_tree().physics_frame
+		if not is_inside_tree() or not is_instance_valid(fe) or fe.is_dead() or _arena.suspended:
+			return
 	if not _lesson_done and fe == _first_foe():
 		await _lesson(fe)
 		return
@@ -214,7 +222,7 @@ func _rise_by_rock(fe: ForestEnemy) -> void:
 				break
 	if not placed:
 		_keep_gap(fe)
-	await rise_from_sand(self, fe, global_position.y, FIRST_MOUND if lesson else mound_time, func() -> bool: return _arena.suspended)
+	await rise_from_sand(self, fe, global_position.y, mound_time, func() -> bool: return _arena.suspended)
 	if not is_instance_valid(fe) or not fe.active or fe.is_dead():
 		return
 	var hp0 := fe.hp
@@ -240,7 +248,7 @@ func _first_foe() -> ForestEnemy:
 
 
 ## Con đầu trồi lên SÁT gò `lesson_rock`, phía quay về chỗ gió thả Foxy. Trồi xong thì game dừng: Destina hiện ra, khoanh sáng nó + gò đá,
-## mũi tên trên cát chỉ hướng. Bấm đánh một nhát Quạt là nó đập vào đá và choáng. Để yên quá `LESSON_HOLD` giây, hoặc bị đánh kiểu khác,
+## (mũi tên trên cát đã bỏ). Bấm đánh một nhát Quạt là nó đập vào đá và choáng. Để yên quá `LESSON_HOLD` giây, hoặc bị đánh kiểu khác,
 ## thì nó đánh trả như thường.
 func _lesson(fe: ForestEnemy) -> void:
 	var f := SandTravel.foxy_of(get_tree())
@@ -251,7 +259,7 @@ func _lesson(fe: ForestEnemy) -> void:
 		await rise(fe)
 		return
 	_lesson_foe = fe
-	await rise_from_sand(self, fe, global_position.y, FIRST_MOUND, func() -> bool: return _arena.suspended)
+	await rise_from_sand(self, fe, global_position.y, mound_time, func() -> bool: return _arena.suspended)
 	var hit := await _teach([fe] as Array[ForestEnemy], func(f: Foxy3D) -> bool: return _lesson_ready(f, fe, rock),
 			func(dm: Node, f: Foxy3D) -> bool: return _open_guide(dm, f, fe, rock))
 	if not is_inside_tree():
@@ -295,12 +303,12 @@ func _teach(foes: Array[ForestEnemy], ready_now: Callable, open: Callable) -> bo
 			hit = hit or not is_instance_valid(foes[i]) or foes[i].hp < hp0[i]
 		if hit:
 			break
-		if t > 0.05:
+		if t > LOOK_TIME:
 			if can_guide and not guided and ready_now.call(f):
 				f.cinematic_lock = false        # mở khóa đúng khung hình hướng dẫn hiện ra
 				guided = open.call(dm, f)
 				if guided:
-					t = 0.05
+					t = LOOK_TIME
 				else:
 					f.cinematic_lock = _held
 			if guided or not can_guide or t > LOCK_WAIT:
@@ -312,7 +320,6 @@ func _teach(foes: Array[ForestEnemy], ready_now: Callable, open: Callable) -> bo
 					SandFx.puff(self, q.global_position, 1.1, 8)
 	if is_inside_tree():
 		_let_go()
-		_drop_arrow()
 	for q in foes:
 		if is_instance_valid(q) and q.active:
 			q.set_physics_process(true)
@@ -479,7 +486,7 @@ func _open_pair_guide(dm: Node, f: Foxy3D, a: ForestEnemy, b: ForestEnemy) -> bo
 	return _open_at(dm, f, &"desert.guide_fan_pair", a, (a.global_position + b.global_position) * 0.5, a.global_position.distance_to(b.global_position) * 0.5 + 1.4)
 
 
-## Mở hướng dẫn `id`, khoanh sáng quanh `at`, mũi tên trên cát từ Foxy tới con `fe` cần quạt
+## Mở hướng dẫn `id`, khoanh sáng quanh `at`, Foxy quay mặt về con `fe` cần quạt
 func _open_at(dm: Node, f: Foxy3D, id: StringName, fe: ForestEnemy, at: Vector3, radius: float) -> bool:
 	if _mark == null:
 		_mark = Node3D.new()
@@ -492,56 +499,7 @@ func _open_at(dm: Node, f: Foxy3D, id: StringName, fe: ForestEnemy, at: Vector3,
 		f.switch_weapon(Foxy3D.WEAPON_FAN)
 	f.velocity = Vector3.ZERO
 	f.face_direction(((fe.global_position - f.global_position) * Vector3(1, 0, 1)).normalized(), true)
-	_draw_arrow(f.global_position, fe.global_position)
 	return true
-
-
-## Ba mũi tên trên cát từ Foxy tới con quái: hướng quạt
-func _draw_arrow(from: Vector3, to: Vector3) -> void:
-	_drop_arrow()
-	var dir := (to - from) * Vector3(1, 0, 1)
-	_arrow = Node3D.new()
-	_arrow.process_mode = Node.PROCESS_MODE_ALWAYS      # game đang dừng
-	add_child(_arrow)
-	_arrow.global_position = Vector3(from.x, global_position.y + 0.12, from.z)
-	_arrow.rotation.y = atan2(dir.x, dir.z)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for s: float in [-1.0, 1.0]:                          # chữ V nằm trên đất, mũi nhọn về +Z
-		var q := [Vector3(0, 0, 0.42), Vector3(0, 0, -0.04), Vector3(0.6 * s, 0, -0.54), Vector3(0.6 * s, 0, -0.08)]
-		for k: int in [0, 1, 2, 0, 2, 3]:
-			st.add_vertex(q[k])
-	var mesh := st.commit()
-	var near := 1.25
-	var far := maxf(dir.length() - 0.9, near)
-	var n := clampi(1 + int((far - near) / 0.6), 1, 3)      # đứng sát thì ít mũi tên lại, khỏi chồng nhau
-	near = maxf(near, far - 2.6)                           # đứng xa thì mũi tên dồn về phía con quái, trong vùng sáng
-	for i in n:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.albedo_color = Color(0.86, 1.0, 0.96, 0.15)
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position.z = lerpf(near, far, (i + 0.5) / n if n < 3 else i / 2.0)
-		mi.add_to_group("no_highlight")
-		mi.add_to_group("xray_ignore")
-		_arrow.add_child(mi)
-		# sáng lần lượt từ Foxy tới con quái
-		var tw := mi.create_tween().set_loops()
-		tw.tween_interval(0.16 * i + 0.01)
-		tw.tween_property(m, "albedo_color:a", 0.95, 0.16)
-		tw.tween_property(m, "albedo_color:a", 0.25, 0.45)
-		tw.tween_interval(0.16 * (n - 1 - i) + 0.1)
-
-
-func _drop_arrow() -> void:
-	if is_instance_valid(_arrow):
-		_arrow.queue_free()
-	_arrow = null
 
 
 ## Quái đợt 1 vừa bị quạt gần một vật cản: dắt nó vào vật đó, để đứng góc nào quạt cũng choáng
