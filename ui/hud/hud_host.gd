@@ -90,6 +90,10 @@ func bind() -> void:
 	var holder := player.get_node_or_null("VisualRoot/RightHandAttachment/WeaponHolder")
 	if holder != null and holder.has_signal("weapon_changed"):
 		holder.connect("weapon_changed", _on_weapon_changed)
+		# vũ khí đang cầm lúc bind (map cho cầm sẵn Quạt đổi trước khi nối thì ô Kiếm sáng nhầm)
+		var held: Variant = player.get("current_weapon")
+		if held != null and GameHud.weapon_index(held) >= 0:
+			hud.set_active_weapon(GameHud.weapon_index(held))
 
 	# Nội Tại: nguồn nằm trên chính player, guard `has_signal` cùng mẫu với
 	# Health/WeaponHolder — player thường (Node3D trống, test case 8) bỏ qua nguồn này.

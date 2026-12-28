@@ -14,6 +14,9 @@ var model_script := ""
 ## Độ cao đỉnh đầu so với gốc node – bong bóng nhắc nổi trên điểm này
 var head_height := 0.45
 
+## 1 = đứng bên phải Foxy, -1 = bên trái (bên phải đang có thứ cần nhìn)
+var side := 1.0
+
 var _model: Node3D
 
 var _core: MeshInstance3D
@@ -120,7 +123,10 @@ func warm(k: float) -> void:
 
 func _offset() -> Vector3:
 	# model đứng bay ngang tầm Foxy, lệch sang phải; quả cầu thì lơ lửng trên vai
-	return Vector3(1.6, 0.25, 0.5) if _model else Vector3(1.2, 1.9, 0.4)
+	if _model:
+		var at = _model.get("stand")
+		return (at if at != null else Vector3(1.6, 0.25, 0.5)) * Vector3(side, 1, 1)
+	return Vector3(1.2, 1.9, 0.4)
 
 
 func follow(target: Node3D) -> void:
@@ -146,7 +152,8 @@ func _process(delta: float) -> void:
 		if _model:
 			# quay mặt về phía Foxy / camera
 			var to := _target.global_position - global_position
-			_model.rotation.y = lerp_angle(_model.rotation.y, atan2(to.x, to.z) * 0.5, minf(delta * 3.0, 1.0))
+			var tn = _model.get("turn")
+			_model.rotation.y = lerp_angle(_model.rotation.y, atan2(to.x, to.z) * (float(tn) if tn != null else 0.5), minf(delta * 3.0, 1.0))
 	if _model:
 		# hiện dần từ bóng mờ phát sáng tới đúng mức hồi phục; rời đi thì mờ dần
 		_model.set("strength", clampf(strength, 0.0, 1.0) * _alpha)

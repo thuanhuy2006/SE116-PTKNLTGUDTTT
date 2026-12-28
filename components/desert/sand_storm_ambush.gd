@@ -9,8 +9,8 @@ extends Node3D
 
 @export var storm: NodePath
 @export var arena: NodePath
-## Gò đá của bài học Quạt: con quái đầu tiên trồi lên ngay trước nó (trống = bỏ)
-@export var lesson_rock: NodePath
+## Vật cản của bài học Quạt: con quái đầu tiên trồi lên sát cái gần Foxy nhất (trống = bỏ bài học)
+@export var lesson_rocks: Array[NodePath] = []
 @export var radii := Vector2(12.4, 9.6)
 ## Phải ở trong bão ít nhất chừng này giây mới tính
 @export var min_time := 0.9
@@ -18,11 +18,16 @@ extends Node3D
 @export var min_gap := 5.5
 @export var mound_time := 0.9
 
-const LESSON_GAP := 2.9        # con đầu đứng cách gò bấy nhiêu mét
-const LESSON_HOLD := 7.0       # đứng rũ cát chờ tối đa
+const LESSON_GAP := 0.45       # khe giữa thân con đầu và vật cản (m)
+const LESSON_HOLD := 7.0       # hướng dẫn xong, đứng rũ cát chờ tối đa
+const LESSON_WAIT := 25.0      # Foxy còn ở xa: chờ tối đa bấy nhiêu giây để mở hướng dẫn
+const GUIDE_RANGE := 4.4       # Foxy vào gần chừng này thì dừng game hướng dẫn (trong tầm chém hút tới của Quạt)
 
 var triggered := false
 var _lesson_done := false
+var _lesson_foe: ForestEnemy
+var _mark: Node3D
+var _arrow: Node3D
 var _storm: SandStormZone
 var _arena: ArenaEncounter
 
@@ -74,7 +79,7 @@ func _sweep() -> void:
 		await get_tree().create_timer(0.13).timeout
 
 
-## Một con trồi lên. Lần đầu ở bãi: con đầu trồi MỘT MÌNH trước gò đá để người chơi tự quạt nó đập vào đá, xong mới tới các con khác
+## Một con trồi lên. Lần đầu ở bãi: con đầu trồi MỘT MÌNH sát vật cản, có hướng dẫn quạt nó đập vào, xong mới tới các con khác
 func rise(fe: ForestEnemy) -> void:
 	if not _lesson_done:
 		if fe == _first_foe():
@@ -100,29 +105,26 @@ func _first_foe() -> ForestEnemy:
 	return null
 
 
-## Con đầu trồi lên đúng giữa Foxy và gò đá, đứng rũ cát chờ: quạt thẳng tới là nó đập vào đá, choáng. Quạt hơi lệch (≤ 50°) thì gió
-## vẫn dắt nó vào đá. Để yên quá `LESSON_HOLD` giây, hoặc bị đánh kiểu khác, thì nó đánh trả như thường.
+## Con đầu trồi lên SÁT vật cản gần Foxy nhất (gò đá / xương rồng), ở phía quay về Foxy. Trồi xong, Foxy đứng gần thì game dừng: Destina hiện
+## ra, khoanh sáng nó + vật cản, mũi tên trên cát chỉ hướng. Bấm đánh một nhát Quạt là nó đập vào vật và choáng. Foxy còn ở xa thì nó đứng
+## rũ cát chờ. Để yên quá `LESSON_HOLD` giây sau khi đã hướng dẫn, hoặc bị đánh kiểu khác, thì nó đánh trả như thường.
 func _lesson(fe: ForestEnemy) -> void:
-	var rock := get_node_or_null(lesson_rock) as Node3D
 	var f := SandTravel.foxy_of(get_tree())
-	if rock == null or f == null:
+	var rock := _lesson_spot(fe, f)
+	if rock == null:
 		_lesson_done = true
 		await rise(fe)
 		return
-	var way := ((f.global_position - rock.global_position) * Vector3(1, 0, 1)).normalized()
-	var p := rock.global_position + way * LESSON_GAP
-	p.y = fe.global_position.y
-	if way != Vector3.ZERO and Vector2(p.x - f.global_position.x, p.z - f.global_position.z).length() >= 3.0 and not _blocked(p):
-		fe.global_position = p
-		fe.home = p
-	else:
-		_keep_gap(fe)
+	_lesson_foe = fe
 	await rise_from_sand(self, fe, global_position.y, mound_time, func() -> bool: return _arena.suspended)
 	var hp0 := fe.hp if is_instance_valid(fe) else 0.0
+	var dm := get_node_or_null("/root/DialogueManager")
+	var can_guide: bool = dm != null and dm.call("is_active")
+	var guided := false
 	var t := 0.0
 	var dust := 0.5
 	var hit := false
-	while is_inside_tree() and is_instance_valid(fe) and fe.active and not fe.is_dead() and t < LESSON_HOLD:
+	while is_inside_tree() and is_instance_valid(fe) and fe.active and not fe.is_dead() and t < (LESSON_WAIT if can_guide and not guided else LESSON_HOLD):
 		fe.set_physics_process(false)
 		await get_tree().physics_frame
 		if not is_inside_tree() or not is_instance_valid(fe):
@@ -133,30 +135,144 @@ func _lesson(fe: ForestEnemy) -> void:
 		if fe.hp < hp0:
 			hit = true
 			break
+		if can_guide and not guided and t > 0.3 and _lesson_ready(f, fe, rock) and _open_guide(dm, f, fe, rock):
+			guided = true
+			t = 0.0
 		if dust <= 0.0:
 			dust = 1.2
 			SandFx.puff(self, fe.global_position, 1.1, 8)
 	if not is_inside_tree():
 		return
+	_drop_arrow()
 	if is_instance_valid(fe):
 		fe.set_physics_process(true)
 	if _arena.suspended:
+		_lesson_foe = null
 		return
 	if hit and is_instance_valid(fe) and not fe.is_dead():
 		_guide(fe, rock)
 		await _until(func() -> bool: return not is_instance_valid(fe) or fe.is_dead() or fe.is_braced(), 0.9)
 		# để người chơi thấy trọn lúc nó choáng và kịp chạy tới đánh
 		await _until(func() -> bool: return not is_instance_valid(fe) or fe.is_dead() or not fe.is_braced(), 2.4)
+	_lesson_foe = null
 	if is_inside_tree() and not _arena.suspended:
 		_lesson_done = true
 
 
-## Cú quạt đầu tiên lệch chút thì vẫn dắt con quái vào đá
+## Đặt con đầu sát vật cản gần Foxy nhất, trả về vật cản đó (null = không có chỗ nào hợp)
+func _lesson_spot(fe: ForestEnemy, f: Foxy3D) -> Node3D:
+	if f == null:
+		return null
+	var rocks: Array[Node3D] = []
+	for p in lesson_rocks:
+		var n := get_node_or_null(p) as Node3D
+		if n:
+			rocks.append(n)
+	# gần nhất; ưu tiên vật nằm ngang với Foxy – vật ở phía trên thì Foxy che mất con quái (camera nhìn từ phía nam)
+	var far := func(n: Node3D) -> float:
+		var d := (n.global_position - f.global_position) * Vector3(1, 0, 1)
+		return d.length() + 0.7 * absf(d.z)
+	rocks.sort_custom(func(a: Node3D, b: Node3D) -> bool: return far.call(a) < far.call(b))
+	var space := get_world_3d().direct_space_state
+	for rock in rocks:
+		var way := ((f.global_position - rock.global_position) * Vector3(1, 0, 1)).normalized()
+		if way == Vector3.ZERO:
+			continue
+		var up := Vector3.UP * 0.7
+		var q := PhysicsRayQueryParameters3D.create(rock.global_position + way * 4.0 + up, rock.global_position + up, 1)
+		q.exclude = ForestTerrain.query_exclude()
+		var h := space.intersect_ray(q)
+		if h.is_empty() or h["collider"] != rock:
+			continue
+		var p := (h["position"] as Vector3) + way * (fe.scaled_radius() + LESSON_GAP)
+		p.y = fe.global_position.y
+		if Vector2(p.x - f.global_position.x, p.z - f.global_position.z).length() < 2.2:
+			continue
+		fe.global_position = p
+		fe.home = p
+		return rock
+	return null
+
+
+## Foxy đủ gần, đứng trên đất, ngoài bão, và vật cản nằm phía sau con quái
+func _lesson_ready(f: Foxy3D, fe: ForestEnemy, rock: Node3D) -> bool:
+	if not is_instance_valid(f) or not f.is_on_floor() or (_storm and _storm.blowing):
+		return false
+	var a := (fe.global_position - f.global_position) * Vector3(1, 0, 1)
+	var b := (rock.global_position - fe.global_position) * Vector3(1, 0, 1)
+	return a.length() <= GUIDE_RANGE and a.normalized().dot(b.normalized()) > 0.35
+
+
+func _open_guide(dm: Node, f: Foxy3D, fe: ForestEnemy, rock: Node3D) -> bool:
+	var to := (rock.global_position - fe.global_position) * Vector3(1, 0, 1)
+	if _mark == null:
+		_mark = Node3D.new()
+		add_child(_mark)
+	_mark.global_position = fe.global_position + to * 0.3
+	if not dm.call("guide_now", &"desert.guide_fan_wall", _mark, to.length() * 0.5 + 1.75):
+		return false
+	# đang cầm vũ khí khác thì đổi sang Quạt – bài này chỉ Quạt mới đẩy được
+	if f.current_weapon != Foxy3D.WEAPON_FAN:
+		f.switch_weapon(Foxy3D.WEAPON_FAN)
+	f.velocity = Vector3.ZERO
+	f.face_direction(((fe.global_position - f.global_position) * Vector3(1, 0, 1)).normalized(), true)
+	_draw_arrow(f.global_position, fe.global_position)
+	return true
+
+
+## Ba mũi tên trên cát từ Foxy tới con quái: hướng quạt
+func _draw_arrow(from: Vector3, to: Vector3) -> void:
+	_drop_arrow()
+	var dir := (to - from) * Vector3(1, 0, 1)
+	_arrow = Node3D.new()
+	_arrow.process_mode = Node.PROCESS_MODE_ALWAYS      # game đang dừng
+	add_child(_arrow)
+	_arrow.global_position = Vector3(from.x, global_position.y + 0.12, from.z)
+	_arrow.rotation.y = atan2(dir.x, dir.z)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for s: float in [-1.0, 1.0]:                          # chữ V nằm trên đất, mũi nhọn về +Z
+		var q := [Vector3(0, 0, 0.42), Vector3(0, 0, -0.04), Vector3(0.6 * s, 0, -0.54), Vector3(0.6 * s, 0, -0.08)]
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(q[k])
+	var mesh := st.commit()
+	var near := 1.25
+	var far := maxf(dir.length() - 0.9, near)
+	var n := clampi(1 + int((far - near) / 0.6), 1, 3)      # đứng sát thì ít mũi tên lại, khỏi chồng nhau
+	for i in n:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_color = Color(0.86, 1.0, 0.96, 0.15)
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position.z = lerpf(near, far, (i + 0.5) / n if n < 3 else i / 2.0)
+		mi.add_to_group("no_highlight")
+		mi.add_to_group("xray_ignore")
+		_arrow.add_child(mi)
+		# sáng lần lượt từ Foxy tới con quái
+		var tw := mi.create_tween().set_loops()
+		tw.tween_interval(0.16 * i + 0.01)
+		tw.tween_property(m, "albedo_color:a", 0.95, 0.16)
+		tw.tween_property(m, "albedo_color:a", 0.25, 0.45)
+		tw.tween_interval(0.16 * (n - 1 - i) + 0.1)
+
+
+func _drop_arrow() -> void:
+	if is_instance_valid(_arrow):
+		_arrow.queue_free()
+	_arrow = null
+
+
+## Nhát quạt đầu tiên: đứng lệch cỡ nào cũng dắt con quái vào vật cản sát sau lưng nó
 func _guide(fe: ForestEnemy, rock: Node3D) -> void:
 	var k := fe.get("_knock") as Vector3
 	var to := ((rock.global_position - fe.global_position) * Vector3(1, 0, 1)).normalized()
 	var flat := Vector3(k.x, 0, k.z)
-	if flat.length() > 4.0 and flat.normalized().dot(to) > cos(deg_to_rad(50.0)):
+	if flat.length() > 4.0 and flat.normalized().dot(to) > -0.2:
 		fe.set("_knock", to * flat.length() + Vector3.UP * k.y)
 
 
@@ -256,7 +372,7 @@ func _physics_process(delta: float) -> void:
 	for w in _arena.get_children():
 		for n in w.get_children():
 			var fe := n as ForestEnemy
-			if fe == null or not fe.active or fe.is_dead():
+			if fe == null or fe == _lesson_foe or not fe.active or fe.is_dead():
 				continue
 			var k := _norm(fe.global_position)
 			# đang bị Quạt đẩy / choáng thì được văng quá mép một chút – cho chạm tới hai cây ở cửa bão

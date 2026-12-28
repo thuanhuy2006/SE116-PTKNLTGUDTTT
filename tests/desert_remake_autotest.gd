@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Tự chơi scene thử map Sa mạc làm lại. Chạy từng phần (chạy song song được nếu mỗi phần một thư mục APPDATA riêng):
-##   godot --headless --fixed-fps 60 --path . --script res://tests/desert_remake_autotest.gd -- story|pits|lesson|storm|fight|sink|debug|cliff|nosave|slam|khu4|reward
+##   godot --headless --fixed-fps 60 --path . --script res://tests/desert_remake_autotest.gd -- story|pits|lesson|storm|fight|sink|debug|cliff|nosave|slam|khu4|reward|guide
 ## fight: luật lúc đang đánh ở khu 1 (quái không vào bão, hố chờ, lia camera)
 ## story: khu 1 → bão → quái trồi → cát lún → phố ngầm A → lốc → khu 2 · pits: luật hố cát (chỉ nuốt) · lesson: gió làm mẫu, tự đẩy quái xuống hố · storm: luật dải bão
 
@@ -38,10 +38,10 @@ func until(cond: Callable, limit: float) -> bool:
 
 
 func _run() -> void:
-	set_meta("no_dialogue", true)
 	var part := "story"
 	for a in OS.get_cmdline_user_args():
 		part = a
+	set_meta("dialogue_test" if part == "guide" else "no_dialogue", true)
 	change_scene_to_file(SCENE)
 	await until(func() -> bool: return current_scene != null and get_first_node_in_group("player") != null, 20)
 	lv = current_scene
@@ -958,7 +958,7 @@ func t_slam() -> void:
 	var racks := [lv.get_node("Gameplay/Khu1/Go_1"), lv.get_node("Gameplay/Khu1/Go_2")]
 	var door := [lv.get_node("Gameplay/Khu1/XuongRong_1"), lv.get_node("Gameplay/Khu1/XuongRong_2")]
 	var mid := (racks[0].global_position + racks[1].global_position) * 0.5 as Vector3
-	check(mid.distance_to(lv.get_node("Gameplay/Khu1/BaiLun").global_position) < 1.2 and door.all(func(n) -> bool: return n.global_position.x > 38.0), "hai gò trong bãi quanh tâm hố sập, hai cây ở cửa bão")
+	check(mid.distance_to(lv.get_node("Gameplay/Khu1/BaiLun").global_position) < 2.2 and door.all(func(n) -> bool: return n.global_position.x > 38.0), "hai gò trong bãi quanh tâm hố sập, hai cây ở cửa bão")
 	# con đầu trồi một mình trước gò đá, chờ người chơi quạt nó vào đá
 	check(f.current_weapon == &"Fan", "vào map là cầm sẵn Quạt")
 	await _into_storm()
@@ -967,7 +967,7 @@ func t_slam() -> void:
 	var one = _alive(arena)[0]
 	var rock := racks[0].global_position as Vector3
 	var at0 := one.global_position as Vector3
-	check(Vector2(at0.x - rock.x, at0.z - rock.z).length() < 3.3 and _alive(arena).size() == 1, "nó đứng ngay trước gò đá, các con khác chưa ra")
+	check(Vector2(at0.x - rock.x, at0.z - rock.z).length() < 2.7 and _alive(arena).size() == 1, "nó đứng sát gò đá (%.1f m tính từ tâm gò), các con khác chưa ra" % Vector2(at0.x - rock.x, at0.z - rock.z).length())
 	var side0 := (Vector3(at0.x - rock.x, 0, at0.z - rock.z).normalized() as Vector3).rotated(Vector3.UP, 0.6)      # quạt lệch ~34°
 	put(at0.x + side0.x * 2.2, at0.z + side0.z * 2.2)
 	f.face_direction(-side0, true)
@@ -1366,3 +1366,77 @@ func t_khu4() -> void:
 	await secs(0.8)
 	check(lv.respawn_position.distance_to(f.global_position) < 6.0 and hp() == 100, "có điểm hồi sinh ngay chỗ lên")
 	check(await walk(88.0, 85.8, 3, 0.8) and await walk(83.0, 86.2, 5, 0.8), "đi được tới cuối gờ, sát bão")
+
+
+# ---------------------------------------------------------------- hướng dẫn dừng game: con quái đầu, Destina dạy quạt vào vật cản
+func _guide_open() -> bool:
+	return root.get_node("DialogueManager").call("is_guiding")
+
+
+func _press(ev: InputEvent) -> void:
+	for down in [true, false]:
+		var e := ev.duplicate()
+		e.pressed = down
+		Input.parse_input_event(e)
+		await secs(0.05)
+
+
+func _click() -> void:
+	var m := InputEventMouseButton.new()
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.position = Vector2(600, 400)
+	m.global_position = m.position
+	await _press(m)
+
+
+func t_guide() -> void:
+	var dm := root.get_node("DialogueManager")
+	# 1) bị bão thổi ra, cầm Quạt · 2) đang cầm Kiếm, đứng phía tây gò · 3) đứng xa rồi mới lại gần · 4) Esc bỏ qua
+	for c in [["thổi ra", 0.0, 0.0, &"Fan"], ["phía tây, cầm Kiếm", 29.6, 167.0, &"Sword"], ["đứng xa", 16.0, 168.0, &"Fan"], ["Esc", 38.4, 168.4, &"Fan"]]:
+		await _fresh()
+		f.get_node("Health").set("immune", true)
+		var arena := lv.get_node("Gameplay/Khu1/Arena_K1")
+		var amb := lv.get_node("Gameplay/Khu1/GioLatCat")
+		if c[1] == 0.0:
+			await _into_storm()
+		else:
+			put(c[1], c[2])
+			await secs(0.2)
+			amb.trigger()
+		f.switch_weapon(c[3])
+		if c[0] == "đứng xa":
+			check(await until(func() -> bool: return _alive(arena).size() == 1, 8), "đứng xa: con đầu vẫn trồi")
+			var e0 = _alive(arena)[0]
+			put(8.0, 168.0)
+			await secs(9.0)
+			check(not _guide_open() and e0.global_position.distance_to(f.global_position) > 6.0, "Foxy ở xa thì chưa dừng game, con quái đứng chờ")
+			walk(e0.global_position.x - 2.4, e0.global_position.z, 6.0)
+		check(await until(_guide_open, 9), "%s: hướng dẫn mở" % c[0])
+		if not _guide_open():
+			continue
+		steer(Vector2.ZERO)
+		var foe = _alive(arena)[0]
+		var sp = dm.get("_spirit")
+		check(paused and _alive(arena).size() == 1 and sp != null and str(sp.model_script).contains("destina"), "  game dừng, một con quái, Destina hiện ra")
+		check(f.current_weapon == &"Fan", "  tự đổi sang Quạt")
+		var d := f.global_position.distance_to(foe.global_position) as float
+		check(d < 4.6 and amb._mark != null and is_instance_valid(amb._arrow), "  Foxy cách %.1f m, có vùng sáng và mũi tên" % d)
+		var hp0 := foe.hp as float
+		await secs(1.0)
+		check(foe.hp == hp0 and _guide_open(), "  chưa bấm thì mọi thứ đứng yên")
+		if c[0] == "Esc":
+			var k := InputEventKey.new()
+			k.keycode = KEY_ESCAPE
+			k.physical_keycode = KEY_ESCAPE
+			await _press(k)
+			check(not _guide_open() and not paused and not foe.is_braced(), "  Esc: chơi tiếp, không tự ra đòn")
+			await secs(0.6)
+			check(not _guide_open(), "  không mở lại")
+			await tap("attack")
+		else:
+			await _click()
+		check(await until(func() -> bool: return foe.is_braced(), 1.6), "  đánh thường một nhát: đập vào vật cản, choáng (máu %d / %d)" % [foe.hp, foe.max_hp])
+		check(not paused and not is_instance_valid(amb._arrow), "  hết dừng, mũi tên biến mất")
+		check(await until(func() -> bool: return _alive(arena).size() >= 2, 7), "  hai con còn lại trồi lên sau đó")
+		await secs(1.0)
+		check(not _guide_open(), "  không hướng dẫn lại lần nữa")

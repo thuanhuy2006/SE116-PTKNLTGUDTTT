@@ -24,6 +24,8 @@ var _has_anchor := false
 var _head := Vector2.ZERO
 var _feet := Vector2.ZERO
 var _tip := Vector2.INF
+## Tinh linh đứng bên phải (1) hay bên trái (-1) Foxy – vùng sáng và bong bóng mở theo
+var side := 1.0
 var _tw: Tween
 
 @onready var _root: Control = %Root
@@ -171,20 +173,20 @@ func _layout() -> void:
 	_set_dim_param(&"clock", _t)
 	# bong bóng trên đầu Sylph, đuôi chỉ xuống
 	var tip := _head if _has_anchor else Vector2(vs.x * 0.5, vs.y * 0.38)
-	_set_dim_param(&"focus", Vector3(_feet.x - 40.0, (_head.y + _feet.y) * 0.5, vs.y * 0.2) if _has_anchor else Vector3.ZERO)
+	_set_dim_param(&"focus", Vector3(_feet.x - 40.0 * side, (_head.y + _feet.y) * 0.5, vs.y * 0.2) if _has_anchor else Vector3.ZERO)
 	_tip = tip if _tip == Vector2.INF else _tip.lerp(tip, 0.25)
 	tip = _tip.round()
 	var b := _bubble.get_combined_minimum_size()
 	_bubble.size = b
 	var pop := 1.0 - pow(1.0 - clampf(_t / 0.22, 0.0, 1.0), 3.0)
-	# mở sang phía Sylph, không chờm lên Foxy (đứng bên trái)
-	var x := roundf(clampf(tip.x - 32.0, 12.0, vs.x - b.x - 12.0))
+	# mở sang phía Sylph, không chờm lên Foxy
+	var x := roundf(clampf(tip.x - (32.0 if side > 0.0 else b.x - 32.0), 12.0, vs.x - b.x - 12.0))
 	var y := roundf(clampf(tip.y - b.y - 17.0 + 10.0 * (1.0 - pop), 12.0, vs.y - b.y - 60.0))
 	_bubble.position = Vector2(x, y)
 	_tail.position = Vector2(roundf(clampf(tip.x - x - 8.0, 14.0, b.x - 32.0)) + x, y + b.y - 2.0)
 	var ss := _skip_label.get_combined_minimum_size()
 	_skip_label.size = ss
-	_skip_label.position = Vector2(x + b.x - ss.x - 4.0, y + b.y + 5.0).round()
+	_skip_label.position = Vector2(x + b.x - ss.x - 4.0 if side > 0.0 else x + 4.0, y + b.y + 5.0).round()
 
 
 func _process(delta: float) -> void:

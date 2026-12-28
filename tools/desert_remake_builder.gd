@@ -137,7 +137,7 @@ const PROPS_1 := [
 ]
 ## Vật cản khu 1 để Quạt đẩy quái đập vào: [tên, x, z, cỡ, góc, gò?]. Hai gò nằm đúng chỗ đánh, chìm theo cát khi bãi sập; hai cây đứng ở cửa bão.
 ## Go_1 nằm xuôi gió so với con quái làm mẫu (gió cả map thổi xuống tây nam)
-const CACTI_1 := [["Go_1", 31.2, 170.2, 1.0, 150.0, true], ["Go_2", 20.6, 164.6, 1.0, 20.0, true],
+const CACTI_1 := [["Go_1", 34.4, 169.6, 1.0, 150.0, true], ["Go_2", 20.6, 164.6, 1.0, 20.0, true],
 		["XuongRong_1", 38.8, 162.6, 1.0, 200.0, false], ["XuongRong_2", 38.8, 173.6, 0.95, 60.0, false]]
 const PROPS_2 := [
 	["giant_ribcage", 176.4, 152.6, 3, 0.86, 0.1, 0, 0],
@@ -1095,7 +1095,10 @@ func _build_gameplay() -> void:
 	_add(k1, amb)
 	amb.storm = amb.get_path_to(st1)
 	amb.arena = amb.get_path_to(arena)
-	amb.lesson_rock = amb.get_path_to(k1.get_node("Go_1"))
+	var rocks: Array[NodePath] = []
+	for c in CACTI_1:
+		rocks.append(amb.get_path_to(k1.get_node(String(c[0]))))
+	amb.lesson_rocks = rocks
 
 	# --- khu 2
 	var k2 := _group(g, "Khu2")
