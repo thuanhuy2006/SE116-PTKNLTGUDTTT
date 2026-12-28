@@ -114,7 +114,7 @@ const FOES_B1 := [
 	["desert_scarab", 319.6, 101.6], ["desert_scarab", 322.8, 99.0],
 	["desert_scarab", 328.8, 79.0], ["desert_scarab", 335.6, 77.6], ["desert_sand_viper", 336.0, 82.0],
 ]
-## Tinh anh cuối hầm: phải quạt đập vào tường / cột cho choáng rồi mới đánh được (Thú đội sọ)
+## Tinh anh cuối hầm (Thú đội sọ): phải quạt phản khối cát của nó cho choáng rồi mới đánh được. Sân trống, không cần vật để đập vào
 const ELITE_B1 := Vector2(352.6, 101.4)
 const A_SAND := Color(0.80, 0.74, 0.70)      # cát phố ngầm tối hơn mặt đất
 
@@ -200,9 +200,6 @@ const PROPS_B1 := [
 	# phòng cuối
 	["pyramid_torch", 346.0, 95.8, 0, 1.0, 0.0, 0, 0], ["pyramid_torch", 359.2, 95.8, 0, 1.0, 0.0, 0, 0],
 ]
-## Phòng cuối = phòng tập đánh Thú đội sọ (`_build_training_room`): ba cột cụt giống nhau cách đều quanh chỗ nó đứng, ứng với ba ô máu.
-## Chỉ đập vào cột mới bung giáp (group "armor_breaker"), vách hang thì không. Cột thấp để không che phòng.
-const STRIKE_PILLARS := [Vector2(352.6, 106.5), Vector2(357.0, 98.4), Vector2(348.2, 98.4)]
 ## tọa độ lệch so với tâm phòng A
 const PROPS_A := [
 	["desert_gate_tower", 0.2, -6.9, 0, 1.05, 0.2, 0, 0],
@@ -965,27 +962,6 @@ func _build_props() -> void:
 
 
 func _build_training_room(parent: Node) -> void:
-	for i in STRIKE_PILLARS.size():
-		var p: Vector2 = STRIKE_PILLARS[i]
-		var b := StaticBody3D.new()
-		b.name = "CotTap_%d" % (i + 1)
-		b.position = Vector3(p.x, ground(p.x, p.y), p.y)
-		b.collision_mask = 0
-		b.add_to_group(&"armor_breaker", true)
-		_add(parent, b)
-		var mi := MeshInstance3D.new()
-		mi.name = "Mesh"
-		mi.mesh = load(KIT + "strike_pillar_mesh.res")
-		mi.rotation.y = i * 2.1
-		_add(b, mi)
-		var cs := CollisionShape3D.new()
-		cs.name = "Shape"
-		var cyl := CylinderShape3D.new()
-		cyl.radius = 0.78
-		cyl.height = 3.6                 # hình cao ~2 m; va chạm cao hơn để không nhảy lên đầu cột
-		cs.shape = cyl
-		cs.position.y = 1.8
-		_add(b, cs)
 	var ring := MeshInstance3D.new()
 	ring.name = "VongDa"
 	ring.mesh = load(KIT + "training_ring_mesh.res")

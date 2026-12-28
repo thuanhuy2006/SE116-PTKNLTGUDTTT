@@ -3,20 +3,20 @@ class_name DesertSkullBeast
 extends ForestEnemy
 
 ## Thú đội sọ (12/2026 – chưa có trong GDD) – tinh anh cuối hầm dài map Sa mạc. Con thú đội sọ sừng cuộn, lưng phủ giáp xương xếp lớp.
-## LUẬT: giáp chặn MỌI đòn, gió Quạt chỉ đẩy nó trượt đi. Quạt đập nó vào VẬT THỂ (group "armor_breaker": hòm đá, cột – vách hang thì không)
-## thì giáp bung, lộ lõi hổ phách, choáng tối đa `exposed_time` giây – lúc đó đánh mới mất máu.
+## LUẬT: giáp chặn MỌI đòn, và không gì xô đẩy được nó (Quạt, Búa, vật văng trúng). Chỉ khối cát của chính nó bị QUẠT PHẢN đập trúng
+## thì giáp bung, lộ lõi hổ phách trên lưng, choáng tối đa `exposed_time` giây – nó đứng nguyên chỗ, lúc đó đánh mới mất máu.
+## Phải vung MỘT nhát đúng lúc cát tới (`fresh_swing`): bấm quạt liên tục thì cát chỉ vỡ ra, không mất máu mà cũng không làm nó choáng.
 ## BA Ô MÁU: lúc choáng, MỘT nhát bất kỳ vào lõi là mất trọn một ô, nó khép giáp ngay. Mất ô thứ ba thì hạ.
-## NHỊP TẬP: mất một ô → ghì đất chạy về giữa phòng → bắn khối cát (Foxy phải né / quạt ngược) → lại quạt được.
+## NHỊP: bắn → né hoặc quạt phản → chạy tới đánh lõi → mất một ô → về giữa phòng bắn tiếp.
 ## Hai kiểu trúng đòn khác hẳn nhau: còn giáp = leng keng, tia lửa xám, số 0; trúng lõi = nứt pha lê, lóe trắng, mảnh hổ phách, số vàng to.
 ## Đòn (Gầm cát): há miệng hút cát trên nền vào, ngả người ra sau rồi quăng đầu bắn một khối cát nén bay thẳng (`skull_beast_shot.gd`).
-## Trúng thì Foxy bị cuốn đi, đập vào vật là choáng – đúng thứ Foxy phải làm với nó. Quạt trúng khối cát thì cát bay ngược, hất chính nó.
+## Trúng thì Foxy bị cuốn đi, đập vào vật là choáng. Quạt trúng khối cát thì cát bay ngược về nó.
 ## Model dựng bằng Blender: `assets/models/enemies/desert/skull_beast/source/`. Hiệu ứng: `skull_beast_fx.gd`.
 
 const Fx := preload("res://entities/enemies/desert/skull_beast_fx.gd")
 const Shot := preload("res://entities/enemies/desert/skull_beast_shot.gd")
 const Daze := preload("res://entities/enemies/desert/skull_beast_daze.gd")
 
-@export var throw_back := 20.0            # khối cát bị quạt ngược hất nó đi (m/s)
 @export var exposed_time := 4.5          # = độ dài clip Stun
 @export var exposed_mult := 1.6
 
@@ -27,6 +27,7 @@ const SUCK_TO := 0.90        # ngậm miệng, ngả ra sau
 const FIRE_AT := 0.10        # Attack: khối cát rời miệng
 const ATTACK_LEN := 1.6
 const BARS := 3
+const REST_BEFORE := 0.22    # nghỉ tay ít nhất chừng này giây trước nhát phản, không thì là bấm liên tục
 const CLOSE_AT := 3.62       # Stun: giáp rung lên rồi khép (clip 4,5 s)
 const REGROUP_SPEED := 5.0
 const OPEN_AT := 0.1         # Stun: giáp bật ra xong, lõi bắt đầu ăn đòn
@@ -39,17 +40,14 @@ var _exposed := false
 var _core := -1               # xương lõi điểm yếu
 var _spent := false           # lần choáng này đã đánh vỡ một vạch
 var _segs: Array[MeshInstance3D] = []
-var _regroup_t := 0.0         # mất một ô: ghì đất về giữa phòng rồi bắn một phát, xong mới đẩy được tiếp
-var _soft_t := 0.0
-var _soft_n := Vector3.ZERO
-var _slamming := false
+var _regroup_t := 0.0         # mất một ô: chạy về giữa phòng rồi bắn ngay một phát
 var _fired := false
 var _clink_t := -1.0
-var _skid_t := 0.0
-var _rattle := false
 var _last_clip: StringName = &""
 var _last_pos := 0.0
 var _sk: Skeleton3D
+var _rest_t := 1.0            # Foxy đã thôi vung bao lâu
+var _fresh := false           # nhát Quạt đang vung là nhát mở đầu sau một lúc nghỉ tay
 var _head := -1
 var _head_shape: CollisionShape3D
 var _eyes: Array[Node3D] = []
@@ -60,7 +58,7 @@ func _init() -> void:
 	display_name = "Thú đội sọ"
 	model_path = "res://assets/models/enemies/desert/skull_beast/skull_beast.glb"
 	size_class = SizeClass.LARGE
-	steady_time = 0.0   # có luật choáng riêng (chỉ choáng khi đập vào cột)
+	steady_time = 0.0   # có luật choáng riêng (chỉ choáng khi ăn khối cát phản)
 	max_hp = 3.0                 # ba ô, mỗi nhát trúng lõi mất đúng một ô
 	damage = 14
 	move_speed = 2.6
@@ -72,7 +70,7 @@ func _init() -> void:
 	leash_radius = 14.0
 	patrol_radius = 0.0
 	knockback_strength = 0.0
-	fan_push_scale = 1.2          # một nhát ~6 m: có sức nặng mà vẫn tới được vật chắn gần
+	knockback_immune = true      # chiêu của Foxy (Rồng Gió, lốc…) hỏi cờ này trước khi xô / cuốn quái
 	windup_pose = 0.0            # clip đã có đủ động tác lấy đà
 	infection = 0.0
 
@@ -84,9 +82,15 @@ func body_height() -> float:
 	return 2.5
 
 
-## Thân lớn nhưng gió Quạt vẫn đẩy trượt được – đó là cách duy nhất phá giáp
+## Không gì xô đẩy được: gió và Búa chỉ làm nó ghì chân, tung bụi
+func weapon_react(kind: StringName, vel: Vector3, _stun_hint := 0.0) -> bool:
+	if state != State.DEAD and active and kind != &"gun" and _react_first(kind):
+		_brace_fx(Vector3(vel.x, 0.0, vel.z).normalized())
+	return true
+
+
 func _push_factor() -> float:
-	return 0.75
+	return 0.0
 
 
 func attack_anim_time() -> float:
@@ -171,6 +175,7 @@ func _foot(n: StringName) -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	_watch_fan(delta)
 	if Engine.is_editor_hint() or state == State.DEAD or _asleep or not active or _sk == null:
 		return
 	fx.core = _core_pos()
@@ -183,26 +188,30 @@ func _physics_process(delta: float) -> void:
 		_stars.follow(_on_head(Vector3(0, 1.9, 1.55)) + Vector3.UP * 0.55)
 	if _bar:                       # đang choáng: nhấc thanh máu khỏi đầu cho thấy sao và sọ
 		_bar.position.y = scaled_height() + 0.55 + (1.5 if _exposed else 0.0)
-	# bị gió đẩy: trượt bốn chân, cát tóe ngược lại
-	_skid_t -= delta
-	_soft_t -= delta
-	var k := Vector2(_knock.x, _knock.z).length()
-	if k > 3.5 and _skid_t <= 0.0 and is_on_floor():
-		_skid_t = 0.07
-		var back := Vector3(-_knock.x, 0.0, -_knock.z).normalized()
-		fx.puff(_foot(&"Truoc3P" if randf() < 0.5 else &"Truoc3T"), 1.2, back * 1.5, 0.55, 0.5)
-	# gợi ý bằng hình: gió đẩy thì giáp hé ra, tinh thể le lói – vũ khí khác đánh vào không làm được vậy
-	if k > 3.5 and not _exposed and not _rattle:
-		_rattle = true
-		fx.set_glow(0.5, 9.0)
-		fx.chips(global_position + Vector3.UP * scaled_height() * 0.8, Fx.BONE, 5)
-	elif _rattle and (k < 1.0 or _exposed):
-		_rattle = false
-		if not _exposed:
-			fx.set_glow(0.0, 2.5)
 	var eye := 0.0 if _exposed else (1.0 + 0.7 * clampf(_state_time / 0.3, 0.0, 1.0) if state == State.WINDUP else 1.0)
 	for i in _eyes.size():
 		_eyes[i].scale = _eyes[i].scale.lerp(_eye_size[i] * maxf(eye, 0.001), minf(delta * 14.0, 1.0))
+
+
+func _watch_fan(delta: float) -> void:
+	var f := _player as Foxy3D
+	if f == null or f.fsm == null:
+		return
+	var atk = f.fsm.states.attack
+	if f.fsm.current_state != atk:
+		_rest_t += delta
+		return
+	if _rest_t > 0.0:
+		_fresh = _rest_t >= REST_BEFORE
+		_rest_t = 0.0
+	elif atk.combo_index > 0:
+		_fresh = false
+
+
+## Nhát Quạt vừa chạm khối cát có phải nhát canh đúng lúc không. Lốc / gió tụ lực (Foxy không ở động tác chém) thì luôn tính
+func fresh_swing() -> bool:
+	var f := _player as Foxy3D
+	return f == null or f.fsm.current_state != f.fsm.states.attack or (_fresh and f.fsm.states.attack.combo_index == 0)
 
 
 ## Việc xảy ra đúng lúc trong clip: bàn chân chạm đất, cào nền, giáp khép
@@ -261,7 +270,7 @@ func _on_detect() -> void:
 
 
 ## Đứng vững tại chỗ: Foxy áp sát thì nó không lùi (lùi mãi là tự dựa lưng vào tường)
-## Bị đẩy đi rồi thì lững thững về lại giữa phòng, không đứng ép vách
+## Đuổi xa rồi thì lững thững về lại giữa phòng, không đứng ép vách
 func _do_chase(delta: float) -> Vector3:
 	if _regroup_t > 0.0:
 		_attack_cd = 0.0 if Vector2(global_position.x - home.x, global_position.z - home.z).length() < 1.2 else 0.5
@@ -324,15 +333,23 @@ func _attack_update(_delta: float) -> Vector3:
 	return Vector3.ZERO
 
 
-## Khối cát bị quạt ngược đập vào nó: văng mạnh hơn một nhát quạt thường, sau lưng có vật là bung giáp
+## Khối cát bị quạt ngược đập vào nó: bung giáp, choáng tại chỗ (không văng đi). Cách duy nhất phá giáp
 func sand_back(dir: Vector3) -> void:
-	if _exposed:
+	if _exposed or state == State.DEAD or not active:
 		return
-	weapon_react(&"fan_push", dir * throw_back)
+	var at := global_position - dir * scaled_radius() + Vector3.UP * 1.0
 	flash(Color(0.72, 0.95, 1.0), 0.12)
-	_freeze = 0.05
-	shake_camera(0.2)
-	Sfx.play_3d(&"hammer_slam", global_position, -4.0, 0.05, 1.1)
+	fx.chips(at, Fx.STONE, 14, 0.2)
+	fx.ring(at, dir, 2.2, Color(0.85, 0.97, 1.0, 0.9), 0.28)
+	fx.puff(global_position + Vector3.UP * 0.05, 2.2, dir * 1.2, 0.8, 0.5)
+	shake_camera(0.24)
+	Sfx.play_3d(&"hammer_slam", global_position, -1.0, 0.05, 1.05)
+	Sfx.play_3d(&"bell_chime", global_position, -7.0, 0.04, 1.75)
+	_open_up()
+	if show_damage_numbers:
+		var dn := DAMAGE_NUMBERS.of(get_tree())
+		if dn:
+			dn.call("text", global_position + Vector3.UP * (scaled_height() + 1.25), "CHOÁNG!", Color(1.0, 0.82, 0.18), 27, true)
 
 
 ## Thân to: nháy trắng cả con thì chói và che mất cảnh giáp bung → chỉ nháy nhẹ, còn giáp thì gần như không
@@ -350,8 +367,6 @@ func flash(color: Color, seconds: float) -> void:
 func damage_multiplier(_hit_dir: Vector3) -> float:
 	if _exposed and not _spent:
 		return exposed_mult
-	if _slamming:
-		return 0.0                          # cú va chỉ làm bung giáp, máu là phần của lõi
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _clink_t > 0.15:
 		_clink_t = now
@@ -389,7 +404,7 @@ func _brace_fx(wind: Vector3) -> void:
 
 ## Trúng lõi: số "-1" vàng cam to cạnh lõi, lõi lóe trắng, tiếng nứt pha lê + cú thịch nặng tay
 func _damage_number(dmg: float, absorbed: float, blocked: bool, weak: bool, bonus: bool) -> void:
-	if not _exposed or _spent or _slamming or dmg <= 0.0:
+	if not _exposed or _spent or dmg <= 0.0:
 		super(dmg, absorbed, blocked, weak, bonus)
 		return
 	fx.core_hit(1.2)
@@ -401,11 +416,6 @@ func _damage_number(dmg: float, absorbed: float, blocked: bool, weak: bool, bonu
 		dn.call("pop", _core_pos() + (cam.global_basis.x if cam else Vector3.RIGHT) * 1.5 + Vector3.UP * 0.6, 1.0, "-", Color(1.0, 0.66, 0.12), 36, 0, "!")
 
 
-## Vừa mất một ô thì ghì đất tới khi bắn xong phát kế: không quạt liền vào đúng cột cũ được, ô nào cũng phải né trước rồi mới quạt
-func is_braced() -> bool:
-	return super() or (_regroup_t > 0.0 and state in [State.CHASE, State.WINDUP])
-
-
 ## Lúc lộ lõi: một nhát bất kỳ (vũ khí nào cũng vậy) mất trọn một ô
 func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if not _exposed or _spent or state == State.DEAD:
@@ -414,7 +424,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	var one := max_hp / BARS
 	var bottom := maxf(ceilf((hp - 0.01) / one) - 1.0, 0.0) * one
 	if _state_time < OPEN_AT:
-		return                              # giáp còn đang bật ra: cú quạt vừa đẩy nó không ăn luôn ô máu
+		return                              # giáp còn đang bật ra: nhát đang vung dở không ăn luôn ô máu
 	super((hp - bottom) / maxf(exposed_mult, _mechanic_bonus()) + 0.001, hit_dir)
 	hp = bottom
 	_update_bar()
@@ -490,54 +500,16 @@ func _update_bar() -> void:
 		_segs[i].position.x = (i - (BARS - 1) * 0.5) * (SEG_W + 0.07) - SEG_W * 0.5 * (1.0 - k)
 
 
-## Chỉ vật thể (hòm đá, cột) mới làm bung giáp. Trúng vách hang thì chỉ tung bụi, trượt dọc theo vách.
-func _check_wall_slam(_speed: float) -> void:
-	for i in get_slide_collision_count():
-		var c := get_slide_collision(i)
-		var n := c.get_normal()
-		var col := c.get_collider() as Node
-		if n.y > 0.55 or col == null or col.is_in_group("player"):
-			continue
-		n = Vector3(n.x, 0.0, n.z).normalized()
-		var up := col
-		while up != null and not up.is_in_group("armor_breaker"):
-			up = up.get_parent()
-		if up != null:
-			_wall_slam(n, null)
-			return
-		_soft_n = n
-	if _soft_n != Vector3.ZERO:
-		_knock -= _soft_n * minf(_knock.dot(_soft_n), 0.0)
-		if _soft_t <= 0.0:
-			_soft_t = 0.6
-			fx.puff(global_position - _soft_n * scaled_radius() + Vector3.UP * 0.3, 1.8, _soft_n * 1.2, 0.7, 0.55)
-			Sfx.play_3d(&"land", global_position, 0.0, 0.06, 0.6)
-		_soft_n = Vector3.ZERO
+## Vật khác văng trúng, bẫy, chiêu của Foxy… đều không làm nó choáng
+func _react_stun(_t: float, _with_stars := true) -> void:
+	pass
 
 
-## Bị quạt văng tới tường ở cuối đà vẫn tính là đập tường (cửa sổ chung 0,5 s hết trước khi nó dừng lại)
-func _knock_push(h: Vector3, decay: float) -> void:
-	super(h, decay)
-	if h.length_squared() >= 0.04:
-		_slam_t = maxf(_slam_t, h.length() / maxf(decay, 1.0))
-
-
-func _wall_slam(normal: Vector3, other: ForestEnemy) -> void:
-	var at := global_position - normal * scaled_radius() + Vector3.UP * 0.9
-	_slamming = not _exposed
-	super(normal, other)
-	_slamming = false
-	fx.chips(at, Fx.STONE, 14, 0.2)
-	fx.ring(at, normal, 2.0, Color(1.0, 0.9, 0.7, 0.9), 0.28)
-	fx.puff(Vector3(at.x, global_position.y + 0.05, at.z), 2.6, normal * 1.6, 0.9, 0.65)
-	fx.puff(global_position + Vector3.UP * 0.05, 2.2, Vector3.ZERO, 0.8, 0.5)
-
-
-## Chỉ va đập (tường, cột, con khác văng trúng, bẫy) mới gọi tới đây lúc còn giáp. Đang bung giáp thì không cộng dồn – không khóa choáng mãi được.
-func _react_stun(t: float, stars := true) -> void:
-	if _exposed or not stars:
+## Bung giáp. Đang bung thì không cộng dồn – không khóa choáng mãi được.
+func _open_up() -> void:
+	if _exposed or state == State.DEAD:
 		return
-	super(maxf(t, exposed_time), stars)
+	super._react_stun(exposed_time)
 	if state != State.STUN:
 		return
 	_exposed = true

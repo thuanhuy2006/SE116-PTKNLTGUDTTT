@@ -1091,7 +1091,7 @@ func t_khu4() -> void:
 	# --- hầm dài: đầu hầm quái thường, cuối hầm tinh anh
 	var mobs: Array = ham.get_node("Quai").get_children()
 	var e = ham.get_node("Quai/TinhAnh")
-	check(mobs.size() == 6 and mobs.filter(func(m) -> bool: return m.has_method("is_exposed")).size() == 1 and e.display_name == "Thú đội sọ", "hầm có 5 quái thường, chỉ con cuối là tinh anh phải đập tường")
+	check(mobs.size() == 6 and mobs.filter(func(m) -> bool: return m.has_method("is_exposed")).size() == 1 and e.display_name == "Thú đội sọ", "hầm có 5 quái thường, chỉ con cuối là tinh anh")
 	for m in mobs:
 		m.set_physics_process(false)
 	var rest := Vector3(352.0, 0, 78.6)
@@ -1159,7 +1159,7 @@ func t_khu4() -> void:
 	var lid := ham.get_node("Ruong_NapGio") as Node3D
 	lid.call("open")
 	check(not lid.is_open and lid.is_locked, "chưa hạ tinh anh thì rương trên miệng gió còn phong ấn")
-	# phòng cuối: luật của Thú đội sọ – vũ khí nào cũng bị giáp chặn, đập vào vật thể mới lộ điểm yếu, lộ rồi thì vũ khí nào cũng ăn
+	# phòng cuối: luật của Thú đội sọ – vũ khí nào cũng bị giáp chặn, không gì đẩy được nó, quạt phản khối cát mới lộ điểm yếu, lộ rồi thì vũ khí nào cũng ăn
 	var mid := Vector3(352.6, 0.05, 100.6)
 	var blocked := true
 	for w: StringName in [&"Sword", &"Gun", &"Hammer"]:
@@ -1167,31 +1167,25 @@ func t_khu4() -> void:
 		await hit.call(e, w, mid, Vector3(0, 0, -1), 2.0)
 		blocked = blocked and e._clink_t > 0.0 and e.hp == e.max_hp and not e.is_exposed()
 	check(blocked, "tinh anh: Kiếm, Súng, Búa đều bị giáp chặn (máu %.0f)" % e.hp)
-	await hit.call(e, &"Fan", Vector3(352.6, 0.05, 102.6), Vector3(0, 0, 1), 2.0)
-	check(102.6 - e.global_position.z > 4.0 and e.hp == e.max_hp and not e.is_exposed(), "tinh anh: quạt vào chỗ trống chỉ đẩy lùi (%.1f m), chưa mất máu" % (102.6 - e.global_position.z))
-	await secs(0.4)
-	var slams := 0
-	for q in [["cột nam", Vector3(352.6, 0.05, 101.4), Vector3(0, 0, -1)], ["cột đông bắc", Vector3(352.6, 0.05, 101.4), Vector3(-0.826, 0, 0.563)], ["cột tây bắc", Vector3(352.6, 0.05, 101.4), Vector3(0.826, 0, 0.563)]]:
-		await until(func() -> bool: return not e.is_exposed(), 6.0)
-		e.hp = e.max_hp
-		e._wall_dmg_ms = -100000                    # thời gian hồi tính bằng đồng hồ thật, bài thử chạy nhanh hơn
-		await hit.call(e, &"Fan", q[1], q[2], 2.0)
-		slams += int(e.is_exposed() and e.hp == e.max_hp)
-	check(slams == 3, "đứng giữa phòng quạt về cột nào cũng bung giáp, cú đập chưa trừ ô máu nào (%d/3)" % slams)
-	var soft := 0
-	for q in [["vách tây", Vector3(347.0, 0.05, 103.6), Vector3(1, 0, 0)], ["vách nam bên trái", Vector3(347.6, 0.05, 105.0), Vector3(0, 0, -1)], ["vách nam bên phải", Vector3(358.0, 0.05, 105.0), Vector3(0, 0, -1)]]:
-		await until(func() -> bool: return not e.is_exposed(), 6.0)
-		await hit.call(e, &"Fan", q[1], q[2], 2.0)
-		await secs(0.6)
-		soft += int(not e.is_exposed())
-	check(soft == 3, "quạt vào vách hang thì không bung giáp (%d/3)" % soft)
-	check(lv.get_node("Props/Ham_B1").get_children().filter(func(n) -> bool: return n.is_in_group("armor_breaker")).size() == 3, "phòng tập có đúng ba cột, ứng với ba ô máu")
+	await hit.call(e, &"Fan", mid, Vector3(0, 0, 1), 2.0)
+	check(e.global_position.distance_to(mid) < 0.15 and e.hp == e.max_hp and not e.is_exposed(), "quạt thường: đứng nguyên chỗ (xê dịch %.2f m), không choáng, không mất máu" % e.global_position.distance_to(mid))
+	e._attack_cd = 9.0
+	e.global_position = mid
+	for k: StringName in [&"fan_push", &"fan_pull", &"hammer", &"hammer_launch", &"hammer_slam", &"launch"]:
+		e.weapon_react(k, Vector3(0, 8, 17.0), 1.5)
+		f.apply_enemy_displacement(e, Vector3(0, 6, 17.0), 1.0, k)
+		await secs(0.1)
+	e.apply_stun(2.0)
+	e._react_stun(2.0)
+	await secs(0.2)
+	check(e.global_position.distance_to(mid) < 0.15 and not e.is_exposed() and e.state != ForestEnemy.State.STUN, "Quạt, lốc, Búa đều không xô được nó, không làm nó choáng (xê dịch %.2f m)" % e.global_position.distance_to(mid))
+	check(lv.get_node("Props/Ham_B1").get_children().filter(func(n) -> bool: return String(n.name).begins_with("CotTap")).is_empty(), "phòng cuối không còn ba cột")
 	var ate := []
 	for w: StringName in [&"Sword", &"Gun", &"Hammer", &"Fan"]:
 		await until(func() -> bool: return not e.is_exposed(), 6.0)
 		e.set_physics_process(true)
 		e.global_position = mid
-		e._react_stun(1.0)
+		e._open_up()
 		e.hp = e.max_hp
 		await secs(0.3)                             # hit() giữ nó đứng yên nên giờ choáng không chạy: chờ giáp bật ra xong đã
 		await hit.call(e, w, mid, Vector3(0, 0, -1), 2.0)
@@ -1201,7 +1195,7 @@ func t_khu4() -> void:
 	await until(func() -> bool: return not e.is_exposed(), 6.0)
 	e.global_position = mid
 	e.hp = e.max_hp
-	e._react_stun(1.0)
+	e._open_up()
 	await secs(0.3)
 	e.take_hit(9999.0, Vector3(0, 0, 1))
 	var one_bar: float = e.max_hp / 3.0
@@ -1209,34 +1203,30 @@ func t_khu4() -> void:
 	e.take_hit(50.0, Vector3(0, 0, 1))
 	check(is_equal_approx(e.hp, one_bar * 2.0), "vỡ vạch rồi thì giáp lại chặn")
 	check(await until(func() -> bool: return not e.is_exposed(), 1.4), "vỡ vạch là khép giáp ngay, không chờ hết 4,5 giây")
-	# đứng sát cột mà vừa vỡ vạch: quạt liền không choáng lại được, nó về giữa phòng rồi mới đẩy được
+	# vỡ vạch xong thì về giữa phòng, bắn liền phát kế
 	e.hp = e.max_hp
-	e.global_position = Vector3(350.0, 0.05, 99.6)
+	e.global_position = Vector3(349.6, 0.05, 99.0)
 	e.velocity = Vector3.ZERO
-	put(353.0, 101.4)
-	e._react_stun(1.0)
+	put(353.0, 104.4)
+	e._open_up()
 	await secs(0.3)
 	e.take_hit(9999.0, Vector3(-1, 0, 0))
 	await until(func() -> bool: return not e.is_exposed(), 1.4)
-	await secs(0.1)
-	e.weapon_react(&"fan_push", Vector3(-14.0, 0, -9.6))
-	await secs(0.4)
-	check(not e.is_exposed(), "vừa vỡ vạch cạnh cột thì quạt liền không choáng lại được")
 	e._fired = false
-	var home_shot := await until(func() -> bool: return e._fired, 5.0)
-	check(home_shot and e.global_position.distance_to(e.home) < 1.5 and not e.is_braced(), "nó về giữa phòng, bắn một phát rồi mới lại quạt được (cách giữa phòng %.1f m)" % e.global_position.distance_to(e.home))
+	var home_shot := await until(func() -> bool: return e._fired, 6.0)
+	check(home_shot and e.global_position.distance_to(e.home) < 1.6, "mất một ô thì nó về giữa phòng bắn tiếp (cách giữa phòng %.1f m)" % e.global_position.distance_to(e.home))
 	e.hp = e.max_hp
 	e.global_position = mid
-	e._react_stun(1.0)
+	e._open_up()
 	e.weapon_react(&"fan_push", Vector3(0, 0, 17.0))
 	await secs(0.5)
 	check(e.global_position.distance_to(mid) < 0.4, "tinh anh đang choáng cũng ghì đất (xê dịch %.2f m)" % e.global_position.distance_to(mid))
 	await secs(2.7)
 	check(e.is_exposed(), "bung giáp 3,2 giây rồi vẫn còn đánh được")
-	e._react_stun(1.0)
+	e.sand_back(Vector3(0, 0, 1))
 	check(await until(func() -> bool: return not e.is_exposed(), 1.7), "đang bung giáp thì không cộng dồn choáng, hết 4,5 giây là khép giáp")
 	# bị đánh dồn dập (mỗi nhát đứng hình một chút) thì giáp vẫn mở đúng tới lúc hết choáng
-	e._react_stun(1.0)
+	e._open_up()
 	var synced := true
 	while e.is_exposed():
 		e._freeze = 0.06
@@ -1255,7 +1245,6 @@ func t_khu4() -> void:
 		f.get_node("Health").call("heal_full")
 		f.get_node("Health").set("_invuln", 0.0)
 		e.hp = e.max_hp
-		e._wall_dmg_ms = -100000
 		e._set_state(ForestEnemy.State.CHASE)
 		e._attack_cd = 0.0
 		e._fired = false
@@ -1268,6 +1257,10 @@ func t_khu4() -> void:
 		e._target_facing = e._facing
 		f.face_direction(-d, true)
 		await until(func() -> bool: return e.state == ForestEnemy.State.WINDUP, 3.0)
+		if how == "bấm":
+			for k in 34:
+				await tap("attack")
+				await secs(0.06)
 		await until(func() -> bool: return e._fired, 3.0)
 		if how == "né":
 			steer(Vector2(1, 0))
@@ -1286,20 +1279,24 @@ func t_khu4() -> void:
 	check(e.shot.slams == n0 + 1 and hp() == 94, "sau lưng trống thì chỉ bị đẩy lùi, mất 6 (máu %d)" % hp())
 	await roar.call(Vector3(352.6, 0.05, 103.0), Vector3(352.6, 0.1, 96.8), "né")
 	check(hp() == 100, "lướt ngang thì thoát")
-	await roar.call(Vector3(352.2, 0.05, 98.4), Vector3(345.8, 0.1, 98.4), "")
-	check(hp() == 100, "núp sau cột thì khối cát vỡ ở cột")
-	await roar.call(Vector3(352.6, 0.05, 102.8), Vector3(352.6, 0.1, 96.4), "quạt")
-	check(e.is_exposed() and hp() == 100 and e.hp == e.max_hp, "quạt ngược: cát hất chính nó vào cột, bung giáp (máu nó %.0f, Foxy %d)" % [e.hp, hp()])
+	var at_shot := Vector3(352.6, 0.05, 102.8)
+	await roar.call(at_shot, Vector3(352.6, 0.1, 96.4), "quạt")
+	check(e.is_exposed() and hp() == 100 and e.hp == e.max_hp, "quạt phản: khối cát làm chính nó choáng, bung giáp (máu nó %.0f, Foxy %d)" % [e.hp, hp()])
+	check(e.global_position.distance_to(at_shot) < 0.3, "ăn khối cát phản vẫn đứng nguyên chỗ (xê dịch %.2f m)" % e.global_position.distance_to(at_shot))
+	check(root.find_children("*", "Label", true, false).any(func(l) -> bool: return l.text == "CHOÁNG!"), "hiện chữ CHOÁNG!")
 	await roar.call(Vector3(352.6, 0.05, 101.6), Vector3(352.6, 0.1, 98.2), "quạt")
-	check(hp() == 100 and e.shot.slams == n0 + 1, "đứng gần 3,4 m, thấy bắn mới quạt vẫn kịp đỡ (máu %d)" % hp())
-	await roar.call(Vector3(352.6, 0.05, 97.6), Vector3(352.6, 0.1, 104.0), "quạt")
-	check(not e.is_exposed() and hp() == 100 and e.hp == e.max_hp and e.global_position.z < 96.6, "quạt ngược mà sau lưng nó trống thì chỉ văng xa, chưa bung giáp (tới z %.1f)" % e.global_position.z)
+	check(hp() == 100 and e.is_exposed() and e.shot.slams == n0 + 1, "đứng gần 3,4 m, thấy bắn mới quạt vẫn kịp phản (máu %d)" % hp())
+	await roar.call(Vector3(347.6, 0.05, 101.4), Vector3(355.4, 0.1, 101.4), "quạt")
+	check(e.is_exposed() and hp() == 100, "phản được từ mọi hướng, sau lưng nó không cần có vật")
+	await until(func() -> bool: return e.shot.mode == 0 and not e.is_exposed(), 6.0)
+	await roar.call(at_shot, Vector3(352.6, 0.1, 95.6), "bấm")
+	check(not e.is_exposed() and hp() == 100 and e.hp == e.max_hp, "bấm quạt liên tục: cát vỡ trước mặt, không mất máu, không làm nó choáng")
 	await until(func() -> bool: return e.shot.mode == 0, 3.0)
 	f.get_node("Health").set("immune", true)
 	# hạ gục: diễn xong thì biến mất, không để lại vật chắn
 	e.global_position = mid
 	e._set_state(ForestEnemy.State.CHASE)
-	e._react_stun(1.0)
+	e._open_up()
 	e.hp = 1.0
 	await secs(0.3)
 	await hit.call(e, &"Sword", mid, Vector3(0, 0, -1), 2.0)

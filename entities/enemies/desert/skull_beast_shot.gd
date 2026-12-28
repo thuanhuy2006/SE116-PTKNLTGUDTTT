@@ -2,7 +2,7 @@ extends Node3D
 
 ## Khối cát nén của Thú đội sọ (`DesertSkullBeast`) – dựng một lần lúc vào màn, dùng lại mỗi phát bắn.
 ## Bay thẳng. Trúng Foxy thì CUỐN Foxy đi theo; đập vào tường / cột / hòm đá giữa đường thì nổ: mất `slam_damage`, choáng `daze_time`.
-## Không gặp gì thì thả ra sau `carry` mét, mất ít máu. Nhát Quạt (`ProjectileDeflect` gọi `fan_deflect`) → bay ngược lại, hất chính nó đi.
+## Không gặp gì thì thả ra sau `carry` mét, mất ít máu. Nhát Quạt (`ProjectileDeflect` gọi `fan_deflect`) → bay ngược lại, làm chính nó choáng.
 
 enum Mode { OFF, FLY, CARRY, DAZE }
 
@@ -113,6 +113,11 @@ func _look(gate: float, tint: Color) -> void:
 func fan_deflect(from: Vector3) -> void:
 	if mode != Mode.FLY or deflected:
 		return
+	if is_instance_valid(beast) and not beast.call("fresh_swing"):
+		# quạt bừa: cát vỡ trước mặt Foxy
+		fx.ring(global_position, _dir, 1.3, Color(WIND, 0.6), 0.2)
+		_burst(-_dir, 0.9)
+		return
 	deflected = true
 	_dist = 0.0
 	var to := (beast.global_position if is_instance_valid(beast) and not beast.is_dead() else global_position * 2.0 - from) - global_position
@@ -124,6 +129,9 @@ func fan_deflect(from: Vector3) -> void:
 	fx.chips(global_position, WIND, 12, 0.14)
 	fx.puff(_ground(), 2.2, _dir * 2.5, 0.7, 0.5)
 	Sfx.play_3d(&"fan_wind_wave", global_position, 1.0, 0.05, 1.25)
+	var dn := preload("res://ui/hud/damage_numbers.gd").of(get_tree())
+	if dn:
+		dn.call("text", global_position + Vector3.UP * 0.6, "PHẢN!", WIND, 22)
 
 
 func _ground() -> Vector3:
@@ -175,7 +183,7 @@ func _sweep(from: Vector3, to: Vector3) -> bool:
 		if f and _near(f.global_position, from, to) < hit_radius and absf(f.global_position.y - _floor) < 2.2:
 			if _parried(f):
 				fan_deflect(f.global_position)
-				return false
+				return mode != Mode.FLY
 			_catch(f)
 			return true
 	var q := PhysicsRayQueryParameters3D.create(from, to + _dir * 0.4, 1, _skip())
