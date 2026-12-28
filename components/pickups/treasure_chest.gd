@@ -33,6 +33,8 @@ const TIER_COLLIDER_SIZES := {
 ## sa thạch, Đầm lầy Vảy đầm); `material_kind` khác "auto" thì dùng loại đó
 @export var amber := 10
 @export_enum("auto", "amber", "sand_gem", "swamp_scale") var material_kind := "auto"
+## Nguyên liệu văng ra rồi tự bay về Foxy (rương trong bão, cạnh hố: khỏi phải đứng lại nhặt)
+@export var magnet := false
 ## Thêm một bình máu khi mở
 @export var heal := false
 @export var label_text := ""
@@ -88,7 +90,7 @@ func _ready() -> void:
 	add_to_group("chest")
 	_build_visuals()
 	var sm := get_tree().root.get_node_or_null("SaveManager")
-	if sm:
+	if sm and not SAVE_MANAGER_SCRIPT._not_saved(self):      # màn tắt lưu tiến trình thì rương cũng không nhớ
 		var opened_list: Array = sm.call("get_value", "progress_chests", "opened", [])
 		if opened_list.has(_chest_save_id()):
 			is_locked = false
@@ -562,7 +564,7 @@ func open() -> void:
 		_leak_halo.visible = false
 	remove_from_group("tail_hittable")
 	var sm := get_tree().root.get_node_or_null("SaveManager")
-	if sm:
+	if sm and not SAVE_MANAGER_SCRIPT._not_saved(self):      # màn tắt lưu tiến trình thì rương cũng không nhớ
 		var opened_list: Array = (sm.call("get_value", "progress_chests", "opened", []) as Array).duplicate()
 		var cid := _chest_save_id()
 		if not opened_list.has(cid):
@@ -573,7 +575,7 @@ func open() -> void:
 	_play_open_animation()
 	var scene_root := get_tree().current_scene if get_tree().current_scene else get_parent()
 	var kind := material_kind if material_kind != "auto" else GameMaterials.kind_for_node(self)
-	GameMaterials.spawn(scene_root, global_position + Vector3(0, 0.85, 0.65), kind, amber)
+	GameMaterials.spawn(scene_root, global_position + Vector3(0, 0.85, 0.65), kind, amber, magnet)
 	if heal:
 		var h := HealthPickup.new()
 		h.top_level = true
