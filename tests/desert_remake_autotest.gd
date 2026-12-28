@@ -683,7 +683,7 @@ func t_debug() -> void:
 	var warp: GDScript = load("res://components/debug/debug_warp.gd")
 	var ds := lv.get_node("DebugStart")
 	var pts: Array = warp.call("targets", lv)
-	check(pts.size() == 15 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
+	check(pts.size() == 14 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
 	# từng lựa chọn trong Inspector: mở lại màn từ đầu như bấm F6
 	for i in range(1, pts.size() + 1):
 		var q: Array = pts[i - 1]
@@ -751,7 +751,7 @@ func t_sink() -> void:
 		check(absf(f.global_position.y) < 0.12 and f.is_on_floor(), "bãi %d°: đất phẳng, đi được (y %.2f)" % [a * 45, f.global_position.y])
 	# đi thẳng qua tâm từng khu: không vướng gì vô hình
 	no_foes()
-	for q in [[26, 168, 0], [146, 168, 0], [177, 162, 0], [192, 137, 0], [190, 119, 4], [186, 101, 8]]:
+	for q in [[26, 168, 0], [146, 168, 0], [177, 162, 0], [192, 137, 0], [190, 119, 4], [190, 105, 8]]:
 		put(q[0] - 2.5, q[1], q[2] + 0.3)
 		await secs(0.4)
 		check(await walk(q[0] + 2.0, q[1], 1.5, 0.4), "đi xuyên tâm (%d; %d) không vướng" % [q[0], q[1]])
@@ -878,9 +878,9 @@ func t_cliff() -> void:
 	check(lv.respawn_position.y > 7.5, "đỉnh vách có điểm hồi sinh (y %.1f)" % lv.respawn_position.y)
 	check(f._cam_zoom > 1.2, "lên đỉnh thì camera lùi ra")
 	# rơi xuống lại một tầng không đau
-	put(184.2, 107.4)
+	put(187.6, 107.4)
 	await secs(0.3)
-	await walk(184.2, 112.0, 2)
+	await walk(187.6, 112.0, 2)
 	await until(func() -> bool: return f.is_on_floor(), 2)
 	check(absf(f.global_position.y - 4.0) < 0.6 and hp() == 100, "rơi xuống tầng dưới không mất máu (y %.1f, máu %d)" % [f.global_position.y, hp()])
 	check(await until(func() -> bool: return is_equal_approx(f._cam_zoom, 1.0), 2), "rời đỉnh thì camera trở lại")
@@ -1034,51 +1034,17 @@ func t_reward() -> void:
 		steer(Vector2.ZERO)
 		high = maxf(high, f.global_position.y)
 	check(high < 3.0, "đứng trên rương nhảy + lướt không lên được bậc vách (cao nhất %.1f m)" % high)
-	# rương trong bão: vào, đánh một nhát, ra kịp
-	var bao := lv.get_node("Gameplay/Khu4/DaiBao_4") as Node3D
-	var box4 := lv.get_node("Gameplay/Khu4/Ruong_TrongBao")
-	check(bao.depth_in(box4.global_position) > 3.0, "rương khu 4 nằm trong bão %.1f m" % bao.depth_in(box4.global_position))
-	put(171.4, 104.0)
-	await secs(0.5)
-	g = _gems()
-	await walk(at_x(box4, 1.5), box4.global_position.z + 0.7, 4, 0.4)
-	await tap("attack")
-	await secs(0.35)
-	await walk(171.4, 103.0, 4, 0.8)
-	await secs(1.2)
-	check(box4.is_open and _gems() - g >= 10 and hp() == 100 and bao.thrown == 0, "vào bão mở rương rồi chạy ra kịp: +%d Ngọc, không mất máu" % (_gems() - g))
-	check(not lv.get_node("Gameplay/Khu4/AnhRuong").visible, "mở rồi thì quầng sáng tắt")
-	# không băng qua bão được, kể cả vừa chạy vừa lướt
-	put(168.0, 102.0)
-	await secs(0.4)
-	steer(Vector2(0.3, -1))
-	var far := 999.0
-	for i in 420:
-		if i % 40 == 0:
-			Input.action_press("dash")
-		elif i % 40 == 3:
-			Input.action_release("dash")
-		await physics_frame
-		far = minf(far, f.global_position.z)
-	Input.action_release("dash")
-	steer(Vector2.ZERO)
-	await until(func() -> bool: return not bao.blowing, 4.0)
-	check(far > 80.0 and f.global_position.z > 95.0, "lao thẳng vào bão vẫn bị thổi về (sâu nhất z %.1f)" % far)
 
 
-func at_x(n: Node3D, d: float) -> float:
-	return n.global_position.x + d
-
-
-# ---------------------------------------------------------------- khu 4: đường ngắn cạnh bão, rồi hầm dài
+# ---------------------------------------------------------------- khu 4: cửa hầm ngay trên đỉnh vách, rồi hầm dài
 func t_khu4() -> void:
 	var k4 := lv.get_node("Gameplay/Khu4")
 	var ham := lv.get_node("Gameplay/Ham_B1")
-	check(k4.get_children().all(func(n: Node) -> bool: return not n.is_in_group("sand_pit")), "đoạn vào hang không còn hố cát")
+	check(k4.get_children().all(func(n: Node) -> bool: return not n.is_in_group("sand_pit")), "trước cửa hầm không có hố cát")
 	# bãi kín
 	var sealed := true
 	for d in [Vector2(-1, 0), Vector2(-0.6, -0.8), Vector2(0.0, 1.0), Vector2(-0.6, 0.8)]:
-		put(165.5, 105.6)
+		put(181.6, 103.4)
 		steer(d)
 		for k in 4:
 			await tap("jump")
@@ -1087,24 +1053,19 @@ func t_khu4() -> void:
 			await secs(0.5)
 		steer(Vector2.ZERO)
 		if f.global_position.x < 230.0:            # chui trúng cầu thang thì xuống hầm là đúng
-			sealed = sealed and f.global_position.x > 151.0 and f.global_position.y < 11.5
+			sealed = sealed and f.global_position.x > 173.0 and f.global_position.y < 11.5
 		await until(func() -> bool: return not f.cinematic_lock and f.is_on_floor(), 6.0)
 	check(sealed, "bãi kín, chỉ ra bằng cầu thang")
 	f.get_node("Health").call("heal_full")
 	var stairs := k4.get_node("CauThang_Xuong") as Node3D
-	# từ chỗ đáp trên đỉnh vách đi thẳng theo đường lát đá
-	var bao := k4.get_node("DaiBao_4") as Node3D
-	put(191.0, 106.6)
+	check(k4.get_node_or_null("DaiBao_4") == null, "trước cửa hầm không có bão")
+	var land := lv.get_node("Gameplay/Khu3/ChoDap_Bac2") as Node3D
+	put(land.global_position.x, land.global_position.z)
 	await secs(0.5)
 	var t0 := Engine.get_physics_frames()
-	var clean := true
-	for w in [[184.6, 102.6], [173.0, 104.0], [161.0, 105.6]]:
-		clean = await walk(w[0], w[1], 4, 0.5) and clean
-	var took := (Engine.get_physics_frames() - t0) / float(Engine.physics_ticks_per_second)
-	check(clean and bao.time_in == 0.0 and took < 7.0, "đỉnh vách → cửa hang đi thẳng %.1f giây, không dính bão" % took)
 	await walk(stairs.global_position.x, stairs.global_position.z + 1.0, 3, 0.3)
 	steer(Vector2(0, -1))
-	check(await until(func() -> bool: return f.global_position.x > 230.0, 3.0), "đi bộ xuống cầu thang là vào hầm")
+	check(await until(func() -> bool: return f.global_position.x > 230.0, 3.0), "đáp lên đỉnh vách là đi thẳng vào hầm, %.1f giây" % ((Engine.get_physics_frames() - t0) / float(Engine.physics_ticks_per_second)))
 	steer(Vector2.ZERO)
 	await until(func() -> bool: return not f.cinematic_lock, 2.0)
 	await secs(0.3)
