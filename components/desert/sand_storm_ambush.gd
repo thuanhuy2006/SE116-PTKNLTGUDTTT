@@ -1,0 +1,276 @@
+class_name SandStormAmbush
+extends Node3D
+
+## Khu 1 (12/2026): bãi trống, đường chạy thẳng vào bão. Foxy vào bão rồi ra (bị thổi ra hay tự quay ra) → cơn gió quét theo qua bãi,
+## lật lớp cát mặt → cát đùn thành ụ, rung → quái trồi lên (`arena`, ArenaEncounter). Chỉ một lần.
+## Trong lúc đánh: bão gầm mạnh hơn, bước vào là bị thổi ra ngay (`storm.fierce`); quái bị giữ trong bãi (`radii`) – không vào bão,
+## không đuổi ra đường. Hạ hết thì `SandSinkArena` lo phần sập.
+## Gốc node = tâm bãi, ngang mặt đất.
+
+@export var storm: NodePath
+@export var arena: NodePath
+## Gò đá của bài học Quạt: con quái đầu tiên trồi lên ngay trước nó (trống = bỏ)
+@export var lesson_rock: NodePath
+@export var radii := Vector2(12.4, 9.6)
+## Phải ở trong bão ít nhất chừng này giây mới tính
+@export var min_time := 0.9
+## Quái trồi lên cách Foxy ít nhất bấy nhiêu mét
+@export var min_gap := 5.5
+@export var mound_time := 0.9
+
+const LESSON_GAP := 2.9        # con đầu đứng cách gò bấy nhiêu mét
+const LESSON_HOLD := 7.0       # đứng rũ cát chờ tối đa
+
+var triggered := false
+var _lesson_done := false
+var _storm: SandStormZone
+var _arena: ArenaEncounter
+
+
+func _ready() -> void:
+	_storm = get_node_or_null(storm) as SandStormZone
+	_arena = get_node_or_null(arena) as ArenaEncounter
+	if _arena == null:
+		return
+	_arena.spawner = rise
+	if not _arena.done:
+		_arena.set_deferred("monitoring", false)      # bước vào bãi không gọi quái – chỉ bão mới gọi
+	_arena.cleared.connect(func() -> void: triggered = true)
+	if _storm:
+		_storm.left.connect(func(secs: float) -> void:
+			if secs >= min_time:
+				trigger())
+
+
+## Gọi quái ra (cũng dùng cho DebugStart)
+func trigger() -> void:
+	if triggered or _arena == null or _arena.done:
+		return
+	triggered = true
+	if _storm:
+		_storm.fierce = true
+	await _sweep()
+	if not is_inside_tree():
+		return
+	_arena.monitoring = true
+	if not _arena.running and not _arena.suspended:
+		_arena.start()
+
+
+## Cơn gió đuổi theo Foxy ra khỏi bão, quét từ mép đông qua hết bãi
+func _sweep() -> void:
+	get_tree().call_group("sand_wind", "bump", 0.72, 0.8)
+	Sfx.play(&"fan_wind_wave", 2.0, 0.0, 0.55)
+	var f := SandTravel.foxy_of(get_tree())
+	if f:
+		f.trigger_screen_shake(0.1, 0.7)
+	if _storm:
+		_storm.gust_across(global_position + Vector3(radii.x + 5.0, 0, 0), global_position + Vector3(-radii.x - 5.0, 0, 0), 1.3)
+	for i in 6:
+		var x := lerpf(radii.x, -radii.x * 0.8, i / 5.0)
+		var half := radii.y * sqrt(maxf(1.0 - pow(x / radii.x, 2.0), 0.12))
+		for j in 3:
+			SandFx.puff(self, global_position + Vector3(x + randf_range(-0.8, 0.8), 0.0, lerpf(-half, half, (j + randf_range(0.2, 0.8)) / 3.0)), 2.3, 16)
+		await get_tree().create_timer(0.13).timeout
+
+
+## Một con trồi lên. Lần đầu ở bãi: con đầu trồi MỘT MÌNH trước gò đá để người chơi tự quạt nó đập vào đá, xong mới tới các con khác
+func rise(fe: ForestEnemy) -> void:
+	if not _lesson_done:
+		if fe == _first_foe():
+			await _lesson(fe)
+			return
+		while not _lesson_done:
+			await get_tree().physics_frame
+			if not is_inside_tree() or not is_instance_valid(fe) or fe.is_dead() or _arena.suspended:
+				return                 # tạm dừng trận: lúc đánh tiếp ArenaEncounter gọi lại
+		await get_tree().create_timer(randf_range(0.05, 0.45), false).timeout
+		if not is_inside_tree() or not is_instance_valid(fe) or fe.is_dead() or fe.active or _arena.suspended:
+			return
+	_keep_gap(fe)
+	await rise_from_sand(self, fe, global_position.y, mound_time, func() -> bool: return _arena.suspended)
+
+
+func _first_foe() -> ForestEnemy:
+	for w in _arena.get_children():
+		for q in w.get_children():
+			var fe := q as ForestEnemy
+			if fe and not fe.is_dead():
+				return fe
+	return null
+
+
+## Con đầu trồi lên đúng giữa Foxy và gò đá, đứng rũ cát chờ: quạt thẳng tới là nó đập vào đá, choáng. Quạt hơi lệch (≤ 50°) thì gió
+## vẫn dắt nó vào đá. Để yên quá `LESSON_HOLD` giây, hoặc bị đánh kiểu khác, thì nó đánh trả như thường.
+func _lesson(fe: ForestEnemy) -> void:
+	var rock := get_node_or_null(lesson_rock) as Node3D
+	var f := SandTravel.foxy_of(get_tree())
+	if rock == null or f == null:
+		_lesson_done = true
+		await rise(fe)
+		return
+	var way := ((f.global_position - rock.global_position) * Vector3(1, 0, 1)).normalized()
+	var p := rock.global_position + way * LESSON_GAP
+	p.y = fe.global_position.y
+	if way != Vector3.ZERO and Vector2(p.x - f.global_position.x, p.z - f.global_position.z).length() >= 3.0 and not _blocked(p):
+		fe.global_position = p
+		fe.home = p
+	else:
+		_keep_gap(fe)
+	await rise_from_sand(self, fe, global_position.y, mound_time, func() -> bool: return _arena.suspended)
+	var hp0 := fe.hp if is_instance_valid(fe) else 0.0
+	var t := 0.0
+	var dust := 0.5
+	var hit := false
+	while is_inside_tree() and is_instance_valid(fe) and fe.active and not fe.is_dead() and t < LESSON_HOLD:
+		fe.set_physics_process(false)
+		await get_tree().physics_frame
+		if not is_inside_tree() or not is_instance_valid(fe):
+			break
+		var dt := get_physics_process_delta_time()
+		t += dt
+		dust -= dt
+		if fe.hp < hp0:
+			hit = true
+			break
+		if dust <= 0.0:
+			dust = 1.2
+			SandFx.puff(self, fe.global_position, 1.1, 8)
+	if not is_inside_tree():
+		return
+	if is_instance_valid(fe):
+		fe.set_physics_process(true)
+	if _arena.suspended:
+		return
+	if hit and is_instance_valid(fe) and not fe.is_dead():
+		_guide(fe, rock)
+		await _until(func() -> bool: return not is_instance_valid(fe) or fe.is_dead() or fe.is_braced(), 0.9)
+		# để người chơi thấy trọn lúc nó choáng và kịp chạy tới đánh
+		await _until(func() -> bool: return not is_instance_valid(fe) or fe.is_dead() or not fe.is_braced(), 2.4)
+	if is_inside_tree() and not _arena.suspended:
+		_lesson_done = true
+
+
+## Cú quạt đầu tiên lệch chút thì vẫn dắt con quái vào đá
+func _guide(fe: ForestEnemy, rock: Node3D) -> void:
+	var k := fe.get("_knock") as Vector3
+	var to := ((rock.global_position - fe.global_position) * Vector3(1, 0, 1)).normalized()
+	var flat := Vector3(k.x, 0, k.z)
+	if flat.length() > 4.0 and flat.normalized().dot(to) > cos(deg_to_rad(50.0)):
+		fe.set("_knock", to * flat.length() + Vector3.UP * k.y)
+
+
+func _until(cond: Callable, limit: float) -> void:
+	var t := 0.0
+	while is_inside_tree() and t < limit and not _arena.suspended and not cond.call():
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+
+
+## Dùng chung (bài học hố cát khu 2): `stop` trả về true thì thôi không chui ra nữa
+static func rise_from_sand(host: Node3D, fe: ForestEnemy, ground_y: float, secs: float, stop := Callable()) -> void:
+	var at := fe.global_position
+	var mound := MeshInstance3D.new()
+	mound.mesh = SandPit.disc_mesh()
+	var wide := 1.6 + fe.scaled_radius() * 2.0
+	var mat := SandPit.sand_material({"radii": Vector2(wide, wide), "depth": 0.0, "open": 0.0, "grow": 0.2, "bulge": 0.0, "heap": 1.0})
+	mound.material_override = mat
+	mound.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mound.add_to_group("xray_ignore")
+	mound.add_to_group("no_highlight")
+	host.add_child(mound)
+	mound.global_position = Vector3(at.x, ground_y + 0.03, at.z)
+	Sfx.play_3d(&"hammer_shockwave", at, -10.0, 0.1, 1.3)
+	var up := mound.create_tween()
+	up.tween_method(func(k: float) -> void:
+		mat.set_shader_parameter("grow", lerpf(0.25, 1.0, smoothstep(0.0, 0.7, k)))
+		mat.set_shader_parameter("bulge", 0.8 * k * k + 0.07 * k * sin(k * 60.0)), 0.0, 1.0, secs)
+	for i in 3:
+		host.get_tree().create_timer(secs * (0.1 + 0.3 * i)).timeout.connect(func() -> void:
+			if is_instance_valid(host) and host.is_inside_tree():
+				SandFx.puff(host, at, wide * 0.7, 10))
+	await up.finished
+	if not is_instance_valid(host) or not host.is_inside_tree() or not is_instance_valid(fe):
+		return
+	var down := mound.create_tween()
+	down.tween_method(func(v: float) -> void: mat.set_shader_parameter("bulge", v), 0.8, 0.12, 0.5)
+	# ụ cát xẹp rồi vùi lại
+	down.tween_interval(1.4)
+	down.tween_method(func(v: float) -> void: mat.set_shader_parameter("grow", v), 1.0, 0.05, 0.9)
+	down.tween_callback(mound.queue_free)
+	if fe.is_dead() or (stop.is_valid() and stop.call()):
+		return
+	fe.set_active(true)
+	fe.set_physics_process(false)
+	fe.visual.scale = Vector3.ONE * fe.total_scale()
+	var base := fe.visual.position.y
+	fe.visual.position.y = base - fe.scaled_height() - 0.3
+	SandFx.puff(host, at, wide, 22)
+	SandFx.spout(host, at, 0.75, 1.5, 0.18)
+	Sfx.play_3d(&"land", at, 1.0, 0.1, 0.75)
+	var pop := fe.create_tween()
+	pop.tween_property(fe.visual, "position:y", base, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await pop.finished
+	if is_instance_valid(fe):
+		fe.visual.position.y = base
+		if fe.active and not fe.is_dead():
+			fe.set_physics_process(true)
+
+
+## Chỗ trồi lên quá sát Foxy thì đổi sang phía đối diện của bãi
+func _keep_gap(fe: ForestEnemy) -> void:
+	var f := SandTravel.foxy_of(get_tree())
+	if f == null:
+		return
+	var d := fe.global_position - global_position
+	for a in [0.0, PI, PI * 0.5, -PI * 0.5, PI * 0.75, -PI * 0.75, PI * 0.25, -PI * 0.25]:
+		var q := d.rotated(Vector3.UP, a)
+		var n := Vector2(q.x / radii.x, q.z / radii.y).length()
+		if n > 0.85:
+			q *= 0.85 / n
+		var p := global_position + Vector3(q.x, d.y, q.z)
+		if Vector2(p.x - f.global_position.x, p.z - f.global_position.z).length() >= min_gap and not _blocked(p):
+			fe.global_position = p
+			fe.home = p
+			return
+
+
+## Có trụ / tảng đá ở chỗ định trồi lên không
+func _blocked(p: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var s := SphereShape3D.new()
+	s.radius = 0.9
+	q.shape = s
+	q.transform.origin = p + Vector3.UP * 1.1
+	q.collision_mask = 1
+	q.exclude = ForestTerrain.query_exclude()
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Giữ quái trong bãi: đuổi tới mép thì đứng lại chờ, bị Quạt đẩy vào bão thì gió trả về
+func _physics_process(delta: float) -> void:
+	if _arena == null or not _arena.running:
+		return
+	var f := SandTravel.foxy_of(get_tree())
+	var out := f != null and _norm(f.global_position) > 1.12
+	for w in _arena.get_children():
+		for n in w.get_children():
+			var fe := n as ForestEnemy
+			if fe == null or not fe.active or fe.is_dead():
+				continue
+			var k := _norm(fe.global_position)
+			# đang bị Quạt đẩy / choáng thì được văng quá mép một chút – cho chạm tới hai cây ở cửa bão
+			var pushed := float(fe.get("_slam_t")) > 0.0 or fe.state == ForestEnemy.State.STUN
+			if k > (1.16 if pushed else 1.0):
+				var d := fe.global_position - global_position
+				var inside := global_position + Vector3(d.x / k, d.y, d.z / k)
+				fe.global_position = inside if k > 1.2 else fe.global_position.move_toward(inside, 7.0 * delta)
+			if out and k > 0.95 and fe.state == ForestEnemy.State.CHASE:
+				fe.call("_release_token")
+				fe.call("_set_state", ForestEnemy.State.RECOVER)
+			elif out and k > 0.9 and fe.state == ForestEnemy.State.RECOVER:
+				fe.set("_state_time", 0.0)       # chờ Foxy quay lại
+
+
+func _norm(p: Vector3) -> float:
+	return Vector2((p.x - global_position.x) / radii.x, (p.z - global_position.z) / radii.y).length()
