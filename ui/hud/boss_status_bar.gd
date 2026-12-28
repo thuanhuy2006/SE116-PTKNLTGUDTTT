@@ -3,34 +3,21 @@ class_name BossStatusBar
 extends Control
 
 ## Thanh máu boss (căn giữa-dưới, ẩn mặc định): chứa một GaugeWidget nằm gọn trong khẩu độ
-## của khung rồng Frame (frame_boss_dragon.png, ThreeSliceFrame) vẽ đè phía trên (ADR 0007). set_value chuyển
-## tiếp thẳng; set_active bật/tắt visible. Gauge vẫn cập nhật khi thanh đang ẩn, nên giá trị
-## xếp hàng hiện ngay lập tức khi trận gặp boss bắt đầu.
-## Đặc tả nguồn: ADR 0009 (sizing theo trục chính có giới hạn biên, giữ nguyên tỷ lệ SVG),
-## ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng), ADR 0007 (khung rồng
-## mở rộng, rãnh trên chứa tên boss và dấu giai đoạn tùy chọn), ADR 0008 (chuyển tiếp
+## của khung rồng Frame (frame_boss_dragon.png, ThreeSliceFrame shader) vẽ đè phía trên.
+## set_value chuyển tiếp thẳng; set_active bật/tắt visible. Gauge vẫn cập nhật khi thanh ẩn.
+## Đặc tả nguồn: ADR 0009 (sizing theo trục chính có giới hạn biên, giữ tỷ lệ đầu/đuôi khung),
+## ADR 0004 (component sở hữu bố cục, không sở hữu nội dung hay luồng), ADR 0008 (chuyển tiếp
 ## export xem trước theo nhóm).
-## Trạng thái khiên boss: set_shield(on) chuyển fill gauge sang shield_fill_color khi boss
-## không nhận sát thương, tắt thì khôi phục màu authored của gauge — parity legacy
-## `set_boss_shield`. Màu shield là export authored trong scene (ADR 0004); màu khôi phục
-## là export fill_color của gauge.
-##
-## Tool script: trong editor _ready CHỈ seed kích thước canvas cơ sở để giải layout khung
-## và gauge; runtime không giải layout trong _ready, GameHud đẩy apply_viewport_size.
-## Root giữ visible = false đã authored — KHÔNG bật visible trong editor.
 
-## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi; không mang dữ liệu
-## (ADR 0004 Rule 1).
+## Báo chủ sở hữu giải lại bố cục khi một tham số do nó đọc đổi; không mang dữ liệu.
 signal layout_changed
 
 ## Khóa ProjectSettings cho kích thước viewport cơ sở (1152x648).
 const VIEWPORT_WIDTH_SETTING := "display/window/size/viewport_width"
 const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 
-## Khung rồng vàng (assets/ui/frame_boss_dragon.png, 1608x300) vẽ bằng ThreeSliceFrame: đầu rồng
-## (trái) và mũi nhọn (phải) giữ tỷ lệ, chỉ đoạn viền thẳng ở giữa được kéo dài theo chiều rộng thanh.
-## Mọi số dưới đây là pixel ảnh.
-## Đoạn giữa được kéo dài (viền thẳng trơn, không có gai)
+## Khung rồng vàng (assets/ui/frame_boss_dragon.png, 1608x300) vẽ bằng ThreeSliceFrame shader:
+## đầu rồng (trái) và mũi nhọn (phải) giữ tỷ lệ, chỉ đoạn viền thẳng ở giữa kéo dài theo chiều rộng.
 @export var frame_slice_left: float = 900.0:
 	set(v):
 		frame_slice_left = v
@@ -41,26 +28,26 @@ const VIEWPORT_HEIGHT_SETTING := "display/window/size/viewport_height"
 		frame_slice_right = v
 		_apply_frame_texture()
 		_reapply_layout()
-## Ô trống trong khung – nơi đặt thanh máu
+## Ô trống trong khung nơi đặt thanh máu (pixel ảnh).
 @export var frame_aperture: Rect2 = Rect2(238, 149, 1248, 64):
 	set(v):
 		frame_aperture = v
 		_apply_frame_texture()
 		_reapply_layout()
-## Vùng tên boss (trên viền, sau đầu rồng) và dải dấu giai đoạn (trên viền, trước mũi phải): x0, x1, y0, y1
-const TITLE_PX := Vector4(470.0, 880.0, 92.0, 140.0)
-const PIPS_PX := Vector4(930.0, 1215.0, 92.0, 140.0)
+## Vùng tên boss (mở rộng vào đoạn giữa để tên dài không bị cắt) và dải dấu giai đoạn (pixel ảnh).
+const TITLE_PX := Vector4(470.0, 1085.0, 90.0, 142.0)
+const PIPS_PX := Vector4(1095.0, 1340.0, 90.0, 142.0)
 
-## Tỷ lệ chiều rộng khung theo chiều rộng viewport (880 / 1152 @ 648p) và chiều cao khung theo
-## chiều cao viewport (96 / 648 @ 648p – khung rồng cao hơn khung cũ; thanh máu bên trong ≈ 20 px).
-@export var bar_width_viewport_ratio: float = 0.763889:
+## Tỷ lệ chiều rộng khung (768 / 1152 @ 648p, chừa khoảng trống cho nút Cây kỹ năng góc phải-dưới)
+## và chiều cao khung (76 / 648 @ 648p, không chạm Hint phía trên).
+@export var bar_width_viewport_ratio: float = 0.666667:
 	set(v):
 		if v == bar_width_viewport_ratio:
 			return
 		bar_width_viewport_ratio = v
 		_reapply_layout()
 		layout_changed.emit()
-@export var bar_height_ratio: float = 0.148148:
+@export var bar_height_ratio: float = 0.117284:
 	set(v):
 		if v == bar_height_ratio:
 			return
@@ -119,14 +106,14 @@ const PIPS_PX := Vector4(930.0, 1215.0, 92.0, 140.0)
 		shielded = v
 		_apply_shield()
 
-## Màu fill khi boss đang khiên (không nhận sát thương): parity legacy `set_boss_shield`.
+## Màu fill khi boss đang khiên (không nhận sát thương).
 @export var shield_fill_color: Color = Color(0.55, 0.6, 0.65):
 	set(v):
 		shield_fill_color = v
 		if _shield_applied and _gauge != null:
 			_gauge.fill_color = v
 
-## Tên boss hiển thị thụ động ở rãnh trên bên trái đầu lâu; rỗng thì ẩn.
+## Tên boss hiển thị thụ động ở rãnh trên; rỗng thì ẩn.
 @export var boss_title: String = "":
 	set(v):
 		if v == boss_title:
@@ -134,8 +121,7 @@ const PIPS_PX := Vector4(930.0, 1215.0, 92.0, 140.0)
 		boss_title = v
 		_apply_title()
 
-## Cỡ chữ tên boss nhỏ nhất (px canvas); 0 = theo tỉ lệ khung. Khung thu nhỏ trên điện thoại thì tên chỉ còn ~8 px
-## nên HUD Vô Tận đặt mức này: chữ to ra thì mọc lên trên viền, đáy chữ giữ nguyên.
+## Cỡ chữ tên boss nhỏ nhất (px canvas); 0 = theo tỉ lệ khung.
 @export var min_title_font: int = 0:
 	set(v):
 		if v == min_title_font:
@@ -143,8 +129,7 @@ const PIPS_PX := Vector4(930.0, 1215.0, 92.0, 140.0)
 		min_title_font = v
 		_reapply_layout()
 
-## Tổng số giai đoạn và giai đoạn hiện tại hiển thị thụ động bằng dấu ở rãnh trên bên phải;
-## <= 0 thì ẩn toàn bộ dải dấu.
+## Tổng số giai đoạn và giai đoạn hiện tại hiển thị thụ động bằng dấu ở rãnh trên bên phải.
 @export var stage_count: int = 0:
 	set(v):
 		var clamped := maxi(0, v)
@@ -179,12 +164,8 @@ const PIPS_PX := Vector4(930.0, 1215.0, 92.0, 140.0)
 		_apply_stage_pips()
 @export_group("")
 
-## Kích thước viewport chủ sở hữu đẩy xuống lần gần nhất; setter export giải lại từ số này.
 var _viewport_size := Vector2.ZERO
-
-## Trạng thái khiên đã áp dụng vào Gauge (true = fill gauge đang mang màu shield).
 var _shield_applied := false
-## Màu fill authored của gauge ghi nhớ lúc bật khiên để khôi phục đúng lúc tắt.
 var _shield_restore := Color()
 
 @onready var _gauge: GaugeWidget = %Gauge
@@ -193,8 +174,6 @@ var _shield_restore := Color()
 @onready var _stage_pips: HBoxContainer = %StagePips
 
 
-## Chỉ trong editor: seed kích thước canvas cơ sở để giải layout khung và gauge. Không đụng
-## visible — root phải giữ trạng thái ẩn đã authored.
 func _ready() -> void:
 	_apply_frame_texture()
 	_apply_gauge_show_value()
@@ -210,8 +189,8 @@ func _ready() -> void:
 		))
 
 
-## Đặt cỡ khung: chiều cao theo bar_height_ratio, chiều rộng theo bar_width_viewport_ratio (chặn bởi
-## lề ngang). Khung 3 lát nên đổi chiều rộng chỉ kéo dài đoạn giữa; Gauge đặt khít ô trống của khung.
+## Đặt cỡ khung theo hai trục viewport: chiều rộng chặn trong lề ngang, đầu/đuôi khung giữ nguyên
+## tỷ lệ qua shader ThreeSliceFrame; Gauge đặt khít ô trống của khung.
 func apply_viewport_size(vp: Vector2) -> Vector2:
 	_viewport_size = vp
 	var ts := frame_texture.get_size() if frame_texture != null else Vector2(1608, 300)
@@ -219,7 +198,6 @@ func apply_viewport_size(vp: Vector2) -> Vector2:
 	var outer_w := minf(bar_width_viewport_ratio * vp.x, maxf(1.0, vp.x - 2.0 * side_margin))
 	var outer_h := maxf(1.0, bar_height_ratio * vp.y)
 	var s := outer_h / ts.y
-	# màn quá hẹp: 2 đầu khung không đủ chỗ → thu nhỏ cả khung
 	var caps := (frame_slice_left + ts.x - frame_slice_right) * s
 	if caps > outer_w:
 		s *= outer_w / caps
@@ -228,7 +206,7 @@ func apply_viewport_size(vp: Vector2) -> Vector2:
 	size = outer_size
 	_frame.position = Vector2.ZERO
 	_frame.size = outer_size
-	_frame.queue_redraw()
+	_frame._sync_shader()
 	var g_left := frame_aperture.position.x * s
 	var g_right := outer_w - (ts.x - frame_aperture.end.x) * s
 	var gauge_size := Vector2(maxf(1.0, g_right - g_left), frame_aperture.size.y * s)
@@ -269,7 +247,6 @@ func apply_viewport_height(h: float) -> Vector2:
 	return apply_viewport_size(Vector2(h * (16.0 / 9.0), h))
 
 
-## Đẩy texture khung vào TextureRect Frame; null thì ẩn khung.
 func _apply_frame_texture() -> void:
 	if not is_node_ready():
 		return
@@ -280,17 +257,15 @@ func _apply_frame_texture() -> void:
 	_frame.visible = frame_texture != null
 
 
-## Cập nhật nhãn tên boss theo boss_title; rỗng thì ẩn để boss một giai đoạn giữ nguyên khung.
 func _apply_title() -> void:
 	if not is_node_ready() or _title_label == null:
 		return
 	_title_label.text = boss_title
 	_title_label.visible = boss_title != ""
 	if min_title_font > 0:
-		_reapply_layout()   # bề ngang nhãn theo độ dài tên
+		_reapply_layout()
 
 
-## Cập nhật dải dấu giai đoạn theo stage_count và current_stage; <= 0 thì ẩn hoàn toàn.
 func _apply_stage_pips() -> void:
 	if not is_node_ready() or _stage_pips == null:
 		return
@@ -303,7 +278,7 @@ func _apply_stage_pips() -> void:
 	var max_pips := _stage_pips.get_child_count()
 	var shown_stages := mini(stage_count, max_pips)
 	var lit_stages := clampi(current_stage, 0, shown_stages)
-	var ref_h := (size.y if size.y > 0.0 else 96.0) * (68.0 / 96.0)
+	var ref_h := (size.y if size.y > 0.0 else 76.0) * (68.0 / 96.0)
 	var pip_size := Vector2(roundf(ref_h * (14.0 / 68.0)), roundf(ref_h * (9.0 / 68.0)))
 	var pip_sep := maxi(1, roundi(ref_h * (5.0 / 68.0)))
 	var corner_r := maxi(1, roundi(ref_h * (2.0 / 68.0)))
@@ -331,8 +306,6 @@ func _make_pip_style(fill_col: Color, border_col: Color, radius: int, border_w: 
 	return sb
 
 
-## Nạp lại hình học từ kích thước đã lưu (setter export gọi). Chưa có kích thước hoặc chưa
-## vào tree thì không làm gì: runtime chờ GameHud đẩy apply_viewport_size.
 func _reapply_layout() -> void:
 	if not is_node_ready() or _viewport_size.x <= 0.0 or _viewport_size.y <= 0.0:
 		return
@@ -357,36 +330,28 @@ func set_stages(current: int, total: int) -> void:
 	_apply_stage_pips()
 
 
-## Bật/tắt trạng thái khiên boss (parity legacy `set_boss_shield`): bật thì ghi nhớ màu fill
-## authored của gauge rồi chuyển sang shield_fill_color; tắt thì khôi phục đúng màu đã nhớ —
-## màu "thường" không phải hằng script, nguồn sự thật là export fill_color của gauge (ADR 0004).
-## Idempotent: gọi lại với cùng trạng thái không đụng gì.
 func set_shield(on: bool) -> void:
 	shielded = on
 
 
-## Đẩy riêng giá trị xem trước xuống Gauge con qua set_preview_value (ADR 0008).
 func _apply_gauge_value() -> void:
 	if not is_node_ready() or _gauge == null:
 		return
 	_gauge.set_preview_value(value, max_value)
 
 
-## Đẩy riêng cờ hiện số xuống Gauge con mà không cắt tween mất máu đang chạy.
 func _apply_gauge_show_value() -> void:
 	if not is_node_ready() or _gauge == null:
 		return
 	_gauge.show_value = show_value
 
 
-## Đẩy riêng cờ tô sáng khi đầy xuống Gauge con mà không ghi đè giá trị runtime.
 func _apply_gauge_highlight_full() -> void:
 	if not is_node_ready() or _gauge == null:
 		return
 	_gauge.highlight_full = highlight_full
 
 
-## Áp dụng hoặc khôi phục màu fill theo trạng thái khiên đang lưu trong shielded.
 func _apply_shield() -> void:
 	if not is_node_ready() or _gauge == null:
 		return

@@ -256,7 +256,7 @@ func _play(t: bool) -> void:
 	await frames(20)
 	check("skill_waits_for_book_closed", not guide().call("is_open"))
 	if inv != null:
-		inv.call("close")
+		root.get_node("GameManager").call("close_inventory")
 	await frames(10)
 	p.call("set_passive", 20)
 	await step_common("common.guide_skill", "6_skill")

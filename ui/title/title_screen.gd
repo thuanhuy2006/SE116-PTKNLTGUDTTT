@@ -1,6 +1,7 @@
+class_name TitleScreen
 extends Control
 
-## Host luồng màn hình tiêu đề (GDD 8.3): gradient, silhouette, tiêu đề, năm nút,
+## Host luồng màn hình tiêu đề (GDD 8.3): nền hoàng hôn dùng chung, biểu trưng vector, năm nút,
 ## hộp xác nhận, bảng Chế độ Vô Tận và lớp phủ Cài đặt đều do scene dựng sẵn; script chỉ nối
 ## signal và quyết định hiện / ẩn, disabled, focus.
 ## - Chơi mới: bắt đầu lại từ màn 1 (hỏi xác nhận nếu đang có tiến trình) → Bản đồ thế giới.
@@ -10,18 +11,21 @@ extends Control
 ## - Thoát: đóng trò chơi.
 ## Đặc tả nguồn: ADR 0004 (host sở hữu luồng) + ADR 0006 (một host cho mỗi màn hình menu).
 
-const EndlessEntryOverlayScript := preload("res://ui/title/endless_entry_overlay.gd")
 
 ## Thông báo khi Đấu trường Endless chưa có trong bản build (TICKET-03 thêm scene).
 const ARENA_MISSING_TEXT := "Đấu trường Vô Tận đang được xây dựng – lượt chơi đã được lưu."
 
+@onready var backdrop: TextureRect = $Backdrop
+@onready var backdrop_fx: Control = $BackdropFX
+@onready var right_scrim: TextureRect = $RightScrim
+@onready var emblem: TextureRect = $Emblem
+@onready var footer: Label = $Footer
 @onready var menu: TitleMenu = $TitleMenu
-@onready var hover_pointer: TextureRect = %HoverPointer
 @onready var options_screen: OptionsScreen = %OptionsScreen
 @onready var confirm_overlay: ConfirmOverlay = %ConfirmOverlay
-@onready var endless_overlay: EndlessEntryOverlayScript = %EndlessEntryOverlay
+@onready var endless_overlay: EndlessEntryOverlay = %EndlessEntryOverlay
 
-var _hovered_button: TexturedActionButton = null
+var _focused_button: TexturedActionButton = null
 
 
 func _ready() -> void:
@@ -31,6 +35,7 @@ func _ready() -> void:
 	menu.get_button(&"SettingsButton").pressed.connect(_on_open_options)
 	menu.get_button(&"ExitButton").pressed.connect(GameManager.quit_game)
 	options_screen.closed.connect(_focus_settings)
+	options_screen.touch_layout_visibility_changed.connect(_on_touch_layout_visibility_changed)
 	confirm_overlay.confirm_button.pressed.connect(GameManager.new_game)
 	confirm_overlay.cancel_button.pressed.connect(_cancel_confirm)
 	endless_overlay.continue_button.pressed.connect(_on_endless_continue)
@@ -47,36 +52,55 @@ func _ready() -> void:
 	for btn_name: StringName in [&"NewGameButton", &"ContinueButton", &"EndlessModeButton", &"SettingsButton", &"ExitButton"]:
 		var btn := menu.get_button(btn_name)
 		if btn != null:
+			# Di chuột chuyển thẳng focus thực và giữ nguyên khi rời chuột khỏi cụm menu.
 			btn.mouse_entered.connect(_on_menu_button_hovered.bind(btn))
-			btn.mouse_exited.connect(_on_menu_button_unhovered.bind(btn))
+			btn.focus_entered.connect(_on_menu_button_focused.bind(btn))
+			btn.focus_exited.connect(_on_menu_button_unfocused.bind(btn))
+
+
+func _has_open_overlay() -> bool:
+	return confirm_overlay.visible or endless_overlay.visible or options_screen.visible
+
+
+func _refresh_menu_indicator() -> void:
+	if _has_open_overlay():
+		menu.clear_active_button()
+		return
+	menu.set_active_button(_focused_button)
+
+
+func _clear_menu_active_state() -> void:
+	_focused_button = null
+	menu.clear_active_button()
 
 
 func _on_menu_button_hovered(btn: TexturedActionButton) -> void:
-	if btn == null or btn.disabled:
+	if btn == null or btn.disabled or _has_open_overlay():
 		return
-	_hovered_button = btn
-	_position_hover_pointer(btn)
-	hover_pointer.show()
+	if not btn.has_focus():
+		btn.grab_focus()
+	_focused_button = btn
+	_refresh_menu_indicator()
 
 
-func _on_menu_button_unhovered(btn: TexturedActionButton) -> void:
-	if _hovered_button == btn:
-		_hovered_button = null
-		hover_pointer.hide()
+func _on_menu_button_focused(btn: TexturedActionButton) -> void:
+	if btn == null or btn.disabled or _has_open_overlay():
+		return
+	_focused_button = btn
+	_refresh_menu_indicator()
 
 
-func _position_hover_pointer(btn: TexturedActionButton) -> void:
-	var btn_rect := btn.get_global_rect()
-	var ptr_size := hover_pointer.size
-	hover_pointer.global_position = Vector2(
-		btn_rect.position.x - ptr_size.x - 10.0,
-		btn_rect.position.y + (btn_rect.size.y - ptr_size.y) * 0.5 - 1.0
-	)
+func _on_menu_button_unfocused(btn: TexturedActionButton) -> void:
+	if _focused_button == btn:
+		var focus_owner := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		if focus_owner == null or not menu.is_ancestor_of(focus_owner):
+			_focused_button = null
+			_refresh_menu_indicator()
 
 
 ## Chơi mới: hỏi xác nhận khi đã có tiến trình, ngược lại bắt đầu ngay.
 func _on_new_game() -> void:
-	hover_pointer.hide()
+	_clear_menu_active_state()
 	if GameManager.has_progress():
 		confirm_overlay.show()
 		confirm_overlay.cancel_button.grab_focus()
@@ -85,7 +109,7 @@ func _on_new_game() -> void:
 
 
 func _on_open_options() -> void:
-	hover_pointer.hide()
+	_clear_menu_active_state()
 	options_screen.open()
 
 
@@ -97,14 +121,25 @@ func _cancel_confirm() -> void:
 
 ## Lớp phủ Cài đặt đóng xong (nút Xong hoặc Esc) → trả focus về Cài đặt.
 func _focus_settings() -> void:
+	_on_touch_layout_visibility_changed(false)
 	menu.get_button(&"SettingsButton").grab_focus()
+
+
+## Ẩn nền, biểu trưng và cột menu khi mở lớp phủ tùy chỉnh nút cảm ứng để tránh đè nút vũ khí góc trên-phải.
+func _on_touch_layout_visibility_changed(opened: bool) -> void:
+	backdrop.visible = not opened
+	backdrop_fx.visible = not opened
+	right_scrim.visible = not opened
+	emblem.visible = not opened
+	menu.visible = not opened
+	footer.visible = not opened
 
 
 # --- Chế độ Vô Tận ------------------------------------------------------------
 
 ## Mở bảng Chế độ Vô Tận với Kỷ lục cá nhân và trạng thái run đang lưu.
 func open_endless() -> void:
-	hover_pointer.hide()
+	_clear_menu_active_state()
 	_refresh_endless()
 	endless_overlay.confirm_box.hide()
 	endless_overlay.show()

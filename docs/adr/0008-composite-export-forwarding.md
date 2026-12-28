@@ -13,15 +13,18 @@ Following `GLOSSARY.md`, ADR 0004, and ADR 0006, export forwarding applies stric
 Composite components forward state and preview exports rather than full child color palettes or style sub-resources, keeping the Inspector concise:
 
 - **HUD composite components**:
-  - `PlayerStatusCluster`: per-child groups (`"Avatar"`, `"HP Bar"`, `"Ultimate Meter"`, `"Weapon Gauge"`) forwarding preview and state fields (`value`, `max_value`, `show_value`, `highlight_full`, alongside the existing **Player avatar** exports `avatar_texture`, `avatar_color`, `avatar_caption`). Per-gauge color palettes stay authored inside `ui/hud/player_status_cluster.tscn`.
-  - `WeaponBar`: `active_weapon_index`, shared `slot_normal_style` and `slot_active_style`, and per-slot grouped `weapon_name` and `icon` (`"Slot Sword"`, `"Slot Fan"`, `"Slot Gun"`, `"Slot Hammer"`).
+  - `PlayerStatusCluster`: per-child groups (`"Avatar"`, `"HP Bar"`, `"Ultimate Meter"`, `"Weapon Gauge"`) forwarding preview and state fields (`value`, `max_value`, `show_value`, `highlight_full`, `glow_when_full`, and `full_effect` on `"Ultimate Meter"` and `"Weapon Gauge"`, alongside the existing **Player avatar** exports `avatar_texture`, `avatar_color`, `avatar_caption`, and shader palette/timing knobs on the 8-crystal Fox HUD).
+  - `WeaponBar`: `active_weapon_index`, shared `slot_normal_style`, `slot_active_style`, and `inactive_alpha`, and per-slot grouped `weapon_name`, `icon`, `key_label`, and `locked` (`"Slot Sword"`, `"Slot Fan"`, `"Slot Gun"`, `"Slot Hammer"`).
   - `BossStatusBar`: `@export_group("Gauge")` forwarding `value`, `max_value`, `show_value`, `highlight_full`, alongside `shielded`, `boss_title`, `stage_count`, and `current_stage`.
 - **Menu composite components**:
-  - `OptionsPanel` (`@tool`): per-row groups (`"Music"`, `"Sfx"`, `"Shake"`, `"Fullscreen"`) forwarding `music_value`, `sfx_value`, `shake_value`, and `fullscreen_on` into its child `LabeledSlider` and `ToggleRow` components.
+  - `OptionsPanel` (`@tool`): per-row groups (`"Music"`, `"Sfx"`, `"Shake"`, `"Fullscreen"`, `"Graphics"`) forwarding `music_value`, `sfx_value`, `shake_value`, `fullscreen_on`, and `graphics_index` into its child `LabeledSlider`, `ToggleRow`, and `ChoiceRow` components.
   - `ToggleRow` (`@tool`): adds `@export var on: bool = false` synced with its child `TexturedActionButton` alongside `title`, `text_on`, and `text_off`.
+  - `ChoiceRow` (`@tool`): per-child groups (`"Title"`, `"Button"`) forwarding `title`, `choices`, and `index` into its child `Label` and `TexturedActionButton`.
   - `KeybindRow` (`@tool`): adds `@export var binding_text: String = ""` synced with its child `TexturedActionButton` alongside `action` and `title`.
   - `LabeledSlider` (`@tool`): keeps its existing `title` and `value` exports.
   - `TitleMenu` (`@tool`): keeps its grouped layout exports (`button_spacing`, `button_size`) applied live in editor preview.
+- **Touch composite components**:
+  - `TouchControls` (`@tool`): forwards preview exports under per-child groups (`"Stick"`, `"Primary Button"`, `"Skill Button"`, `"Ultimate Button"`, `"Day and Night"`, `"Weapons"`) into its child `TouchStick` and `TouchButton` instances, alongside `phase_button_path` so the component remains passive and free of gameplay button IDs.
 
 ## Single source of truth and propagation rules
 

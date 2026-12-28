@@ -22,7 +22,6 @@ const SAVE_SECTION := "forest_night"
 const SAVE_KEY := "has_swarm"
 const POOL_COLOR := Color(1.0, 0.78, 0.4, 0.3)
 const CHILL := Color(0.66, 0.86, 1.0)
-const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 const FOXY_LIFT := preload("res://components/firefly/foxy_lift.gd")
 ## ÁNH TRĂNG (nhận từ Cây Trăng, 27/12/2026): trắng bạc ánh hồng + cánh hoa bay cùng đom đóm – nhìn là biết ánh sáng đã KHÁC, không lẫn với màu vàng của
 ## đèn / lồng. Trước đó chỉ rộng thêm 0,8 m, lâu thêm 3 s, vẫn màu vàng: rời đèn 3 giây là bằng hệt lúc chưa nhận, không ai thấy mình mạnh lên
@@ -596,9 +595,7 @@ func _seep() -> void:
 	_seep_show += dark_tick
 	if _seep_show < 1.2:
 		return
-	var dn := DAMAGE_NUMBERS.of(get_tree())
-	if dn:
-		dn.call("pop", _player.global_position + Vector3.UP * 2.2, float(_seep_sum), "-", CHILL, 17, 77001)
+	get_tree().call_group("hud", "pop_damage", _player.global_position + Vector3.UP * 2.2, float(_seep_sum), "-", CHILL, 17, 77001)
 	_seep_sum = 0
 	_seep_show = 0.0
 

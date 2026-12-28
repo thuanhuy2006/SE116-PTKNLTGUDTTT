@@ -1,11 +1,18 @@
+@tool
+class_name LoadingBar
 extends Control
 
 ## Thanh tải của LoadingScreen, vẽ bằng code (nét ở mọi độ phân giải): khung viền vàng 2 lớp bo góc, 2 đầu hoa văn
 ## cuộn có ngọc đỏ, phần đã tải vàng cam sáng dần về đầu thanh + kim tuyến + vệt sáng lướt qua, huy hiệu dấu chân cáo
-## ở đầu thanh, sao lấp lánh. `value` 0..1 (LoadingScreen gán mỗi khung). Mọi kích thước tính theo chiều cao node.
+## ở đầu thanh, sao lấp lánh. `value` 0..1 (GameManager đẩy qua LoadingScreen.set_progress). Mọi kích thước tính theo chiều cao node.
 
-var value := 0.0
+@export_range(0.0, 1.0) var value: float = 0.62:
+	set(v):
+		value = v
+		queue_redraw()
+
 var _t := 0.0
+var _styled_size := Vector2(-1.0, -1.0)
 
 const GOLD := Color(0.93, 0.72, 0.30)
 const GOLD_LIGHT := Color(1.0, 0.92, 0.6)
@@ -27,18 +34,24 @@ var _glow: GradientTexture2D
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_glow = GradientTexture2D.new()
-	_glow.fill = GradientTexture2D.FILL_RADIAL
-	_glow.fill_from = Vector2(0.5, 0.5)
-	_glow.fill_to = Vector2(1.0, 0.5)
-	_glow.width = 64
-	_glow.height = 64
-	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 0.9, 0.55, 0.6))
-	g.set_color(1, Color(1.0, 0.75, 0.3, 0.0))
-	_glow.gradient = g
-	resized.connect(_make_styles)
-	_make_styles()
+	_ensure_resources()
+
+
+func _ensure_resources() -> void:
+	if _glow == null:
+		_glow = GradientTexture2D.new()
+		_glow.fill = GradientTexture2D.FILL_RADIAL
+		_glow.fill_from = Vector2(0.5, 0.5)
+		_glow.fill_to = Vector2(1.0, 0.5)
+		_glow.width = 64
+		_glow.height = 64
+		var g := Gradient.new()
+		g.set_color(0, Color(1.0, 0.9, 0.55, 0.6))
+		g.set_color(1, Color(1.0, 0.75, 0.3, 0.0))
+		_glow.gradient = g
+	if _sb_outline == null or _styled_size != size:
+		_styled_size = size
+		_make_styles()
 
 
 func advance(dt: float) -> void:
@@ -73,6 +86,7 @@ static func _box(bg: Color, border: Color, bw: int, radius: int) -> StyleBoxFlat
 
 
 func _draw() -> void:
+	_ensure_resources()
 	var w := size.x
 	var h := size.y
 	var cy := h * 0.5
@@ -131,11 +145,11 @@ func _draw() -> void:
 	var gr := h * (1.05 + 0.08 * sin(_t * 3.0))
 	draw_texture_rect(_glow, Rect2(head - Vector2(gr, gr), Vector2(gr, gr) * 2.0), false)
 	_paw_medallion(head, h * 0.44)
-	# sao lấp lánh quanh đầu thanh và ở đầu phải
-	_sparkle(head + Vector2(h * 0.85, -h * 0.62), h * 0.2, 0.0)
+	# Sao lấp lánh quanh đầu thanh và đầu phải (hạ thấp để không chạm ký hiệu % phía trên)
+	_sparkle(head + Vector2(h * 1.15, -h * 0.34), h * 0.2, 0.0)
 	_sparkle(head + Vector2(-h * 1.1, h * 0.55), h * 0.14, 1.7)
 	_sparkle(head + Vector2(h * 1.6, h * 0.4), h * 0.11, 3.1)
-	_sparkle(Vector2(w - cap * 0.2, cy - h * 0.75), h * 0.18, 0.9)
+	_sparkle(Vector2(w - cap * 0.15, cy - h * 0.42), h * 0.18, 0.9)
 
 
 func _quad(x0: float, y0: float, x1: float, y1: float, cols: Array) -> void:

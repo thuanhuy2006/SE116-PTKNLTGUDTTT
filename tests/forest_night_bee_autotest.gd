@@ -237,7 +237,11 @@ func _popup() -> void:
 		if round == 0:
 			var ov := root.get_node_or_null("TutorialOverlay")
 			check(open and paused and dm.get("_current") == "forest.guide_bee", "lần đầu bị cướp: game dừng, Sylph nhắc đuổi theo hạ ong")
-			check(ov != null and ov.get("_target") == b, "khoanh đúng con ong vừa cướp")
+			var mark := Vector3.ZERO
+			if ov != null:
+				mark = ((ov.get("_dim") as ColorRect).material as ShaderMaterial).get_shader_parameter(&"mark")
+			var seen := root.get_camera_3d().unproject_position(b.global_position + Vector3.UP * 0.6)
+			check(dm.get("_guide_target_node") == b and mark.z > 1.0 and Vector2(mark.x, mark.y).distance_to(seen) < 4.0, "khoanh đúng con ong vừa cướp")
 			var at := b.global_position
 			await frames(60)
 			check(b.global_position.distance_to(at) < 0.01, "đang đọc thì ong không chạy mất")

@@ -1,0 +1,534 @@
+[gd_scene format=3 uid="uid://dhudfb2scen01"]
+
+[ext_resource type="Script" path="res://ui/hud/hud_feedback.gd" id="1_fb"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-hud-book.svg" id="2_book"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-hud-skill-tree.svg" id="3_skill"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_amber.webp" id="4_amber"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_sand_gem.webp" id="5_sand"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_swamp_scale.webp" id="6_swamp"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_fire_stone.webp" id="7_fire"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_skill_book.webp" id="8_sbook"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="9_body_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="10_bold_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud/band_gold.png" id="11_band_gold"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_btn"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap"]
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+bg_color = Color(0.118, 0.082, 0.106, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.878, 0.706, 0.329, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+bg_color = Color(0.118, 0.082, 0.106, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.878, 0.706, 0.329, 0.72)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tracker"]
+content_margin_left = 14.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 5.0
+bg_color = Color(0.118, 0.082, 0.106, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.878, 0.706, 0.329, 0.72)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="FontVariation" id="FontVariation_title_heavy"]
+base_font = ExtResource("10_bold_font")
+variation_embolden = 0.55
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_title_band"]
+content_margin_left = 96.0
+content_margin_top = 8.0
+content_margin_right = 96.0
+content_margin_bottom = 8.0
+texture = ExtResource("11_band_gold")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_warn"]
+content_margin_left = 20.0
+content_margin_top = 6.0
+content_margin_right = 20.0
+content_margin_bottom = 7.0
+bg_color = Color(0.16, 0.09, 0.07, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.62, 0.25, 0.82)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="HudFeedback" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_fb")
+material_icons = {
+"amber": ExtResource("4_amber"),
+"fire_stone": ExtResource("7_fire"),
+"sand_gem": ExtResource("5_sand"),
+"skill_book": ExtResource("8_sbook"),
+"swamp_scale": ExtResource("6_swamp")
+}
+fallback_material_icon = ExtResource("4_amber")
+
+[node name="SkillTree" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 999.0
+offset_top = 570.0
+offset_right = 1052.0
+offset_bottom = 623.0
+tooltip_text = "Cây kỹ năng (K)"
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
+flat = true
+
+[node name="Icon" type="TextureRect" parent="SkillTree"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_skill")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeyBadge" type="PanelContainer" parent="SkillTree"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -20.0
+offset_top = -18.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_keycap")
+
+[node name="KeyLabel" type="Label" parent="SkillTree/KeyBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.84, 1)
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 13
+text = "K"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Bag" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1062.0
+offset_top = 558.0
+offset_right = 1127.0
+offset_bottom = 623.0
+tooltip_text = "Sổ lưu trữ (B)"
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
+flat = true
+
+[node name="Icon" type="TextureRect" parent="Bag"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_book")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeyBadge" type="PanelContainer" parent="Bag"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -20.0
+offset_top = -18.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_keycap")
+
+[node name="KeyLabel" type="Label" parent="Bag/KeyBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.84, 1)
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 13
+text = "B"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PickupFeed" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 738.0
+offset_top = 291.0
+offset_right = 1127.0
+offset_bottom = 550.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+alignment = 2
+
+[node name="Row0" type="HBoxContainer" parent="PickupFeed"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="Pill" type="PanelContainer" parent="PickupFeed/Row0"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="Content" type="HBoxContainer" parent="PickupFeed/Row0/Pill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="PickupFeed/Row0/Pill/Content"]
+custom_minimum_size = Vector2(23, 23)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_amber")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="PickupFeed/Row0/Pill/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.84, 1)
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 14
+vertical_alignment = 1
+
+[node name="Row1" type="HBoxContainer" parent="PickupFeed"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="Pill" type="PanelContainer" parent="PickupFeed/Row1"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="Content" type="HBoxContainer" parent="PickupFeed/Row1/Pill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="PickupFeed/Row1/Pill/Content"]
+custom_minimum_size = Vector2(23, 23)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_amber")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="PickupFeed/Row1/Pill/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.84, 1)
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 14
+vertical_alignment = 1
+
+[node name="Row2" type="HBoxContainer" parent="PickupFeed"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="Pill" type="PanelContainer" parent="PickupFeed/Row2"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="Content" type="HBoxContainer" parent="PickupFeed/Row2/Pill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="PickupFeed/Row2/Pill/Content"]
+custom_minimum_size = Vector2(23, 23)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_amber")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="PickupFeed/Row2/Pill/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.84, 1)
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 14
+vertical_alignment = 1
+
+[node name="Row3" type="HBoxContainer" parent="PickupFeed"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="Pill" type="PanelContainer" parent="PickupFeed/Row3"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="Content" type="HBoxContainer" parent="PickupFeed/Row3/Pill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="PickupFeed/Row3/Pill/Content"]
+custom_minimum_size = Vector2(23, 23)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_amber")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="PickupFeed/Row3/Pill/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.84, 1)
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 14
+vertical_alignment = 1
+
+[node name="FlyIcons" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Fly0" type="TextureRect" parent="FlyIcons"]
+visible = false
+layout_mode = 0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Fly1" type="TextureRect" parent="FlyIcons"]
+visible = false
+layout_mode = 0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Fly2" type="TextureRect" parent="FlyIcons"]
+visible = false
+layout_mode = 0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Fly3" type="TextureRect" parent="FlyIcons"]
+visible = false
+layout_mode = 0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Fly4" type="TextureRect" parent="FlyIcons"]
+visible = false
+layout_mode = 0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Fly5" type="TextureRect" parent="FlyIcons"]
+visible = false
+layout_mode = 0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HealLabels" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Heal0" type="Label" parent="HealLabels"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 1, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("10_bold_font")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Heal1" type="Label" parent="HealLabels"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 1, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("10_bold_font")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Heal2" type="Label" parent="HealLabels"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 1, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("10_bold_font")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Heal3" type="Label" parent="HealLabels"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 1, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("10_bold_font")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Tracker" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 516.0
+offset_top = 45.0
+offset_right = 636.0
+offset_bottom = 72.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.84, 1)
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_tracker")
+horizontal_alignment = 1
+
+[node name="Title" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+offset_top = 175.0
+offset_right = 1152.0
+offset_bottom = 305.0
+mouse_filter = 2
+alignment = 1
+
+[node name="MainTitle" type="Label" parent="Title"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.66, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 10
+theme_override_fonts/font = SubResource("FontVariation_title_heavy")
+theme_override_font_sizes/font_size = 38
+theme_override_styles/normal = SubResource("StyleBoxTexture_title_band")
+horizontal_alignment = 1
+
+[node name="SubTitle" type="Label" parent="Title"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.95)
+theme_override_colors/font_outline_color = Color(0.11, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+
+[node name="Warn" type="Label" parent="."]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+offset_left = 476.0
+offset_top = 162.0
+offset_right = 676.0
+offset_bottom = 202.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.6, 0.25, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.05, 0.03, 1)
+theme_override_constants/outline_size = 8
+theme_override_fonts/font = ExtResource("9_body_font")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("StyleBoxFlat_warn")
+horizontal_alignment = 1

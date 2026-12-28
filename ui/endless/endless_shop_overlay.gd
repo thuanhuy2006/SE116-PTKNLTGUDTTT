@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessShopOverlay
+extends EndlessModalBase
 
 ## Cửa hàng Vô Tận "Quầy Bác Thợ Rèn" – điều khiển: chọn để xem, mua, khóa, lắp / tháo, kéo thả, bán, đổi hàng, nâng lò.
 ## Hình và bố cục: ui/endless/shop/smith_shop_view.gd; chữ và số liệu: smith_shop_info.gd.

@@ -5,7 +5,8 @@ extends PanelContainer
 ## Bảng Cài đặt (GDD 8.3): âm lượng nhạc và SFX, độ rung màn hình, toàn màn hình, chất lượng đồ họa, đổi phím.
 ## THỤ ĐỘNG: chỉ dựng bố cục và hiển thị giá trị host đẩy xuống; không đọc autoload,
 ## không nối signal, không xử lý input, không tạo control.
-## Scene là đặc tả: Title, ba LabeledSlider, một ToggleRow, một ChoiceRow (đồ họa), nút Đổi phím và nút Xong.
+## Scene là đặc tả: Title, ba LabeledSlider, một ToggleRow, một ChoiceRow (đồ họa), nút Đổi phím,
+## nút Về Menu (MenuButton, ẩn mặc định ở menu chính) và nút Xong.
 ## Đặc tả nguồn: ADR 0004 (component sở hữu bố cục) + ADR 0006 (host nối signal control con)
 ## + ADR 0008 (chuyển tiếp export xem trước theo nhóm hàng).
 

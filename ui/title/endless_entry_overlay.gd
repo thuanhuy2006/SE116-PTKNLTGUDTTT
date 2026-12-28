@@ -1,3 +1,4 @@
+class_name EndlessEntryOverlay
 extends Control
 
 ## Bảng vào Chế độ Vô Tận trên Menu chính: Kỷ lục cá nhân, Tiếp tục run (GĐ X-Y), Bắt đầu run mới,
@@ -5,8 +6,7 @@ extends Control
 ## THỤ ĐỘNG: chỉ dựng bố cục; không đọc autoload, không nối signal, không xử lý input, không tạo
 ## control. Nội dung động (kỷ lục, nhãn Tiếp tục, lời xác nhận) do host đẩy qua setter.
 ## Host (ui/title/title_screen.gd) quyết định hiện / ẩn, disabled, focus và nối signal các nút con.
-## Đặc tả nguồn: ADR 0004 + ADR 0006; TICKET-01 (Endless Mode). Không khai báo class_name: host
-## tham chiếu qua preload để CLI --headless --script không phụ thuộc global class cache.
+## Đặc tả nguồn: ADR 0004 + ADR 0006; TICKET-01 (Endless Mode).
 
 @onready var continue_button: TexturedActionButton = %ContinueRunButton
 @onready var new_run_button: TexturedActionButton = %NewRunButton

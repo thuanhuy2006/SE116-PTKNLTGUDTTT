@@ -151,7 +151,7 @@ func _ready() -> void:
 	# Vật khôi phục trạng thái đã giải (cổng / cầu / bụi gai) không được lia camera lúc vừa vào màn
 	if not Engine.is_editor_hint():
 		CameraFocus.block()
-	LoadingScreen.mark("_ready các node con")
+	_loading_mark("_ready các node con")
 	respawn_position = spawn_point.global_position if spawn_point else Vector3.ZERO
 	if player:
 		player.add_to_group("player")
@@ -172,15 +172,15 @@ func _ready() -> void:
 		for st in stairs.get_children():
 			if st is Node3D:
 				MESH_MERGE.merge(st)
-	LoadingScreen.mark("gộp bậc thang")
+	_loading_mark("gộp bậc thang")
 	if not Engine.is_editor_hint():
 		_merge_static_models(self)
-	LoadingScreen.mark("gộp model")
+	_loading_mark("gộp model")
 	# Điện thoại: gộp hình cây thành MultiMesh theo khung hình (components/perf/tree_batcher.gd) – trước DistanceCuller
 	# (cây đã gộp tự cull theo ô, đỡ quét thừa 2.610 cây) và trước khi vẽ trước shader
 	if not Engine.is_editor_hint():
 		load("res://components/perf/tree_batcher.gd").call("batch_level", self)
-	LoadingScreen.mark("gộp cây")
+	_loading_mark("gộp cây")
 	# Ẩn vật / tắt đèn / dừng hạt ở xa (chỉ lúc chơi – xem components/distance_culler.gd)
 	if distance_culling and not Engine.is_editor_hint():
 		var dc: Node = preload("res://components/distance_culler.gd").new()
@@ -207,7 +207,7 @@ func _ready() -> void:
 		_apply_resume()
 	else:
 		_apply_resume.call_deferred()
-	LoadingScreen.mark("Level._ready")
+	_loading_mark("Level._ready")
 	if warmup_shaders and not Engine.is_editor_hint():
 		_warmup.call_deferred()
 	if not Engine.is_editor_hint():
@@ -242,13 +242,25 @@ func _start_checkpoint() -> void:
 			if r.size() < 2 or str(r[0]) != scene_file_path:      # điểm lưu cũ còn ở nửa kia của map
 				sm.call("save_checkpoint", scene_file_path, String(ac.name))
 		return
-	while LoadingScreen.is_open():
+	var gm := get_tree().root.get_node_or_null("GameManager")
+	while gm != null and gm.call("is_loading_open"):
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
 	await get_tree().create_timer(0.35, false).timeout
 	if is_instance_valid(best) and is_instance_valid(player) and best.is_inside_tree() and not best.is_current():
 		best.activate(player)
+
+
+func _loading_mark(label: String) -> void:
+	var gm := get_tree().root.get_node_or_null("GameManager") if is_inside_tree() else null
+	if gm != null and gm.has_method("loading_mark"):
+		gm.call("loading_mark", label)
+
+
+func _is_loading_open() -> bool:
+	var gm := get_tree().root.get_node_or_null("GameManager") if is_inside_tree() else null
+	return gm != null and bool(gm.call("is_loading_open"))
 
 
 ## Vẽ trước shader khi màn vừa thành current_scene (vào từ menu, chết chơi lại, Cổng Rễ nạp màn mới). Màn giữ trong
@@ -262,44 +274,47 @@ func _warmup() -> void:
 	if tree.has_meta(&"no_warmup"):   # công cụ đo (`PerfBench` `nowarm=1`): bỏ vẽ trước – đo phần còn lại của thời gian vào màn
 		return
 	# vào từ menu / qua cổng thì màn tải đang mở sẵn – giữ tiếp; chết chơi lại / F6 thì hiện ngay (chưa thấy màn chơi)
-	var ls := LoadingScreen.open(self, 0.0)
-	var base := ls.progress()
+	var gm := tree.root.get_node_or_null("GameManager")
+	if gm != null:
+		gm.call("open_loading", 0.0, scene_file_path)
+	var base: float = float(gm.call("loading_progress")) if gm != null else 0.0
 	var was_paused := tree.paused
 	tree.paused = true
 	var group := scene_file_path
-	var gm := tree.root.get_node_or_null("GameManager")
 	if gm and gm.has_method("_index_of_scene"):
 		var i: int = gm.call("_index_of_scene", scene_file_path)
 		if i >= 0:
 			group = "map%d" % i
-	LoadingScreen.mark("bắt đầu vẽ trước")
+	_loading_mark("bắt đầu vẽ trước")
 	# điện thoại: màn tải chỉ chờ phần cần ngay; lưới vật che, SFX, shader ngoài khung hình làm dần trong lúc chơi
 	var settings := tree.root.get_node_or_null("SettingsManager")
 	var split: bool = settings != null and bool(settings.call("is_mobile")) and not tree.has_meta(&"warmup_full")
 	get_tree().call_group(&"camera_occlusion_controller", &"prepare", split)
-	LoadingScreen.mark("lưới vật che")
+	_loading_mark("lưới vật che")
 	var am := tree.root.get_node_or_null("AudioManager")
 	if am and am.has_method("prepare_sfx"):
 		am.call("prepare_sfx", split)
 		# màn boss tải nhanh mà vào trận ngay → giải nén nhạc luôn trong màn tải (để sau thì khựng ~1 s giữa cảnh mở màn)
 		am.call("prepare_bgm", scene_file_path, split and restart_scene == "")
-	LoadingScreen.mark("âm thanh")
+	_loading_mark("âm thanh")
 	var dm := tree.root.get_node_or_null("DialogueManager")
 	if dm:
 		dm.call("prepare_begin", self)
-	LoadingScreen.mark("lời thoại")
+	_loading_mark("lời thoại")
 	# Màn boss (nhỏ, có cảnh lia camera ngay đầu trận): điện thoại cũng vẽ trước mọi vật trong phòng – ngôi mộ Pharaoh,
 	# Rồng từng khựng ~1 s lúc vừa vào khung hình
 	var whole: Array[Node] = []
 	if restart_scene != "":
 		whole.append(self)
 	await ShaderWarmup.warm(self, func(t: float) -> void:
-		ls.report(base + (1.0 - base) * t), group, split, whole)
-	LoadingScreen.mark("shader")
+		if gm != null:
+			gm.call("report_loading", base + (1.0 - base) * t), group, split, whole)
+	_loading_mark("shader")
 	if is_instance_valid(dm):
 		dm.call("prepare_end")
 	tree.paused = was_paused
-	ls.release()
+	if gm != null:
+		gm.call("release_loading")
 
 
 static func _save_manager() -> Node:
@@ -322,7 +337,7 @@ func _apply_resume() -> void:
 	CameraFocus.block()
 	var tree := get_tree()
 	var will_warm := warmup_shaders and tree.get_script() == null and not tree.has_meta(&"no_warmup")
-	if not LoadingScreen.is_open() and not will_warm:
+	if not _is_loading_open() and not will_warm:
 		_cover_until_drawn()
 	var cp := find_child(str(r[1]), true, false) as Node3D
 	if cp == null:
@@ -505,16 +520,16 @@ func _respawn(body: Node3D, instant: bool, died: bool) -> void:
 		get_tree().call_group("arena", "on_player_respawned")
 		return
 	is_respawning = true
-	
+
 	if body is CharacterBody3D:
 		body.velocity = Vector3.ZERO
 	body.set_physics_process(false)
 	body.hide()
-		
+
 	await get_tree().create_timer(respawn_delay).timeout
 	if not is_inside_tree():
 		return
-		
+
 	body.global_position = respawn_position
 	_reset_interp(body)
 	var health := body.get_node_or_null("Health")

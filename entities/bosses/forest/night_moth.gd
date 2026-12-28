@@ -314,9 +314,8 @@ func _pay_cost() -> void:
 	Sfx.play_3d(&"hammer_slam", global_position, 3.0 if big else -3.0, 0.02, 0.75 if big else 1.1)
 	shake_camera(0.55 if big else 0.22)
 	_bar_pulse(col)
-	var dn := DAMAGE_NUMBERS.of(get_tree())
-	if dn and cost >= 1.0:
-		dn.call("pop", global_position + Vector3.UP * (scaled_height() + 0.6), cost, "−", col, 34 if big else 28, 0, "!")
+	if cost >= 1.0:
+		get_tree().call_group("hud", "pop_damage", global_position + Vector3.UP * (scaled_height() + 0.6), cost, "−", col, 34 if big else 28, 0, "!")
 
 
 ## Pha sương, một lần: đáp xuống ôm đèn `l` (thân trắng bạc, thấy xuyên sương, chém được)

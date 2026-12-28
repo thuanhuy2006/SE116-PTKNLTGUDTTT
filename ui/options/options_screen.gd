@@ -10,8 +10,12 @@ extends Control
 ## Đặc tả nguồn: ADR 0004 (host sở hữu luồng) + ADR 0006 (một host cho mỗi màn hình menu).
 
 signal closed
+## Phát khi lớp phủ tùy chỉnh nút cảm ứng mở hoặc đóng để màn hình chủ ẩn/hiện logo nền.
+signal touch_layout_visibility_changed(opened: bool)
 
-const TouchLayoutOverlayScript := preload("res://ui/options/touch_layout_overlay.gd")
+## Chuỗi nhắc khi chưa chọn nút cảm ứng (host sở hữu và đẩy xuống TouchLayoutOverlay).
+const TOUCH_CLEAR_PROMPT := "Chạm nút để chỉnh"
+
 
 const TOUCH_CONTROL_NAMES := {
 	&"stick": "Joystick di chuyển",
@@ -32,7 +36,7 @@ const TOUCH_CONTROL_NAMES := {
 @onready var dim: ColorRect = $Dim
 @onready var panel: OptionsPanel = %OptionsPanel
 @onready var keybinds: KeybindOverlay = %KeybindOverlay
-@onready var touch_layout: TouchLayoutOverlayScript = %TouchLayoutOverlay
+@onready var touch_layout: TouchLayoutOverlay = %TouchLayoutOverlay
 
 ## Hành động đang chờ người chơi nhấn phím mới; rỗng khi không chờ.
 var _waiting_action: StringName = &""
@@ -96,7 +100,7 @@ func close() -> void:
 
 
 func _use_touch_controls() -> bool:
-	return TouchHost.wanted() or SettingsManager.is_mobile()
+	return SettingsManager.is_touch_enabled()
 
 
 func _on_controls_pressed() -> void:
@@ -118,6 +122,7 @@ func _on_menu_pressed() -> void:
 func _open_keybinds() -> void:
 	_waiting_action = &""
 	_refresh_bindings()
+	panel.visible = false
 	keybinds.show()
 	keybinds.done_button.grab_focus()
 
@@ -126,6 +131,7 @@ func _close_keybinds() -> void:
 	if not keybinds.visible:
 		return
 	_hide_keybinds()
+	panel.visible = true
 	panel.keys_button.grab_focus()
 
 
@@ -141,6 +147,7 @@ func _open_touch_layout() -> void:
 	dim.visible = false
 	panel.visible = false
 	touch_layout.show()
+	touch_layout_visibility_changed.emit(true)
 	touch_layout.preview_controls.set_edit_mode(true)
 	touch_layout.preview_controls.apply_layout(_draft_touch_layout)
 	_select_touch_control(_selected_touch_id)
@@ -165,16 +172,19 @@ func _close_touch_layout() -> void:
 
 
 func _hide_touch_layout() -> void:
+	var was_visible := touch_layout.visible
 	_dragging_touch = false
 	_selected_touch_id = &""
-	touch_layout.clear_selection_display()
+	touch_layout.clear_selection_display(TOUCH_CLEAR_PROMPT)
 	touch_layout.hide()
+	if was_visible:
+		touch_layout_visibility_changed.emit(false)
 
 
 func _select_touch_control(id: StringName) -> void:
 	_selected_touch_id = id
 	if id == &"":
-		touch_layout.clear_selection_display()
+		touch_layout.clear_selection_display(TOUCH_CLEAR_PROMPT)
 		return
 	var sc: float = _draft_scale(id)
 	var rect: Rect2 = touch_layout.preview_controls.control_rect_local(id)

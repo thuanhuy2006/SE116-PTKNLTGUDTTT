@@ -89,14 +89,24 @@ void fragment() {
 		col = over(col, vec3(0.03, 0.02, 0.015), a * ring(d, rr - rim * 0.75, rim * 0.95, aa));
 		col = over(col, mix(accent.rgb * 0.5, mix(accent.rgb, vec3(1.0), 0.35), bevel), a * ring(d, rr - rim * 0.75, rim * 0.6, aa));
 	} else {
-	// nền
-	col = over(col, bg_color.rgb, bg_color.a * a * (1.0 - smoothstep(rr - aa, rr + aa, d)));
-	// viền màu (tâm dải ở rr − rim / 2, dày rim) + viền tối mảnh bên trong
-	float r1 = rr - rim * 0.5;
-	col = over(col, accent.rgb, a * (1.0 - smoothstep(rim * 0.5 - aa, rim * 0.5 + aa, abs(d - r1))));
-	float r2 = rr - rim * 1.6;
-	float w2 = max(rim * 0.5, aa * 1.5) * 0.5;
-	col = over(col, vec3(0.0), 0.25 * a * (1.0 - smoothstep(w2 - aa, w2 + aa, abs(d - r2))));
+		// Nút thường: lòng kính khói vát chiều sâu (giữ màu vàng sáng khi bg_color là active_fill),
+		// bóng mờ mép trên và vành kim loại vát sáng trên – tối dưới đồng bộ với style 1 / 2.
+		float inside = 1.0 - smoothstep(rr - aa, rr + aa, d);
+		float luma = dot(bg_color.rgb, vec3(0.299, 0.587, 0.114));
+		float t = clamp(length(p + vec2(0.18, 0.22) * rr) / max(rr * 1.15, 1e-4), 0.0, 1.0);
+		vec3 bg_center = luma > 0.4 ? mix(bg_color.rgb, vec3(1.0, 0.94, 0.72), 0.16) : bg_color.rgb * 1.35 + vec3(0.06, 0.048, 0.052);
+		vec3 bg_edge = luma > 0.4 ? bg_color.rgb * 0.80 : bg_color.rgb * 0.55 + vec3(0.015, 0.012, 0.016);
+		vec3 c = mix(bg_center, bg_edge, smoothstep(0.0, 0.95, t));
+		float bg_a = luma > 0.4 ? bg_color.a : max(bg_color.a, 0.74);
+		col = over(col, c, bg_a * a * inside);
+		float gloss = (1.0 - smoothstep(0.55, 0.95, length((p - vec2(0.0, -0.62 * rr)) / vec2(1.0, 0.62) / max(rr, 1e-4)))) * (luma > 0.4 ? 0.12 : 0.10);
+		col = over(col, vec3(1.0), gloss * a * inside);
+		float r1 = rr - rim * 0.75;
+		col = over(col, vec3(0.03, 0.02, 0.015), a * ring(d, r1, rim * 0.95, aa));
+		col = over(col, mix(accent.rgb * 0.5, mix(accent.rgb, vec3(1.0), 0.34), bevel), a * ring(d, r1, rim * 0.6, aa));
+		float r2 = rr - rim * 1.75;
+		float w2 = max(rim * 0.4, aa * 1.3) * 0.5;
+		col = over(col, vec3(0.0), 0.28 * a * ring(d, r2, w2, aa));
 	}
 	// vòng tiến độ: nền tối cả vòng + phần đã đầy từ đỉnh theo chiều kim đồng hồ
 	if (progress >= 0.0) {

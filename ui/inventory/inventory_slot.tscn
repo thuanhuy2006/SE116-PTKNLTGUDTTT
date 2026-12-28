@@ -1,0 +1,292 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/inventory/inventory_slot.gd" id="1_slot"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="2_body"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_amber.webp" id="3_amber"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_sand_gem.webp" id="4_sand"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_swamp_scale.webp" id="5_swamp"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_fire_stone.webp" id="6_fire"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_skill_book.webp" id="7_book"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_normal"]
+bg_color = Color(0.56, 0.44, 0.29, 0.26)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
+bg_color = Color(0.64, 0.5, 0.33, 0.34)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_active"]
+bg_color = Color(0.72, 0.54, 0.28, 0.3)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus"]
+bg_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qty"]
+content_margin_left = 8.0
+content_margin_top = 1.0
+content_margin_right = 8.0
+content_margin_bottom = 2.0
+bg_color = Color(0.188, 0.133, 0.086, 0.88)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="FontVariation" id="FontVariation_qty"]
+base_font = ExtResource("2_body")
+variation_embolden = 0.28
+
+[node name="InventorySlot" type="Button"]
+custom_minimum_size = Vector2(138, 138)
+offset_right = 138.0
+offset_bottom = 138.0
+focus_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_active")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_normal")
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
+script = ExtResource("1_slot")
+material_icons = {
+"amber": ExtResource("3_amber"),
+"book": ExtResource("7_book"),
+"crystal": ExtResource("4_sand"),
+"fire_stone": ExtResource("6_fire"),
+"sand_gem": ExtResource("4_sand"),
+"scale": ExtResource("5_swamp"),
+"skill_book": ExtResource("7_book"),
+"swamp_scale": ExtResource("5_swamp")
+}
+normal_style = SubResource("StyleBoxFlat_normal")
+hover_style = SubResource("StyleBoxFlat_hover")
+active_style = SubResource("StyleBoxFlat_active")
+
+[node name="InsetTrim" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Top" type="ColorRect" parent="InsetTrim"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 2.0
+offset_right = -2.0
+offset_bottom = 2.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.28, 0.21, 0.14, 0.16)
+
+[node name="Left" type="ColorRect" parent="InsetTrim"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_top = 2.0
+offset_right = 2.0
+offset_bottom = -2.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.28, 0.21, 0.14, 0.16)
+
+[node name="Bottom" type="ColorRect" parent="InsetTrim"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = -2.0
+offset_right = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(1, 0.97, 0.9, 0.28)
+
+[node name="Right" type="ColorRect" parent="InsetTrim"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -2.0
+offset_top = 2.0
+offset_bottom = -2.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.97, 0.9, 0.28)
+
+[node name="Icon" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 14.0
+offset_right = -18.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SelectionBrackets" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TL_H" type="ColorRect" parent="SelectionBrackets"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 18.0
+offset_bottom = 5.0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="TL_V" type="ColorRect" parent="SelectionBrackets"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 5.0
+offset_bottom = 18.0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="TR_H" type="ColorRect" parent="SelectionBrackets"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -18.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = 5.0
+grow_horizontal = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="TR_V" type="ColorRect" parent="SelectionBrackets"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -5.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = 18.0
+grow_horizontal = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BL_H" type="ColorRect" parent="SelectionBrackets"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = -5.0
+offset_right = 18.0
+offset_bottom = -2.0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BL_V" type="ColorRect" parent="SelectionBrackets"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = -18.0
+offset_right = 5.0
+offset_bottom = -2.0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BR_H" type="ColorRect" parent="SelectionBrackets"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -18.0
+offset_top = -5.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BR_V" type="ColorRect" parent="SelectionBrackets"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -5.0
+offset_top = -18.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="QuantityBadge" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -52.0
+offset_top = -38.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_qty")
+
+[node name="QuantityLabel" type="Label" parent="QuantityBadge"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.968627, 0.937255, 0.886275, 1)
+theme_override_fonts/font = SubResource("FontVariation_qty")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1

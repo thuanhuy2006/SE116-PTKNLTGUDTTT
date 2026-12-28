@@ -1,0 +1,370 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/inventory/skill_node_card.gd" id="1_card"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="2_body"]
+[ext_resource type="Texture2D" path="res://assets/ui/skills/sword_basic.webp" id="3_preview"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-lock.svg" id="4_lock"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_btn"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aura"]
+resource_local_to_scene = true
+draw_center = false
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0.95, 0.72, 0.28, 0.55)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sel"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.941176, 0.752941, 0.376471, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
+resource_local_to_scene = true
+bg_color = Color(0.168627, 0.133333, 0.098039, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.96, 0.78, 0.42, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="Gradient" id="Gradient_inner"]
+offsets = PackedFloat32Array(0, 0.65, 1)
+colors = PackedColorArray(1, 1, 1, 0.85, 1, 1, 1, 0.22, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_inner"]
+gradient = SubResource("Gradient_inner")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dim"]
+bg_color = Color(0.08, 0.06, 0.04, 0.45)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_check"]
+bg_color = Color(0.243137, 0.545098, 0.180392, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.109804, 0.164706, 0.078431, 1)
+corner_radius_top_left = 99
+corner_radius_top_right = 99
+corner_radius_bottom_right = 99
+corner_radius_bottom_left = 99
+
+[sub_resource type="FontVariation" id="FontVariation_name"]
+base_font = ExtResource("2_body")
+variation_embolden = 0.26
+
+[node name="SkillNodeCard" type="Button"]
+offset_right = 196.0
+offset_bottom = 172.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0, 0, 0, 0)
+theme_override_colors/font_pressed_color = Color(0, 0, 0, 0)
+theme_override_colors/font_hover_color = Color(0, 0, 0, 0)
+theme_override_colors/font_focus_color = Color(0, 0, 0, 0)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
+flat = true
+script = ExtResource("1_card")
+icon_texture = ExtResource("3_preview")
+
+[node name="SquareRoot" type="Control" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_right = 156.0
+offset_bottom = 116.0
+mouse_filter = 2
+
+[node name="AuraPanel" type="Panel" parent="SquareRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -2.0
+offset_top = -2.0
+offset_right = 2.0
+offset_bottom = 2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_aura")
+
+[node name="SelectionRing" type="Panel" parent="SquareRoot"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -6.0
+offset_top = -6.0
+offset_right = 6.0
+offset_bottom = 6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sel")
+
+[node name="TL_H" type="ColorRect" parent="SquareRoot/SelectionRing"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 20.0
+offset_bottom = 5.5
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="TL_V" type="ColorRect" parent="SquareRoot/SelectionRing"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 5.5
+offset_bottom = 20.0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="TR_H" type="ColorRect" parent="SquareRoot/SelectionRing"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -20.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = 5.5
+grow_horizontal = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="TR_V" type="ColorRect" parent="SquareRoot/SelectionRing"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -5.5
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = 20.0
+grow_horizontal = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BL_H" type="ColorRect" parent="SquareRoot/SelectionRing"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = -5.5
+offset_right = 20.0
+offset_bottom = -2.0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BL_V" type="ColorRect" parent="SquareRoot/SelectionRing"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = -20.0
+offset_right = 5.5
+offset_bottom = -2.0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BR_H" type="ColorRect" parent="SquareRoot/SelectionRing"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -20.0
+offset_top = -5.5
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="BR_V" type="ColorRect" parent="SquareRoot/SelectionRing"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -5.5
+offset_top = -20.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.831373, 0.584314, 0.231373, 1)
+
+[node name="IconFrame" type="Panel" parent="SquareRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+
+[node name="InnerGlow" type="TextureRect" parent="SquareRoot/IconFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+self_modulate = Color(0.94902, 0.662745, 0.231373, 0.42)
+texture = SubResource("GradientTexture2D_inner")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="IconTexture" type="TextureRect" parent="SquareRoot/IconFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_preview")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FlashOverlay" type="ColorRect" parent="SquareRoot/IconFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.95, 0.78, 0)
+
+[node name="LockedDim" type="Panel" parent="SquareRoot/IconFrame"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dim")
+
+[node name="LockIcon" type="TextureRect" parent="SquareRoot/IconFrame"]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.28
+anchor_top = 0.28
+anchor_right = 0.72
+anchor_bottom = 0.72
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LearnedBadge" type="Panel" parent="SquareRoot/IconFrame"]
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -32.0
+offset_right = 32.0
+offset_bottom = -4.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_check")
+
+[node name="CheckShort" type="ColorRect" parent="SquareRoot/IconFrame/LearnedBadge"]
+layout_mode = 0
+offset_left = 7.0
+offset_top = 14.0
+offset_right = 14.5
+offset_bottom = 17.0
+rotation = 0.785398
+pivot_offset = Vector2(0, 1.5)
+mouse_filter = 2
+
+[node name="CheckLong" type="ColorRect" parent="SquareRoot/IconFrame/LearnedBadge"]
+layout_mode = 0
+offset_left = 11.0
+offset_top = 18.0
+offset_right = 24.0
+offset_bottom = 21.0
+rotation = -0.785398
+pivot_offset = Vector2(0, 1.5)
+mouse_filter = 2
+
+[node name="NameLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = -4.0
+offset_top = 122.0
+offset_right = 200.0
+offset_bottom = 148.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_fonts/font = SubResource("FontVariation_name")
+theme_override_font_sizes/font_size = 18
+text = "Tam Liên Trảm"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="KindLabel" type="Label" parent="."]
+layout_mode = 0
+offset_top = 148.0
+offset_right = 196.0
+offset_bottom = 170.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.305882, 0.215686, 0.129412, 1)
+theme_override_fonts/font = ExtResource("2_body")
+theme_override_font_sizes/font_size = 15
+text = "Tấn công thường"
+horizontal_alignment = 1
+vertical_alignment = 1

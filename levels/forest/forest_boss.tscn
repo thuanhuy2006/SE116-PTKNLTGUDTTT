@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cxgjcd4wtrsej"]
 
 [ext_resource type="Script" uid="uid://c3i76rd1tpym4" path="res://scripts/level.gd" id="1_q3ulf"]
-[ext_resource type="Script" uid="uid://4cbmexxopqko" path="res://components/forest_ambience.gd" id="2_bould"]
+[ext_resource type="Script" uid="uid://cr4rcdbraraeg" path="res://components/forest_ambience.gd" id="2_bould"]
 [ext_resource type="Script" uid="uid://bvnwjgqhjlry0" path="res://components/terrain/forest_terrain.gd" id="3_4ayy1"]
 [ext_resource type="Resource" path="res://levels/forest/forest_boss_terrain.res" id="4_uk000"]
 [ext_resource type="Material" uid="uid://dgcnvwrh5aya" path="res://assets/materials/forest_terrain_mesh_material.tres" id="5_kupgn"]
@@ -13,7 +13,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/jungle/tree_variants/blossom.tscn" id="11_yr6hu"]
 [ext_resource type="PackedScene" path="res://assets/models/jungle/tree_variants/autumn_lite.tscn" id="12_50s11"]
 [ext_resource type="PackedScene" path="res://entities/objects/trees/ancient_tree.tscn" id="13_a2k5b"]
-[ext_resource type="Script" uid="uid://q62fdxboqmfv" path="res://components/puzzle/hedge_gate.gd" id="14_wj344"]
+[ext_resource type="Script" uid="uid://nlx5041gwl7h" path="res://components/puzzle/hedge_gate.gd" id="14_wj344"]
 [ext_resource type="Script" uid="uid://istsbqclq1x0" path="res://entities/bosses/forest/elderroot_boss.gd" id="15_lrrht"]
 [ext_resource type="Script" uid="uid://bih0fxf0akw42" path="res://components/level_goal.gd" id="16_2pyy1"]
 [ext_resource type="Script" uid="uid://dvvnfi63e0xtx" path="res://components/boss_arena.gd" id="17_c0rhj"]

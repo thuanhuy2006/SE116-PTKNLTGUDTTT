@@ -234,41 +234,59 @@ func t_ui() -> void:
 	give("amber", price(&"Sword", "e") + 8)
 	var layer := CanvasLayer.new()
 	root.add_child(layer)
-	var inv: Control = load("res://ui/inventory/inventory_ui.tscn").instantiate()
+	var gm := root.get_node("GameManager")
+	var inv := load("res://ui/inventory/inventory_ui.tscn").instantiate() as InventoryUI
 	inv.visible = false
 	layer.add_child(inv)
 	await frames(2)
-	inv.call("open_skills")
+	gm.call("bind_inventory", inv, layer)
+	gm.call("open_inventory", "skills")
 	await frames(2)
-	var page: Control = inv.get("_skill_page")
-	check(inv.visible and page.visible and inv.get("tab") == "skills", "K mở thẳng tab Kỹ năng")
-	var tabs: Dictionary = page.get("_tabs")
-	check(tabs[&"Fan"].disabled and tabs[&"Hammer"].disabled, "tab Quạt / Búa chưa có vũ khí → khóa")
-	check(not tabs[&"Gun"].disabled, "tab Súng đã có vũ khí → mở")
-	var btn: Button = page.get("_unlock_btn")
-	page.call("select_node", "basic")
+	var page: SkillTreePage = inv.get_skill_page()
+	check(inv.visible and page.visible and inv.tab == "skills", "K mở thẳng tab Kỹ năng")
+	var tabs: Dictionary = page.get_weapon_tabs()
+	check((tabs[&"Fan"] as Button).disabled and (tabs[&"Hammer"] as Button).disabled, "tab Quạt / Búa chưa có vũ khí → khóa")
+	check(not (tabs[&"Gun"] as Button).disabled, "tab Súng đã có vũ khí → mở")
+	var btn: Button = page.unlock_button
+	check(btn is TexturedActionButton, "nút Mở khóa dùng TexturedActionButton")
+	gm.call("select_skill_node", "basic")
 	check(btn.disabled, "ô Cơ bản: nút mở khóa tắt")
-	page.call("select_node", "ult")
+	gm.call("select_skill_node", "ult")
 	check(btn.disabled, "R chưa mở E: nút tắt")
-	page.call("select_node", "e")
+	gm.call("select_skill_node", "e")
 	check(not btn.disabled, "đủ Hổ phách cho E: nút sáng")
 	btn.pressed.emit()
 	await frames(1)
 	check(WeaponSkills.owned(&"Sword", "e") and GameMaterials.count("amber") == 8, "bấm Mở khóa → mở E, trừ nguyên liệu")
-	page.call("select_node", "ult")
+	gm.call("select_skill_node", "ult")
 	check(btn.disabled, "R: đã mở E nhưng thiếu nguyên liệu → nút tắt")
-	tabs[&"Gun"].pressed.emit()
+	var info_icon := page.get_info_icon()
+	check(info_icon != null and info_icon.icon_only and info_icon.icon_texture != null
+		and page.find_children("*", "VideoStreamPlayer", true, false).is_empty(),
+		"chi tiết kỹ năng giữ ô ảnh tĩnh phóng lớn (không VideoStreamPlayer)")
+	var all_icons_ok := true
+	for w: StringName in WeaponSkills.WEAPONS:
+		for id: String in ["basic", "e", "hold", "ult", "dash"]:
+			var tex := WeaponSkills.icon_texture(w, id)
+			if tex == null or not tex.resource_path.ends_with(".webp"):
+				all_icons_ok = false
+	check(all_icons_ok, "đủ 20 icon WebP kỹ năng cho cả 4 vũ khí")
+	(tabs[&"Gun"] as Button).pressed.emit()
 	await frames(1)
-	check(page.get("weapon") == &"Gun" and (page.get("_node_btns") as Dictionary).size() == 5, "chuyển sang cây Súng (5 ô)")
-	var nb: Dictionary = page.get("_node_btns")
+	var nb: Dictionary = page.get_node_buttons()
+	check(page.weapon == &"Gun" and nb.size() == 5, "chuyển sang cây Súng (5 ô)")
 	check(nb["e"].position.x == nb["hold"].position.x and nb["e"].position.y < nb["hold"].position.y, "cây ngang: E trên, Hold dưới cùng cột")
 	check(nb["ult"].position.x > nb["e"].position.x and nb["dash"].position.x == nb["ult"].position.x, "cây ngang: R / Chém lướt ở cột 3")
 	var s_tex: Dictionary = {}
 	for id in nb:
-		var b = nb[id]
+		var b := nb[id] as SkillNodeCard
 		s_tex[id] = [b.owned, b.learnable(), b.bright()]
 	check(s_tex["basic"][0] and s_tex["basic"][2], "ô Cơ bản: đã học (sáng)")
 	check(not s_tex["ult"][2], "Súng R chưa học được → tối + khóa")
+	var ult_lock := (nb["ult"] as SkillNodeCard).get_node_or_null("SquareRoot/IconFrame/LockIcon") as TextureRect
+	check(ult_lock != null and ult_lock.visible and ult_lock.texture != null
+		and ult_lock.texture.resource_path == "res://assets/ui/icon-lock.svg",
+		"ô bị khóa dùng res://assets/ui/icon-lock.svg")
 	var right_edge := 0.0
 	for id in nb:
 		right_edge = maxf(right_edge, nb[id].position.x + nb[id].size.x)
@@ -276,10 +294,10 @@ func t_ui() -> void:
 	var mats: Array = inv.get("_page_rects")
 	var col: Color = (mats[0].material as ShaderMaterial).get_shader_parameter("base_color") if mats[0].material is ShaderMaterial else (mats[0] as CanvasItem).modulate
 	check(col.r < 0.85, "tab Kỹ năng: giấy sậm hơn túi đồ")
-	inv.call("set_tab", "items")
+	gm.call("set_inventory_tab", "items")
 	check(not page.visible, "về tab Túi đồ")
 	col = (mats[0].material as ShaderMaterial).get_shader_parameter("base_color") if mats[0].material is ShaderMaterial else (mats[0] as CanvasItem).modulate
 	check(col.r > 0.86, "tab Túi đồ: giấy về màu cũ")
-	inv.call("close")
+	gm.call("close_inventory")
 	await frames(2)
 	layer.queue_free()

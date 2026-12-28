@@ -1,22 +1,25 @@
 [gd_scene format=3 uid="uid://ch53xubxnfjpv"]
 
 [ext_resource type="Script" uid="uid://fc3e8i57f86v" path="res://ui/title/title_screen.gd" id="1_title"]
-[ext_resource type="Script" path="res://ui/common/forest_silhouette.gd" id="2_silhouette"]
 [ext_resource type="PackedScene" path="res://ui/title/title_menu.tscn" id="3_menu"]
 [ext_resource type="PackedScene" path="res://ui/options/options_screen.tscn" id="4_options"]
 [ext_resource type="PackedScene" path="res://ui/title/confirm_overlay.tscn" id="5_confirm"]
 [ext_resource type="PackedScene" path="res://ui/title/endless_entry_overlay.tscn" id="6_endless"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/title_screen_bg.jpg" id="7_bg"]
-[ext_resource type="Texture2D" path="res://assets/ui/title_menu/pointer_arrow.png" id="8_pointer"]
+[ext_resource type="Texture2D" path="res://assets/ui/loading/loading_bg.webp" id="7_bg"]
 [ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="9_body_font"]
 [ext_resource type="Shader" path="res://assets/shaders/living_sunset_bg.gdshader" id="10_bg_shader"]
 [ext_resource type="Texture2D" path="res://assets/ui/title_menu/fx_leaf.png" id="11_fx_leaf"]
 [ext_resource type="Texture2D" path="res://assets/ui/title_menu/fx_mote.png" id="12_fx_mote"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-title-emblem.svg" id="13_emblem"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_emblem"]
+atlas = ExtResource("13_emblem")
+region = Rect2(245, 55, 2355, 1335)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_living_sunset"]
 shader = ExtResource("10_bg_shader")
 shader_parameter/enable_foxy_motion = true
-shader_parameter/protect_logo = true
+shader_parameter/protect_logo = false
 shader_parameter/wind_strength = 1.0
 
 [sub_resource type="Gradient" id="Gradient_leaf_fade"]
@@ -31,16 +34,15 @@ offsets = PackedFloat32Array(0, 0.22, 0.72, 1)
 colors = PackedColorArray(1, 0.92, 0.64, 0, 1, 0.94, 0.72, 0.82, 1, 0.78, 0.42, 0.62, 1, 0.68, 0.3, 0)
 
 [sub_resource type="Gradient" id="Gradient_right_scrim"]
-offsets = PackedFloat32Array(0, 0.45, 0.82, 1)
-colors = PackedColorArray(0.055, 0.039, 0.086, 0.78, 0.055, 0.039, 0.086, 0.42, 0.055, 0.039, 0.086, 0.08, 0.055, 0.039, 0.086, 0)
+offsets = PackedFloat32Array(0, 0.48, 1)
+colors = PackedColorArray(0.071, 0.043, 0.063, 0, 0.071, 0.043, 0.063, 0.52, 0.071, 0.043, 0.063, 0.78)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_right_scrim"]
 gradient = SubResource("Gradient_right_scrim")
 width = 256
-height = 256
-fill = 1
-fill_from = Vector2(0.88, 0.72)
-fill_to = Vector2(0.52, 0.32)
+height = 32
+fill_from = Vector2(0.54, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="TitleScreen" type="Control" unique_id=2110587013]
 layout_mode = 3
@@ -126,44 +128,19 @@ texture = SubResource("GradientTexture2D_right_scrim")
 expand_mode = 1
 stretch_mode = 0
 
-[node name="Silhouette" type="Control" parent="."]
-visible = false
+[node name="Emblem" type="TextureRect" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = -1
+anchor_left = 0.642
+anchor_top = 0.032
+anchor_right = 0.98
+anchor_bottom = 0.353
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("2_silhouette")
-
-[node name="Title" type="Label" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 56.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 64
-text = "Foxy: The Last Guardian"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 142.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(0.91, 0.75, 0.48, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 20
-text = "Giải cứu các vùng đất khỏi thực thể ngoài hành tinh"
-horizontal_alignment = 1
+texture = SubResource("AtlasTexture_emblem")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="TitleMenu" parent="." instance=ExtResource("3_menu")]
 layout_mode = 1
@@ -172,17 +149,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="HoverPointer" type="TextureRect" parent="."]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_right = 34.0
-offset_bottom = 15.0
-mouse_filter = 2
-texture = ExtResource("8_pointer")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="Footer" type="Label" parent="."]
 layout_mode = 1

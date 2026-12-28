@@ -189,7 +189,7 @@ func _go(lv: Node) -> void:
 	var q: Array = points[start_at - 1]
 	if start_at > 1 or part == 2:
 		load("res://components/debug/debug_warp.gd").call("warp_to", lv, q[1], part == 2 or int(q[2]) >= 2)
-	while LoadingScreen.is_open():
+	while GameManager.is_loading_open():
 		await get_tree().process_frame
 	if is_inside_tree():
 		get_tree().call_group("hud", "flash_message", "DEBUG – bắt đầu ở: %s" % q[0], 3.0)

@@ -65,7 +65,7 @@ func _check_map(map: String, speakers: Dictionary, keys: Dictionary) -> void:
 		var e: Dictionary = lines[id]
 		var total := 0
 		if str(e["mode"]) == "guide":
-			if not (load("res://ui/tutorial/tutorial_overlay.gd") as Script).get_script_constant_map()["STEPS"].has(e.get("press", "")):
+			if not (load("res://autoload/dialogue_manager.gd") as Script).get_script_constant_map()["STEPS"].has(e.get("press", "")):
 				bad.append("%s: bước %s" % [id, e.get("press", "")])
 		for pg: Array in (e["pages"] as Array) + (e.get("touch", []) as Array):
 			if not speakers.has(pg[0]) and not (pg[0] == "guide" and str(e["mode"]) == "guide"):

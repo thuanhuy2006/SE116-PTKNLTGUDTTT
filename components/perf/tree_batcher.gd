@@ -45,6 +45,7 @@ var _force := true
 var _last_cam := Transform3D()
 var _last_fov := 0.0
 var _t := 0.0
+var _gm: Node = null
 ## Thời gian dựng dữ liệu ô lúc vào màn (ms) / lần chọn lại ô gần nhất (µs) – công cụ đo
 var build_ms := 0.0
 var refresh_us := 0
@@ -73,6 +74,7 @@ static func batch_level(root: Node, force := false) -> Array:
 
 
 func _ready() -> void:
+	_gm = get_tree().root.get_node_or_null("GameManager")
 	add_to_group(GROUP)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
@@ -247,8 +249,9 @@ static func _shown_within(mi: Node, top: Node) -> bool:
 
 func _process(delta: float) -> void:
 	# node hình cây đã gỡ lúc vào màn (ForestTree._strip_visuals): giải phóng dần khi màn tải đã đóng
-	if not ForestTree.graveyard.is_empty() and not LoadingScreen.is_open():
-		ForestTree.drain_graveyard(GRAVE_PER_FRAME)
+	if not ForestTree.graveyard.is_empty():
+		if not (is_instance_valid(_gm) and bool(_gm.call(&"is_loading_open"))):
+			ForestTree.drain_graveyard(GRAVE_PER_FRAME)
 	if not _batched or _kinds.is_empty():
 		return
 	var cam := get_viewport().get_camera_3d()

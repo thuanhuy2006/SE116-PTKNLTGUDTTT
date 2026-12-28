@@ -72,9 +72,30 @@ static var _unlocked := {}
 static var _loaded := false
 
 
-## Ảnh kỹ năng thật: "Weapon/id" → đường dẫn Texture2D (vd "Sword/e": "res://assets/ui/skills/sword_e.png").
+## Ảnh kỹ năng thật: "Weapon/id" → đường dẫn Texture2D (20 icon WebP 256×256 đã chốt).
 ## Ô chưa có ảnh thì UI vẽ tạm hình nguyên liệu của ô đó (giá) – ô Cơ bản lấy nguyên liệu chính của vũ khí.
-const ICONS := {}
+const ICONS := {
+	"Sword/basic": "res://assets/ui/skills/sword_basic.webp",
+	"Sword/e": "res://assets/ui/skills/sword_e.webp",
+	"Sword/hold": "res://assets/ui/skills/sword_hold.webp",
+	"Sword/ult": "res://assets/ui/skills/sword_ult.webp",
+	"Sword/dash": "res://assets/ui/skills/sword_dash.webp",
+	"Fan/basic": "res://assets/ui/skills/fan_basic.webp",
+	"Fan/e": "res://assets/ui/skills/fan_e.webp",
+	"Fan/hold": "res://assets/ui/skills/fan_hold.webp",
+	"Fan/ult": "res://assets/ui/skills/fan_ult.webp",
+	"Fan/dash": "res://assets/ui/skills/fan_dash.webp",
+	"Gun/basic": "res://assets/ui/skills/gun_basic.webp",
+	"Gun/e": "res://assets/ui/skills/gun_e.webp",
+	"Gun/hold": "res://assets/ui/skills/gun_hold.webp",
+	"Gun/ult": "res://assets/ui/skills/gun_ult.webp",
+	"Gun/dash": "res://assets/ui/skills/gun_dash.webp",
+	"Hammer/basic": "res://assets/ui/skills/hammer_basic.webp",
+	"Hammer/e": "res://assets/ui/skills/hammer_e.webp",
+	"Hammer/hold": "res://assets/ui/skills/hammer_hold.webp",
+	"Hammer/ult": "res://assets/ui/skills/hammer_ult.webp",
+	"Hammer/dash": "res://assets/ui/skills/hammer_dash.webp",
+}
 const WEAPON_MATERIAL := {&"Sword": "amber", &"Fan": "sand_gem", &"Gun": "swamp_scale", &"Hammer": "fire_stone"}
 
 

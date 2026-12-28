@@ -1,8 +1,8 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/touch/touch_controls.gd" id="1_ctl"]
-[ext_resource type="Script" path="res://ui/touch/touch_button.gd" id="2_btn"]
-[ext_resource type="Script" path="res://ui/touch/touch_stick.gd" id="3_stick"]
+[ext_resource type="PackedScene" path="res://ui/touch/touch_button.tscn" id="2_btn"]
+[ext_resource type="PackedScene" path="res://ui/touch/touch_stick.tscn" id="3_stick"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-sword.svg" id="4_sword"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-fan.svg" id="5_fan"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon-gun.svg" id="6_gun"]
@@ -25,8 +25,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_ctl")
+phase_button_path = NodePath("Combat/DayNight")
+primary_icon = ExtResource("15_atk")
+skill_icon = ExtResource("8_skill")
+ultimate_icon = ExtResource("9_ult")
+phase_icon = ExtResource("12_day")
 
-[node name="Stick" type="Control" parent="."]
+[node name="Stick" parent="." instance=ExtResource("3_stick")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 2
@@ -37,8 +42,6 @@ offset_top = -250.0
 offset_right = 250.0
 offset_bottom = -70.0
 grow_vertical = 0
-mouse_filter = 2
-script = ExtResource("3_stick")
 
 [node name="Combat" type="Control" parent="."]
 layout_mode = 1
@@ -51,14 +54,12 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 
-[node name="Attack" type="Control" parent="Combat"]
+[node name="Attack" parent="Combat" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -252.0
 offset_top = -206.0
 offset_right = -116.0
 offset_bottom = -70.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"attack"
 icon = ExtResource("15_atk")
 style = 1
@@ -66,72 +67,64 @@ accent = Color(0.96, 0.82, 0.5, 1)
 icon_ratio = 0.66
 hit_slop = 1.08
 
-[node name="Skill" type="Control" parent="Combat"]
+[node name="Skill" parent="Combat" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -352.0
 offset_top = -129.0
 offset_right = -268.0
 offset_bottom = -45.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"skill_e"
 icon = ExtResource("8_skill")
 style = 2
 accent = Color(0.95, 0.66, 0.23, 1)
 icon_ratio = 0.8
 
-[node name="Ultimate" type="Control" parent="Combat"]
+[node name="Ultimate" parent="Combat" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -466.0
 offset_top = -134.0
 offset_right = -370.0
 offset_bottom = -38.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"ultimate"
 icon = ExtResource("9_ult")
 style = 2
 accent = Color(1, 0.84, 0.42, 1)
 icon_ratio = 0.8
 
-[node name="Jump" type="Control" parent="Combat"]
+[node name="Jump" parent="Combat" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -110.0
 offset_top = -260.0
 offset_right = -34.0
 offset_bottom = -184.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"jump"
 icon = ExtResource("10_jump")
 
-[node name="Dash" type="Control" parent="Combat"]
+[node name="Dash" parent="Combat" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -110.0
 offset_top = -134.0
 offset_right = -34.0
 offset_bottom = -58.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"dash"
 icon = ExtResource("11_dash")
 
-[node name="DayNight" type="Control" parent="Combat"]
-visible = false
+[node name="DayNight" parent="Combat" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -328.0
 offset_top = -232.0
 offset_right = -272.0
 offset_bottom = -176.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"time_switch"
 icon = ExtResource("12_day")
 label_text = "Ngày đêm"
 label_side = 2
-accent = Color(1, 0.62, 0.22, 1)
-fill = Color(0.86, 0.4, 0.08, 0.78)
+style = 2
+core = Color(0.28, 0.22, 0.26, 1)
+accent = Color(0.86, 0.69, 0.36, 1)
+fill = Color(0.08, 0.065, 0.08, 0.76)
 icon_ratio = 0.62
+rim_ratio = 0.075
 label_font_size = 13
 
 [node name="Weapons" type="Control" parent="."]
@@ -142,53 +135,46 @@ anchor_right = 1.0
 grow_horizontal = 0
 mouse_filter = 2
 
-[node name="Sword" type="Control" parent="Weapons"]
+[node name="Sword" parent="Weapons" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -100.0
 offset_top = 132.0
 offset_right = -44.0
 offset_bottom = 188.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"weapon_sword"
 icon = ExtResource("4_sword")
 label_side = 1
 icon_ratio = 0.62
+active = true
 
-[node name="Fan" type="Control" parent="Weapons"]
+[node name="Fan" parent="Weapons" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -100.0
 offset_top = 194.0
 offset_right = -44.0
 offset_bottom = 250.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"weapon_fan"
 icon = ExtResource("5_fan")
 label_side = 1
 icon_ratio = 0.62
 
-[node name="Gun" type="Control" parent="Weapons"]
+[node name="Gun" parent="Weapons" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -100.0
 offset_top = 256.0
 offset_right = -44.0
 offset_bottom = 312.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"weapon_gun"
 icon = ExtResource("6_gun")
 label_side = 1
 icon_ratio = 0.62
 
-[node name="Hammer" type="Control" parent="Weapons"]
+[node name="Hammer" parent="Weapons" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -100.0
 offset_top = 318.0
 offset_right = -44.0
 offset_bottom = 374.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"weapon_hammer"
 icon = ExtResource("7_hammer")
 label_side = 1
@@ -202,27 +188,23 @@ anchor_right = 1.0
 grow_horizontal = 0
 mouse_filter = 2
 
-[node name="Bag" type="Control" parent="System"]
+[node name="Bag" parent="System" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -135.0
 offset_top = 23.0
 offset_right = -89.0
 offset_bottom = 69.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"bag"
 icon = ExtResource("13_bag")
 icon_ratio = 0.56
 rim_ratio = 0.07
 
-[node name="Settings" type="Control" parent="System"]
+[node name="Settings" parent="System" instance=ExtResource("2_btn")]
 layout_mode = 0
 offset_left = -75.0
 offset_top = 23.0
 offset_right = -29.0
 offset_bottom = 69.0
-mouse_filter = 2
-script = ExtResource("2_btn")
 id = &"settings"
 icon = ExtResource("14_gear")
 icon_ratio = 0.56

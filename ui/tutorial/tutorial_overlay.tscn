@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tutorial/tutorial_overlay.gd" id="1_tut"]
+[ext_resource type="Shader" path="res://ui/tutorial/spotlight_dim.gdshader" id="2_dim"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dim"]
+resource_local_to_scene = true
+shader = ExtResource("2_dim")
+shader_parameter/rect_size = Vector2(1152, 648)
+shader_parameter/hole = Vector3(0, 0, 0)
+shader_parameter/focus = Vector3(0, 0, 0)
+shader_parameter/mark = Vector3(0, 0, 0)
+shader_parameter/dim = 0.32
+shader_parameter/ring_color = Color(1, 0.86, 0.45, 1)
+shader_parameter/clock = 0.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bubble"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 0.98, 0.925, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.68, 0.36, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[node name="TutorialOverlay" type="CanvasLayer"]
+layer = 55
+script = ExtResource("1_tut")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Dim" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_dim")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Bubble" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 544.0
+offset_top = 161.0
+offset_right = 870.0
+offset_bottom = 229.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bubble")
+
+[node name="Col" type="VBoxContainer" parent="Root/Bubble"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="SpeakerName" type="Label" parent="Root/Bubble/Col"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.27, 0.46, 0.3, 1)
+theme_override_font_sizes/font_size = 14
+text = "Sylph"
+
+[node name="Text" type="RichTextLabel" parent="Root/Bubble/Col"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(294, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.17, 0.15, 0.12, 1)
+theme_override_font_sizes/normal_font_size = 18
+theme_override_font_sizes/bold_font_size = 18
+bbcode_enabled = true
+text = "Tiêu diệt ong để lấy lại ánh sáng"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="Tail" type="Polygon2D" parent="Root"]
+unique_name_in_owner = true
+position = Vector2(568, 227)
+color = Color(1, 0.98, 0.925, 1)
+polygon = PackedVector2Array(0, 0, 18, 0, 7, 14)
+
+[node name="TailLine" type="Line2D" parent="Root/Tail"]
+points = PackedVector2Array(0, 1, 7, 14, 18, 1)
+width = 2.0
+default_color = Color(0.35, 0.68, 0.36, 1)
+antialiased = true
+
+[node name="SkipLabel" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 768.0
+offset_top = 234.0
+offset_right = 866.0
+offset_bottom = 255.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.7)
+theme_override_font_sizes/font_size = 15
+text = "Esc – bỏ qua"

@@ -65,7 +65,7 @@ func _run():
 		get_tree().change_scene_to_file("res://levels/swamp/swamp_boss.tscn")
 		await _w(3.0)
 	var tl := 0.0
-	while LoadingScreen.is_open() and tl < 120.0:
+	while bool(gm.call("is_loading_open")) and tl < 120.0:
 		await _w(0.25); tl += 0.25
 	var lv = get_tree().current_scene
 	var pl = get_tree().get_first_node_in_group("player")
@@ -77,7 +77,7 @@ func _run():
 	pl.global_position = Vector3(0, 0.5, 11)
 	ok("intro_started", await _wait_state(boss, boss.State.INTRO, 8.0))
 	await _w(0.5)
-	print("LS open at skip: ", LoadingScreen.is_open(), " skippable ", boss._intro_skippable, " paused ", get_tree().paused)
+	print("LS open at skip: ", bool(gm.call("is_loading_open")), " skippable ", boss._intro_skippable, " paused ", get_tree().paused)
 	var e := InputEventKey.new(); e.keycode = KEY_SPACE; e.pressed = true
 	Input.parse_input_event(e)
 	await _w(0.3)
