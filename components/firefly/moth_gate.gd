@@ -4,7 +4,7 @@ extends StaticBody3D
 
 ## Cổng sân Hồ Trăng (trận Bướm đêm): hai TRỤ RỄ cổ thụ xoắn đứng cố định hai bên lối (lúc nào cũng thấy – mốc của sân đấu), ngọn uốn
 ## vào giữa treo kén đèn. KHÓA: dây gai có nụ mắt tím trồi từ hai chân trụ vào giữa, kén đèn tím. MỞ: nụ mắt lóe rồi tắt, dây gai héo rút
-## xuống đất từ giữa ra hai bên, kén đèn chuyển vàng ấm. Chỉ `MothArena` đóng / mở (không sợ ánh đèn như Gai bóng tối ShadowBramble).
+## xuống đất từ giữa ra hai bên, kén đèn chuyển vàng ấm. Chỉ `MothArena` / Cây Trăng đóng mở (không sợ ánh đèn như Gai bóng tối ShadowBramble).
 ## Trục X cục bộ = bề ngang lối. Mesh dựng sẵn bằng `tools/build_moth_gate.gd`.
 
 const PILLAR := preload("res://assets/models/forest_night/moth_gate/pillar.res")
@@ -39,7 +39,7 @@ func _ready() -> void:
 	add_to_group("xray_ignore")
 	_shape = CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(width + 1.6, 5.0, 1.0)
+	bs.size = Vector3(width + 4.0, 5.0, 1.0)      # ăn vào vách hai bên: vách chặn theo ô 2 m, sát trụ có thể hở một khe lách lọt
 	_shape.shape = bs
 	_shape.position.y = 2.5
 	add_child(_shape)
@@ -158,6 +158,15 @@ func open(_announce := false) -> void:
 	Sfx.play_3d(&"checkpoint", global_position, 0.0, 0.02, 0.9)
 	for v in _vines:
 		SUPPORT_FX.burst(self, v.global_position + Vector3.UP * 1.6, C_OPEN, 12, 2.6, 0.28)
+
+
+## Mở sẵn, không hiệu ứng (vào lại màn)
+func open_now() -> void:
+	is_open = true
+	_shape.set_deferred("disabled", true)
+	_k.fill(0.0)
+	_glow = 0.0
+	_pose()
 
 
 func close() -> void:

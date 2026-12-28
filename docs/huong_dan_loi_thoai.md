@@ -44,7 +44,7 @@ Mỗi dòng trong `"triggers"` nối một đoạn với một sự kiện:
 | --- | --- | --- |
 | `start` | `{"id": "forest.arrive", "on": "start", "scene": "forest.tscn"}` | Vừa vào màn |
 | `near` | `{"id": "forest.moon", "on": "near", "node": "Gameplay/Z4_RungTrang/Shrine_MazeEntry", "r": 10}` | Foxy tới gần node (đường dẫn node trong màn, xem ở cây Scene) trong `r` mét. Có thể dùng `"pos": [x, y, z]` thay `node` |
-| `enemy` | `{"id": "forest.tip_boar", "on": "enemy", "class": "InfectedBoar", "r": 12}` | Lần đầu thấy quái có class đó |
+| `enemy` | `{"id": "mountain.tip_bat", "on": "enemy", "class": "MountainBat", "r": 10}` | Lần đầu thấy quái có class đó (map Rừng không dùng: gặp quái không nhắc gì, trừ ong hút sáng) |
 | `flash` | `{"id": "forest.boar_stun", "on": "flash", "match": "Lợn rừng đâm vào cây"}` | Game sắp hiện một **thông báo cũ** chứa chuỗi `match` → hiện lời nhân vật **thay cho** thông báo đó |
 | `hint` | như `flash` | Thay chữ của bia đá gợi ý (HintStone) |
 

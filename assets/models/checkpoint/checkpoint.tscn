@@ -1,7 +1,12 @@
 [gd_scene format=3 uid="uid://ir8fhgaqxea7"]
 
 [ext_resource type="PackedScene" uid="uid://b3xnu4y83f87t" path="res://assets/models/checkpoint/Checkpoint.glb" id="1_r6hke"]
+[ext_resource type="PackedScene" path="res://assets/models/checkpoint/CheckpointSpirit.glb" id="2_spirit"]
 [ext_resource type="Script" uid="uid://bvyx1v4fmrcj6" path="res://components/checkpoint.gd" id="3_cpscr"]
+[ext_resource type="Shader" path="res://assets/shaders/checkpoint_statue.gdshader" id="4_statue"]
+[ext_resource type="Shader" path="res://assets/shaders/checkpoint_flame.gdshader" id="5_flame"]
+[ext_resource type="Shader" path="res://assets/shaders/checkpoint_light.gdshader" id="6_light"]
+[ext_resource type="Shader" path="res://assets/shaders/checkpoint_spirit.gdshader" id="7_spirit"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_area"]
 height = 4.0
@@ -11,19 +16,83 @@ radius = 4.5
 height = 2.7
 radius = 0.8
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gem"]
-albedo_color = Color(0.7, 0.8, 0.95, 1)
+[sub_resource type="ShaderMaterial" id="Mat_statue"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("4_statue")
 
-[sub_resource type="SphereMesh" id="SphereMesh_gem"]
-material = SubResource("StandardMaterial3D_gem")
-radius = 0.22
-height = 0.44
-radial_segments = 8
-rings = 4
+[sub_resource type="ShaderMaterial" id="Mat_flame"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("5_flame")
 
-[node name="Checkpoint" type="Area3D" unique_id=717517474 node_paths=PackedStringArray("stone", "respawn_marker")]
+[sub_resource type="SphereMesh" id="Mesh_flame"]
+radius = 1.0
+height = 2.0
+radial_segments = 14
+rings = 10
+
+[sub_resource type="ShaderMaterial" id="Mat_pool"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("6_light")
+shader_parameter/kind = 0
+shader_parameter/power = 0.6
+
+[sub_resource type="QuadMesh" id="Mesh_pool"]
+size = Vector2(6.4, 6.4)
+orientation = 1
+
+[sub_resource type="ShaderMaterial" id="Mat_halo"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("6_light")
+shader_parameter/kind = 1
+shader_parameter/power = 0.8
+
+[sub_resource type="QuadMesh" id="Mesh_halo"]
+size = Vector2(3.6, 3.6)
+
+[sub_resource type="ShaderMaterial" id="Mat_beam"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("6_light")
+shader_parameter/kind = 2
+shader_parameter/power = 0.55
+
+[sub_resource type="QuadMesh" id="Mesh_beam"]
+size = Vector2(1, 7)
+center_offset = Vector3(0, 3.5, 0)
+
+[sub_resource type="ShaderMaterial" id="Mat_trail"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("6_light")
+shader_parameter/kind = 3
+shader_parameter/progress = 0.0
+
+[sub_resource type="ShaderMaterial" id="Mat_spirit"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("7_spirit")
+
+[sub_resource type="StandardMaterial3D" id="Mat_mote"]
+shading_mode = 0
+albedo_color = Color(0.62, 0.9, 1, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_mote"]
+material = SubResource("Mat_mote")
+radius = 0.05
+height = 0.14
+radial_segments = 4
+rings = 1
+
+[sub_resource type="Curve" id="Curve_mote"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[node name="Checkpoint" type="Area3D" unique_id=717517474 node_paths=PackedStringArray("respawn_marker")]
 script = ExtResource("3_cpscr")
-stone = NodePath("Stone")
 respawn_marker = NodePath("RespawnPoint")
 
 [node name="Shape" type="CollisionShape3D" parent="." unique_id=2033869999]
@@ -32,15 +101,102 @@ shape = SubResource("CylinderShape3D_area")
 
 [node name="Model" parent="." unique_id=782694022 instance=ExtResource("1_r6hke")]
 
+[node name="Checkpoint" parent="Model" index="0"]
+material_override = SubResource("Mat_statue")
+
 [node name="Body" type="StaticBody3D" parent="." unique_id=1780495572]
 
 [node name="Shape" type="CollisionShape3D" parent="Body" unique_id=578415332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
 shape = SubResource("CylinderShape3D_pillar")
 
-[node name="Stone" type="MeshInstance3D" parent="." unique_id=1837767656]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 0)
-mesh = SubResource("SphereMesh_gem")
+[node name="Fx" type="Node3D" parent="." unique_id=1837767656]
+
+[node name="Pool" type="MeshInstance3D" parent="Fx" groups=["no_highlight", "xray_ignore"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+visible = false
+material_override = SubResource("Mat_pool")
+cast_shadow = 0
+mesh = SubResource("Mesh_pool")
+
+[node name="Trail" type="MeshInstance3D" parent="Fx" groups=["no_highlight", "xray_ignore"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+visible = false
+material_override = SubResource("Mat_trail")
+cast_shadow = 0
+
+[node name="Beam" type="MeshInstance3D" parent="Fx" groups=["no_highlight", "xray_ignore"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.95, -0.55)
+visible = false
+material_override = SubResource("Mat_beam")
+cast_shadow = 0
+extra_cull_margin = 4.0
+mesh = SubResource("Mesh_beam")
+
+[node name="Halo" type="MeshInstance3D" parent="Fx" groups=["no_highlight", "xray_ignore"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.35, -0.55)
+visible = false
+material_override = SubResource("Mat_halo")
+cast_shadow = 0
+mesh = SubResource("Mesh_halo")
+
+[node name="Flame" type="MeshInstance3D" parent="Fx" groups=["no_highlight", "xray_ignore"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.62, -0.55)
+visible = false
+material_override = SubResource("Mat_flame")
+cast_shadow = 0
+mesh = SubResource("Mesh_flame")
+
+[node name="Spirit" parent="Fx" groups=["no_highlight", "xray_ignore"] instance=ExtResource("2_spirit")]
+visible = false
+
+[node name="Spirit" parent="Fx/Spirit" index="0" groups=["no_highlight", "xray_ignore"]]
+material_override = SubResource("Mat_spirit")
+cast_shadow = 0
+
+[node name="Motes" type="CPUParticles3D" parent="Fx" groups=["no_highlight", "xray_ignore"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+cast_shadow = 0
+emitting = false
+amount = 12
+lifetime = 2.6
+mesh = SubResource("Mesh_mote")
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_radius = 1.7
+emission_ring_inner_radius = 1.0
+direction = Vector3(0, 1, 0)
+spread = 10.0
+gravity = Vector3(0, 0.3, 0)
+initial_velocity_min = 0.35
+initial_velocity_max = 0.8
+scale_amount_min = 0.6
+scale_amount_max = 1.1
+scale_amount_curve = SubResource("Curve_mote")
+
+[node name="Sparks" type="CPUParticles3D" parent="Fx" groups=["no_highlight", "xray_ignore"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -0.55)
+cast_shadow = 0
+emitting = false
+amount = 30
+lifetime = 0.95
+one_shot = true
+explosiveness = 0.92
+mesh = SubResource("Mesh_mote")
+emission_shape = 1
+emission_sphere_radius = 0.25
+direction = Vector3(0, 1, 0)
+spread = 75.0
+gravity = Vector3(0, -6, 0)
+initial_velocity_min = 2.8
+initial_velocity_max = 6.0
+scale_amount_min = 0.9
+scale_amount_max = 1.9
+scale_amount_curve = SubResource("Curve_mote")
 
 [node name="RespawnPoint" type="Marker3D" parent="." unique_id=1447050922]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 2.2)
+
+[editable path="Model"]
+[editable path="Fx/Spirit"]

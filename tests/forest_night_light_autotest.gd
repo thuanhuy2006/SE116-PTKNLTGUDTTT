@@ -3,9 +3,13 @@ extends SceneTree
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/forest_night_light_autotest.gd
 ## Kiểm: gai không còn chấm / danh sách đèn · thắp đúng đèn cạnh gai → mở · mê cung P4 không đi tắt được · đèn khác không mở nhầm gai · gai chắn hết bề ngang lối · nấm viền đường chính sáng cả trong sương.
 
-const GATES := {
-	"Bramble_P1": ["Lamp_P1"], "Bramble_P3": ["Lamp_P3_B"], "Bramble_P4": ["Lamp_P4_Cong"], "Bramble_P5": ["Lamp_P5_Cong"],
+## Theo nửa map: 1 = forest_night, 2 = forest_night_2
+const PARTS := {
+	1: {"Bramble_P1": ["Lamp_P1"], "Bramble_P3": ["Lamp_P3_B"], "Bramble_P4": ["Lamp_P4_Cong"]},
+	2: {"Bramble_P5": ["Lamp_P5_Cong"]},
 }
+var part := 1
+var GATES := {}
 var fails := 0
 var lvl: Node3D
 
@@ -30,18 +34,27 @@ func _run() -> void:
 	var sm := root.get_node("SaveManager")
 	var saved: Array = (sm.call("get_value", "progress_world", "cleared_nodes", []) as Array).duplicate()
 	sm.call("set_value", "progress_world", "cleared_nodes", [])
-	lvl = load("res://levels/forest/forest_night.tscn").instantiate()
-	root.add_child(lvl)
-	current_scene = lvl
-	for e in get_nodes_in_group("enemy"):
-		e.process_mode = Node.PROCESS_MODE_DISABLED
-	await frames(20)
-	await _chop_first()
-	await _no_jump()
-	for g: String in GATES:
-		await _gate(g, GATES[g])
-	_width()
-	_shrooms()
+	for k: int in PARTS:
+		part = k
+		GATES = PARTS[k]
+		print("-- nửa %d" % k)
+		lvl = load("res://levels/forest/forest_night%s.tscn" % ("" if k == 1 else "_2")).instantiate()
+		load("res://components/firefly/night_debug_start.gd").call("clean", lvl)      # test: luôn bắt đầu từ đầu
+		root.add_child(lvl)
+		current_scene = lvl
+		for e in get_nodes_in_group("enemy"):
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+		await frames(20)
+		if k == 1:
+			await _chop_first()
+		await _no_jump()
+		for g: String in GATES:
+			await _gate(g, GATES[g])
+		_width()
+		if k == 1:
+			_shrooms()
+		lvl.free()
+		await frames(3)
 	sm.call("set_value", "progress_world", "cleared_nodes", saved)
 	print("DONE fails=%d" % fails)
 	quit(1 if fails > 0 else 0)
@@ -148,14 +161,14 @@ func _gate(g: String, lamps: Array) -> void:
 
 ## Hai đầu gai không hở: dò tia ngang từ mỗi đầu gai ra ngoài phải chạm cây / vách trong 1,6 m, hoặc đất ngoài đó là vùng cấm
 func _width() -> void:
-	var b = load("res://tools/forest_night_builder.gd").new()
+	var b = load("res://tools/forest_night_builder.gd").new(part)
 	b._rng.seed = 2611
 	b._parse_v2()
 	b._build_fine()
 	var w: int = b._fw
 	var d: int = b._fd
 	var blocked := {}
-	var all := GATES.keys() + ["Gate_Ancient"]   # Cổng gai cổ P6: chỉ kiểm lối vòng ở đây, cách mở xem forest_night_gate_autotest
+	var all := GATES.keys() + (["Gate_Ancient"] if part == 2 else [])   # Cổng gai cổ P6: chỉ kiểm lối vòng ở đây, cách mở xem forest_night_gate_autotest
 	for g: String in all:
 		var br: Node3D = lvl.find_child(g, true, false)
 		var hw: float = br.get("width") * 0.5
@@ -180,7 +193,7 @@ func _width() -> void:
 		check(_reach(b, blocked, opened, gj * w + gi), "%s: mở ra là đi tiếp được" % g)
 	# mê cung P4: chặn ngang mỗi nhánh một chỗ thì không còn đường nào khác tới cổng (vách không thủng, không đi tắt)
 	var cuts := {"nhánh 1": [121, 125], "nhánh 2": [136, 124], "nối 2-3": [144, 107], "nhánh 3": [151, 122], "nhánh 4": [167, 121]}
-	for c: String in cuts:
+	for c: String in (cuts if part == 1 else {}):
 		var wall := {}
 		var at := Vector2(cuts[c][0], cuts[c][1])
 		for j in d:
@@ -196,7 +209,7 @@ func _width() -> void:
 
 func _reach(b, blocked: Dictionary, opened: Array, goal: int) -> bool:
 	var w: int = b._fw
-	var start := roundi((158 + b.V_OZ) / b.FS) * w + roundi((140 + b.V_OX) / b.FS)
+	var start := roundi(((158 if part == 1 else 79) + b.V_OZ) / b.FS) * w + roundi(((140 if part == 1 else 152) + b.V_OX) / b.FS)
 	var seen := PackedByteArray()
 	seen.resize(b._fk.size())
 	var q := PackedInt32Array([start])
@@ -223,7 +236,7 @@ func _shrooms() -> void:
 	var g: Node3D = lvl.get_node("Gameplay/PathGlow")
 	var clumps: PackedVector3Array = g.get("clumps")
 	check(g.has_node("Glow_Cast") and g.has_node("Glow_Halo"), "nấm có lớp hắt sáng + quầng xuyên sương")
-	var L = load("res://tools/forest_night_layout.gd")
+	var L = load("res://tools/forest_night%s_layout.gd" % ("" if part == 1 else "_2"))
 	var p3: Vector4 = lvl.find_child("Fog_Z4", true, false).get("rect")
 	var in_p3 := 0
 	for i in int(g.get("first_lamp")):
@@ -256,4 +269,4 @@ func _shrooms() -> void:
 
 
 func L_ROUTE() -> Array:
-	return load("res://tools/forest_night_layout.gd").MAIN_ROUTE
+	return load("res://tools/forest_night%s_layout.gd" % ("" if part == 1 else "_2")).MAIN_ROUTE

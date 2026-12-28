@@ -4,7 +4,8 @@
 			["sylph", "Foxy… Foxy ơi! Tớ là [b]Sylph[/b] – gió của khu rừng này. Bọn ngoài hành tinh hút gần hết sức của tớ rồi, nên trông tớ hơi… mờ mờ."],
 			["sylph", "[b]Lõi Sự sống[/b] nằm sâu trong kia, chỗ Cổ thụ Mẹ. Cậu giúp tớ lấy lại nó nha?"]
 		]},
-		"forest.bee_chase": {"mode": "toast", "once": true, "seconds": 2.4, "pages": [["sylph", "Nó cướp hết ánh sáng rồi! Đuổi theo!"]]},
+		"forest.guide_bee": {"mode": "guide", "press": "attack", "target": "light_thief",
+			"pages": [["sylph", "Tiêu diệt ong để lấy lại ánh sáng"]]},
 		"forest.guide_move": {"mode": "guide", "press": "move",
 			"pages": [["sylph", "Đi theo tớ nè! Bấm {move} để chạy."]],
 			"touch": [["sylph", "Đi theo tớ nè! Kéo {move} để chạy."]]},
@@ -18,8 +19,8 @@
 			"pages": [["sylph", "Thử kiếm xem! Bấm {attack}, bấm liền 3 cái là thành combo."]],
 			"touch": [["sylph", "Thử kiếm xem! Chạm {attack}, chạm liền 3 cái là thành combo."]]},
 		"forest.guide_dash": {"mode": "guide", "press": "dash",
-			"pages": [["sylph", "Nó sắp lao tới kìa! Bấm {dash} để lướt né!"]],
-			"touch": [["sylph", "Nó sắp lao tới kìa! Chạm {dash} để lướt né!"]]},
+			"pages": [["sylph", "Còn né đòn thì bấm {dash} để lướt nha!"]],
+			"touch": [["sylph", "Còn né đòn thì chạm {dash} để lướt nha!"]]},
 		"forest.guide_book": {"mode": "guide", "press": "book",
 			"pages": [["sylph", "Có Bí kíp rồi! Bấm {book} mở ra xem – đủ Hổ phách là học được chiêu mới."]],
 			"touch": [["sylph", "Có Bí kíp rồi! Chạm {book}, chọn nhãn [b]Kỹ năng[/b] – đủ Hổ phách là học được chiêu mới."]]},
@@ -54,7 +55,8 @@
 			["sylph", "Bác Smith! May quá, bác vẫn bình an!"],
 			["smith", "Ồ… ngài Sylph đấy ư? Từ lúc [b]Tên xâm lược[/b] đến, sương nuốt dần khu rừng, muôn thú đều trở nên điên loạn. Bác chỉ còn biết giữ cho lò rèn này đừng tắt lửa."],
 			["smith", "Nhìn dáng vẻ của cháu, chắc cháu là người của dòng tộc [b]Hộ Vệ[/b] đúng không? Năm xưa khi rèn vũ khí cho cha ông cháu, bác được gửi gắm cuốn [b]Bí kíp Hộ Vệ[/b] này."],
-			["smith", "Chiêu thức của cả dòng tộc nằm hết trong đó. Cháu giữ lấy! Phía trước là [b]Rừng nấm[/b], nhớ mở lồng đom đóm rồi hãy vào nhé!"]
+			["smith", "Chiêu thức của cả dòng tộc nằm hết trong đó. Trong [b]rương[/b] cạnh bác có ít Hổ phách, đủ để cháu học [b]một chiêu[/b] – thích chiêu nào thì tự chọn nhé!"],
+			["smith", "Phía trước là [b]Rừng nấm[/b], nhớ mở lồng đom đóm rồi hãy vào!"]
 		]},
 		"forest.lore_watchtower": {"mode": "play", "pages": [
 			["foxy", "(Chữ khắc trên bia mòn hết rồi… nhưng vẫn đọc được.)"],
@@ -110,18 +112,6 @@
 			["sylph", "Phía sau hốc cây cổ thụ này là đường dẫn tới tên [b]Elderroot[/b]"],
 			["sylph", "Chỉ cần đánh bại được hắn thì tớ có thể lấy lại sức mạnh và cứu lấy khu rừng"]
 		]},
-		"forest.tip_boar": {"mode": "toast", "pages": [
-			["sylph", "Lợn gồng lên thì né – cho nó đâm vào cây!"]
-		]},
-		"forest.tip_spider": {"mode": "toast", "pages": [
-			["sylph", "Nhện rung người là sắp phun tơ – né ngang!"]
-		]},
-		"forest.tip_beetle": {"mode": "toast", "pages": [
-			["sylph", "Mai nó cứng lắm – vòng ra sau lưng mà chém!"]
-		]},
-		"forest.tip_wolf": {"mode": "toast", "pages": [
-			["sylph", "Sói tru là gọi thỏ tới – hạ nó trước!"]
-		]},
 		"forest.boss_shell": {"mode": "toast", "once": false, "seconds": 3.0, "pages": [
 			["sylph", "Hắn khoác vỏ rồi! Chém đứt [b]3 bông hoa[/b] đang tiếp sức cho hắn!"]
 		]},
@@ -163,23 +153,11 @@
 		]},
 		"forest.boss_finish": {"mode": "toast", "once": false, "seconds": 2.8, "pages": [
 			["sylph", "Đây là cơ hội – kết liễu hắn đi, Foxy!"]
-		]},
-		"forest.beetle_block": {"mode": "toast", "pages": [
-			["sylph", "Mai nó chặn đòn rồi – vòng ra sau lưng!"]
-		]},
-		"forest.wolf_howl": {"mode": "toast", "pages": [
-			["sylph", "Sói tru gọi thỏ tới rồi – hạ con sói trước!"]
-		]},
-		"forest.rhino_stun": {"mode": "toast", "pages": [
-			["sylph", "Bọ sừng húc vách choáng rồi – chém nó đi!"]
-		]},
-		"forest.rhino_larva": {"mode": "toast", "pages": [
-			["sylph", "Nó thả ấu trùng kìa! Dọn bọn nhỏ trước!"]
 		]}
 	},
 	"triggers": [
 		{"id": "forest.arrive", "on": "start", "scene": "forest_night.tscn"},
-		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest_night.tscn"},
+		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest_night_2.tscn"},
 		{"id": "forest.arrive", "on": "start", "scene": "forest.tscn"},
 		{"id": "common.guide_skill", "on": "ready", "skill": "e"},
 		{"id": "common.guide_ult", "on": "ready", "skill": "ult"},
@@ -190,12 +168,11 @@
 		{"id": "forest.guide_dash", "on": "enemy", "class": "InfectedRabbit", "r": 8, "state": "windup", "needs": "forest.guide_attack", "scene": "forest.tscn"},
 		{"id": "forest.guide_move", "on": "start", "scene": "forest_night.tscn"},
 		{"id": "forest.guide_jump_log", "on": "near", "node": "Gameplay/Z0_Start/FallenLog", "r": 5, "scene": "forest_night.tscn"},
-		{"id": "forest.guide_attack", "on": "enemy", "class": "InfectedRabbit", "r": 8, "scene": "forest_night.tscn"},
-		{"id": "forest.guide_dash", "on": "enemy", "class": "InfectedRabbit", "r": 8, "state": "windup", "needs": "forest.guide_attack", "scene": "forest_night.tscn"},
+		{"id": "forest.guide_attack", "on": "near", "pos": [111, 1, 155], "r": 7, "scene": "forest_night.tscn"},
+		{"id": "forest.guide_dash", "on": "near", "pos": [102, 1, 154], "r": 7, "needs": "forest.guide_attack", "scene": "forest_night.tscn"},
 		{"id": "forest.guide_book", "on": "after", "match": "forest.smith_reward"},
-		{"id": "forest.guide_book", "on": "after", "match": "forest.smith_night", "scene": "forest_night.tscn"},
 		{"id": "forest.vines", "on": "near", "node": "Gameplay/Z1_BiaRung/VineWall_Z1", "r": 9, "scene": "forest.tscn"},
-		{"id": "forest.bee_chase", "on": "hint", "match": "Ong cướp hết ánh sáng", "always_hide": true},
+		{"id": "forest.guide_bee", "on": "hint", "match": "Ong cướp hết ánh sáng", "always_hide": true, "now": true},
 		{"id": "forest.vines_cut", "on": "flash", "match": "Dây leo đứt – lối đi đã mở"},
 		{"id": "forest.lore_watchtower", "on": "hint", "match": "Tháp Canh Gió", "always_hide": true},
 		{"id": "forest.squirrel_steal", "on": "flash", "match": "giành nụ hoa"},
@@ -209,10 +186,6 @@
 		{"id": "forest.moon", "on": "near", "node": "Gameplay/Z4_RungTrang/Shrine_MazeEntry", "r": 10, "scene": "forest.tscn"},
 		{"id": "forest.moon_charged", "on": "flash", "match": "Đền Nhật Nguyệt: đã nạp"},
 		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest.tscn"},
-		{"id": "forest.tip_boar", "on": "enemy", "class": "InfectedBoar", "r": 12},
-		{"id": "forest.tip_spider", "on": "enemy", "class": "ForestSpider", "r": 11},
-		{"id": "forest.tip_beetle", "on": "enemy", "class": "ArmoredBeetle", "r": 11},
-		{"id": "forest.tip_wolf", "on": "enemy", "class": "NightWolf", "r": 13},
 		{"id": "forest.boss_shell", "on": "flash", "match": "Elderroot khoác vỏ cứng"},
 		{"id": "forest.boss_down", "on": "flash", "match": "Elderroot đã bị đánh bại"},
 		{"id": "forest.fan_gift", "on": "flash", "match": "Nhận được Quạt Gió"},
@@ -220,10 +193,6 @@
 		{"id": "forest.roots_all", "on": "flash", "match": "Đứt hết củ rễ"},
 		{"id": "forest.arena_clear", "on": "flash", "match": "đã được thanh tẩy! Đường tắt"},
 		{"id": "forest.boss_core", "on": "flash", "match": "Vỏ vỡ – Elderroot quỵ xuống"},
-		{"id": "forest.beetle_block", "on": "flash", "match": "Mai giáp chặn đòn"},
-		{"id": "forest.wolf_howl", "on": "flash", "match": "Sói đêm tru gọi bầy thỏ"},
-		{"id": "forest.rhino_stun", "on": "flash", "match": "Bọ sừng húc vào vách"},
-		{"id": "forest.rhino_larva", "on": "flash", "match": "Bọ sừng thả bầy ấu trùng"},
 		{"id": "forest.arena", "on": "flash", "match": "hạ hết quái để mở đường"}
 	]
 }

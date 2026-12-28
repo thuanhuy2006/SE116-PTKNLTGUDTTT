@@ -24,6 +24,8 @@ const SQUIRREL := preload("res://entities/npc/squirrel/squirrel_thief.gd")
 @export var call_line := ""
 @export var call_radius := 15.0
 @export var warm_forge := false
+## Trại đêm: rương cạnh bác, khóa tới khi bác trao Bí kíp. Mở rương xong đủ Hổ phách thì Sylph chỉ cách mở Bí kíp để học chiêu đầu tiên
+@export var gift_chest: NodePath
 @export var visual_scale := 1.0
 @export_multiline var reward_text := "Nhận được Bí kíp Hộ Vệ!  Bấm K để mở Cây kỹ năng"
 
@@ -35,6 +37,8 @@ var _t := 0.0
 var _player: Node3D
 var _companion: Node3D
 var _busy_id := ""
+var _book_told := false
+var _just_gave := false      # vừa trao Bí kíp trong lần chơi này (khác với vào lại màn đã có sẵn)
 var _cool := 0.0       # vừa nói xong → bỏ qua phím T một lúc (phím T lật trang cuối không bật thêm câu)
 
 
@@ -90,6 +94,7 @@ func _process(delta: float) -> void:
 	_anim(delta)
 	if _done(squirrel_rescue) and _companion == null and squirrel_spot != Vector3.ZERO:
 		_spawn_companion()
+	_guide_book()
 	var pend := _pending()
 	_mark.visible = pend != ""
 	_mark.position.y = 2.35 * visual_scale + sin(_t * 3.0) * 0.08
@@ -107,6 +112,25 @@ func _process(delta: float) -> void:
 	turn.rotation.y = lerp_angle(turn.rotation.y, atan2(d.x, d.z) - rotation.y, 4.0 * delta)
 	if pend != "":
 		_talk(pend)
+
+
+## Rương của bác: có Bí kíp rồi thì mở khóa; nhặt đủ Hổ phách cho chiêu rẻ nhất → hướng dẫn mở sổ (một lần)
+func _guide_book() -> void:
+	if gift_chest.is_empty() or not has_skill_book():
+		return
+	var c := get_node_or_null(gift_chest) as TreasureChest
+	if c == null:
+		return
+	if c.is_locked:
+		c.unlock(not _just_gave)
+	var dm := _dm()
+	if _book_told or not c.is_open or dm == null or not bool(dm.call("is_active")) or bool(dm.call("_busy")):
+		return
+	if _player == null or _player.get("cinematic_lock") == true or not WeaponSkills.nodes(&"Sword").any(
+			func(n: Dictionary) -> bool: return n["id"] != "basic" and WeaponSkills.check(&"Sword", n["id"])[0]):
+		return
+	_book_told = true
+	dm.call("start", "forest.guide_book")
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -183,6 +207,7 @@ func _on_dialogue_finished(id: String) -> void:
 func _after(id: String) -> void:
 	if (id == "forest.smith_reward" or (call_line != "" and id == call_line)) and not has_skill_book():
 		SaveManager.set_value("progress", "skill_book", true)
+		_just_gave = true
 		get_tree().call_group("hud", "flash_message", reward_text, 4.0)
 		get_tree().call_group("hud", "refresh_skill_button")
 		Sfx.play(&"weapon_unlock", 0.0, 0.02)

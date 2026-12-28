@@ -126,6 +126,9 @@ func _run() -> void:
 	if to == null:
 		to = packed.instantiate()
 		_chain[to.get_instance_id()] = true
+	# màn nạp mới qua cổng: đứng ở cổng, đừng để điểm lưu cũ của màn đó kéo Foxy đi (Level._apply_resume)
+	if not _restart:
+		to.set_meta(&"via_portal", true)
 	tree.root.add_child(to)
 	tree.current_scene = to
 	# đặt Foxy trước cổng đích, chép trạng thái
@@ -148,6 +151,8 @@ func _run() -> void:
 				pl.call("face_direction", -dest.global_basis.z, true)
 		pl.velocity = Vector3.ZERO
 		_apply(pl, state)
+		if _one_way and dest and "respawn_position" in to:      # màn vừa nạp mới: rơi xuống nước trước khi chạm checkpoint nào thì về chỗ vừa vào
+			to.set("respawn_position", pl.global_position)
 		pl.reset_physics_interpolation()
 		var piv := pl.get("camera_pivot") as Node3D
 		if piv != null:

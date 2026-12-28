@@ -4,7 +4,7 @@ extends Node
 
 ## CHỈ ĐỂ TEST TRONG EDITOR: chọn `start_at` ở Inspector rồi chạy màn (F6) → Foxy bắt đầu ngay ở khu đó, đã có đàn đom đóm.
 ## `points` cũng là danh sách khu của bảng dịch chuyển F1 (DebugWarp). Game đã xuất (kể cả bản debug) bỏ qua hoàn toàn:
-## `OS.has_feature("editor")` chỉ đúng khi chạy từ Godot editor.
+## `OS.has_feature("editor")` chỉ đúng khi chạy từ Godot editor. Lớp này chỉ đặt Foxy tới nơi; Rừng đêm dùng lớp con `NightDebugStart` (dựng cả tiến trình).
 
 @export var start_at := 0:
 	set(v):
@@ -15,7 +15,7 @@ extends Node
 
 func _validate_property(p: Dictionary) -> void:
 	if p.name == "start_at":
-		var names := ["Không (chơi bình thường)"]
+		var names := ["Không (chơi tiếp tiến trình đã lưu)"]
 		for q: Array in points:
 			names.append(str(q[0]).replace(",", " "))
 		p.hint = PROPERTY_HINT_ENUM

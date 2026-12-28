@@ -1,7 +1,7 @@
 extends "res://tests/ui_autotest_base.gd"
 
 ## Kiểm tra tuân thủ HUD chuẩn (ADR 0005) trên toàn bộ các màn chơi được:
-## - Mười một màn chơi chính (forest, forest_night, forest_boss, desert, pyramid_boss_room,
+## - Mười hai màn chơi chính (forest, forest_night, forest_night_2, forest_boss, desert, pyramid_boss_room,
 ##   swamp, swamp_boss, mountain_region, mountain_caves, mountain_boss, endless_arena) phải dùng
 ##   HUD/GameHud + HudHost (có node_paths), tắt show_passive_hud trên Player, không sinh
 ##   CanvasLayer HUD trùng lặp (BossHealthHUD, PassiveHUD, PassiveStackHUD, PuzzleHUD, HUD cũ),
@@ -18,6 +18,7 @@ const BUILD_JUNGLE_GD := "res://tools/jungle_builder.gd"
 const PLAYABLE_MAPS := [
 	{"path": "res://levels/forest/forest.tscn", "boss_ctrl": ""},
 	{"path": "res://levels/forest/forest_night.tscn", "boss_ctrl": ""},
+	{"path": "res://levels/forest/forest_night_2.tscn", "boss_ctrl": ""},
 	{"path": "res://levels/forest/forest_boss.tscn", "boss_ctrl": "Gameplay/BossArena", "boss_hud_prop": "hud"},
 	{"path": "res://levels/desert/desert.tscn", "boss_ctrl": ""},
 	{"path": "res://levels/desert/pyramid_boss_room.tscn", "boss_ctrl": "PyramidBossRoomController", "boss_hud_prop": "hud"},

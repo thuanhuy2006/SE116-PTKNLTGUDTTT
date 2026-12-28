@@ -5,9 +5,9 @@ extends Node3D
 ##   ÁNH SÁNG LÀ VŨ KHÍ: thắp xong một ngọn đèn thì ánh sáng bùng ra – bướm ở gần lóa mắt rơi xuống, bóng ôm đèn đó cháy.
 ##   Pha 1 bướm CHỈ lóa vì đèn người chơi vừa thắp, và đèn CHỈ tắt vì bướm đáp xuống ôm – đã bỏ luật "đủ 4 đèn 6 giây thì trăng rọi, bướm
 ##   vùng dậy thổi tắt 2 đèn" (góp ý 25/12/2026: tự nhiên choáng rồi đèn tự tắt, không ai hiểu vì sao). Trăng chỉ còn ở cuối pha sương.
-##   BÓNG TỐI LÀ NGUY HIỂM: bướm ôm đèn nào đèn đó chắc chắn tắt. Dập xong nó bỏ CÁI BÓNG lại giữ đèn đó
-##   (`MothShade`, pha thường luôn chỉ có một): còn bóng thì đèn không thắp được, phá bóng thì bướm khựng. Bóng còn một việc nữa: Foxy trú trong
-##   vùng đèn quá `siege_after` giây thì bóng tới rìa sáng bắn vào (`siege_shot_after`) – ánh sáng là chỗ nạp, không phải chỗ trốn.
+##   BÓNG TỐI LÀ NGUY HIỂM: bướm ôm đèn nào đèn đó chắc chắn tắt. Dập xong nó bỏ một CÁI BÓNG lại giữ đèn đó (`MothShade`) – ĐÈN NÀO TẮT, ĐÈN ĐÓ
+##   CÓ BÓNG, ở cả hai pha: tắt 3 đèn là 3 bóng. Còn bóng thì đèn không thắp được và cứ vài giây nó bắn một quả cầu vào Foxy (kể cả lúc trú trong
+##   vùng sáng); phá bóng thì hết bị bắn và bướm khựng. Bướm và bóng có nhịp riêng, KHÔNG chờ nhau (người dùng chốt 26/12/2026).
 ##   Thắp đèn = đứng cạnh `lamp_time` giây, ánh sáng của Foxy vẫn tàn; bướm vẫn quạt phấn: né ra khỏi vòng / bị hất ra thì phần đã thắp tụt dần chứ không mất, quay lại thắp tiếp. Đèn vừa tắt thắp lại được ngay.
 ##   Mở màn: 4 đèn sáng sẵn, bướm sà xuống dập đèn phía bắc.
 ##   50% máu – PHA SƯƠNG (một lần, điểm nhấn của trận): dập còn `fog_lit` 1 đèn, bướm biến mất, sương tràn kín sân; chỉ thấy quanh Foxy
@@ -27,7 +27,7 @@ extends Node3D
 ##   điểm là bướm lao xuống kết liễu – không chữ, không để kéo dài.
 ## Bốn đèn là bốn trạm nạp, trong sân không có chỗ nạp khác.
 ## Foxy gục trong trận: KHÔNG về Menu – hồi sinh ngay ở checkpoint trước sân, đầy máu, đầy đom đóm, đánh lại TỪ ĐẦU (bướm đầy máu, không bỏ qua pha nào).
-## (Rừng đêm mở lại map là chơi lại từ đầu – `NightLock.fresh_start` – nên trận này phải tự hồi sinh tại chỗ.)
+## (Khác luật chung hết máu → Menu: trận miniboss được đánh lại ngay, không phải đi lại từ Menu.)
 
 signal fight_started
 signal defeated
@@ -53,11 +53,6 @@ const FOG_SHADER := preload("res://assets/shaders/night_fog.gdshader")
 @export var fog_lit := 1
 ## Pha sương: giây giữa hai lần bướm hiện ra quạt sóng lớn
 @export var phantom_every := 8.0
-## Foxy đứng trong đèn bấy nhiêu giây thì bóng gần nhất rời đèn tới vây / được gom cầu (+1 giây gom = phát đầu ở giây thứ 3, đủ để hồi phần lớn ánh sáng); ra ngoài quá
-## `siege_leave` giây thì nó quay về
-@export var siege_after := 0.8
-@export var siege_shot_after := 2.0
-@export var siege_leave := 1.2
 ## Đáp trả 2 sóng: sóng trước quét xong và phấn tan hết rồi, nghỉ bấy nhiêu giây mới tới sóng sau (không bao giờ 2 sóng cùng lúc)
 @export var second_phantom := 0.8
 @export var calm_time := 3.0
@@ -83,9 +78,6 @@ var _gates: Array[MothGate] = []
 var _grace := {}
 var _player: Node3D
 var _seen_intro := false
-var _camp_t := 0.0
-var _out_t := 0.0
-var _sieger: MothShade      # bóng đang được cử đi vây (mỗi lúc một con)
 var _phantom_t := 0.0
 var _calm := 0.0
 var _volley: Array[float] = []   # giây nghỉ trước từng sóng đáp trả (chỉ đếm khi sân đã quang)
@@ -275,15 +267,11 @@ func fog_snuff_done() -> void:
 
 # ---------------------------------------------------------------- cái bóng
 
-## Bướm vừa dập đèn `l` (pha thường): bỏ bóng lại đó. Nó chỉ có một cái bóng – bóng cũ ở đèn khác chảy về trước
+## Bướm vừa dập đèn `l` (pha thường): bỏ một cái bóng lại đó. Bóng ở các đèn khác vẫn nguyên chỗ
 func shed_shadow(l: FireflyLamp) -> void:
-	if not fighting or shade_phase:
+	if not fighting or shade_phase or _has_shade(l):
 		return
-	for s in shades:
-		if is_instance_valid(s):
-			s.recall()
-	shades.clear()
-	_spawn_shade(l).reforms = false
+	_spawn_shade(l)
 
 
 ## Vệt đen chảy từ bóng về bướm. `hurts` = bóng bị phá: tới nơi thì bướm khựng. Trong sương bướm ẩn → tan lên trời
@@ -298,70 +286,29 @@ func ink_home(from: Vector3, hurts: bool) -> void:
 			boss.shadow_broken())
 
 
-## Đèn đang che Foxy (null = ngoài tối)
-func _siege_lamp() -> FireflyLamp:
-	return lamp_covering(_ppos())
-
-
-func _update_siege(delta: float) -> void:
-	var inside := _siege_lamp() != null
-	_camp_t = _camp_t + delta if inside else (_camp_t if _out_t < siege_leave else 0.0)
-	_out_t = 0.0 if inside else _out_t + delta
-	if _camp_t < siege_after or not _siege_allowed():
-		_sieger = null
-		return
-	if _sieger != null and is_instance_valid(_sieger) and _sieger.is_solid():
-		return
-	_sieger = null
-	for s in shades:
-		if is_instance_valid(s) and s.is_solid() and (_sieger == null \
-				or s.global_position.distance_squared_to(_ppos()) < _sieger.global_position.distance_squared_to(_ppos())):
-			_sieger = s
-
-
-func _siege_allowed() -> bool:
-	if shade_phase:
-		return not _emerging
-	return boss.mode not in [NightMoth.Mode.INTRO, NightMoth.Mode.ROAR, NightMoth.Mode.VANISH, NightMoth.Mode.EXECUTE, NightMoth.Mode.LOOM, NightMoth.Mode.HIDDEN]
-
-
-## Bóng hỏi: có phải lượt nó đi vây không
-func may_siege(who: MothShade) -> bool:
-	return _sieger == who
-
-
-func besieging() -> bool:
-	return _sieger != null and is_instance_valid(_sieger) and _sieger.mode in [MothShade.Mode.GO, MothShade.Mode.SIEGE, MothShade.Mode.CHARGE]
-
-
-## Chỗ đứng của bóng: rìa vùng đèn Foxy đang trú, phía nó đang tới, không ra ngoài sân
-func siege_spot(who: MothShade) -> Vector3:
-	var l := _siege_lamp()
-	if l == null:
-		return who.global_position
-	var c := l.global_position
-	var d := who.global_position - c
-	d.y = 0.0
-	var inward := global_position - c
-	inward.y = 0.0
-	d = d.normalized() if d.length() > 0.1 else inward.normalized()
-	var r := l.shelter_radius() + 0.9
-	# hướng đó mà lọt ra ngoài sân thì xoay dần về phía tâm sân
-	for i in 12:
-		var p := c + d * r
-		if Vector2(p.x - global_position.x, p.z - global_position.z).length() <= radius - 1.0:
-			break
-		d = d.slerp(inward.normalized(), 0.25).normalized() if absf(d.dot(inward.normalized())) < 0.99 else inward.normalized()
-	return Vector3(c.x + d.x * r, global_position.y, c.z + d.z * r)
-
-
-## Bóng hỏi: bắn được chưa. Nhường bướm: không bắn lúc bướm đang áp sát / gồng / quạt / đang lóa, lúc sóng phấn đang chạy
-func may_shoot() -> bool:
-	if _camp_t < siege_shot_after or not lit_at(_ppos()) or shade_attacking():
+## Bóng hỏi: tới nhịp rồi, bắn được không. Pha thường: luôn được, không chờ bướm. Pha sương: chỉ bóng gần Foxy nhất, nhường sóng phấn lớn, và để yên lúc
+## vừa thắp xong một đèn. Tắt sạch đèn thì cả bướm lẫn bóng ngừng đánh, chờ Foxy cạn ánh sáng
+func may_shoot(who: MothShade) -> bool:
+	if turning or not fighting or lit_count() == 0 or (_player and _player.get("cinematic_lock") == true):
 		return false
-	if shade_phase:
-		return not _stealing and get_tree().get_first_node_in_group("moth_phantom") == null and not _wave_running()
-	return boss.mode not in [NightMoth.Mode.APPROACH, NightMoth.Mode.TELEGRAPH, NightMoth.Mode.FAN, NightMoth.Mode.DAZED, NightMoth.Mode.FLINCH] and not _wave_running()
+	if not shade_phase:
+		return boss.mode not in [NightMoth.Mode.INTRO, NightMoth.Mode.ROAR, NightMoth.Mode.VANISH, NightMoth.Mode.EXECUTE, NightMoth.Mode.LOOM]
+	return not _emerging and not _stealing and _calm <= 0.0 and who == _nearest_shade() and not shade_attacking() and not _wave_running() \
+			and get_tree().get_first_node_in_group("moth_phantom") == null
+
+
+## Số bóng đang giữ đèn
+func guard_count() -> int:
+	return shades.filter(func(s: Variant) -> bool: return is_instance_valid(s) and (s as MothShade).is_solid()).size()
+
+
+func _nearest_shade() -> MothShade:
+	var best: MothShade = null
+	for s in shades:
+		if is_instance_valid(s) and s.is_solid() and (best == null \
+				or s.global_position.distance_squared_to(_ppos()) < best.global_position.distance_squared_to(_ppos())):
+			best = s
+	return best
 
 
 func _wave_running() -> bool:
@@ -443,7 +390,6 @@ func _physics_process(delta: float) -> void:
 		return
 	_update_threat()
 	_update_dark(delta)
-	_update_siege(delta)
 	if shade_phase:
 		_update_shades(delta)
 
@@ -491,7 +437,6 @@ func _begin_turn() -> void:
 	_turn_i = 0
 	_turn_speed = TURN_AGAIN if _turn_seen else 1.0
 	_volley.clear()
-	_sieger = null
 	_clear_dust()
 	for s in shades:
 		if is_instance_valid(s):
@@ -581,13 +526,11 @@ func _end_turn() -> void:
 func _start_shades() -> void:
 	shade_phase = true
 	_emerging = false
-	_camp_t = 0.0
 	_calm = 1.4   # Foxy điều khiển lại được một chút rồi mới tới sóng đầu
 	_phantom_t = phantom_every
 	_volley = [1.4]
 	_stole = false
 	_stealing = false
-	_sieger = null
 
 
 func _has_shade(l: FireflyLamp) -> bool:
@@ -776,9 +719,7 @@ func _update_threat() -> void:
 	var rescue := hot == null and not shade_phase and lit_count() == 0 and _can_relight()
 	if rescue:
 		for l in _lamps:
-			if l.held_by != null:
-				continue
-			if hot == null or l.global_position.distance_squared_to(_ppos()) < hot.global_position.distance_squared_to(_ppos()):
+			if hot == null or _rescue_cost(l) < _rescue_cost(hot):
 				hot = l
 	_update_ember(hot if rescue else null)
 	if _arrow and is_instance_valid(_arrow) and rescue != _arrow.has_meta("rescue"):
@@ -797,6 +738,11 @@ func _update_threat() -> void:
 		_arrow = null
 
 
+## Đèn dễ cứu nhất lúc tắt sạch: gần Foxy, ngọn không còn bóng giữ thì lợi thêm 5 m (khỏi phải phá bóng)
+func _rescue_cost(l: FireflyLamp) -> float:
+	return l.global_position.distance_to(_ppos()) + (5.0 if l.held_by != null else 0.0)
+
+
 func _swarm() -> FireflySwarm:
 	return get_tree().get_first_node_in_group("firefly_swarm") as FireflySwarm
 
@@ -812,8 +758,6 @@ func reset_fight() -> void:
 	_emerging = false
 	_stealing = false
 	_volley.clear()
-	_sieger = null
-	_camp_t = 0.0
 	turning = false
 	var sw := _swarm()
 	if sw:
@@ -829,10 +773,8 @@ func reset_fight() -> void:
 		boss.withdraw()
 	for l in _lamps:
 		l.force_lit()
-	# cửa vào mở; cửa ra vẫn đóng tới khi thắng
 	for g in _gates:
-		if not g.start_closed:
-			g.open()
+		g.open()
 	if _arrow and is_instance_valid(_arrow):
 		_arrow.dismiss()
 	_arrow = null
@@ -880,8 +822,7 @@ func _retry_position() -> Vector3:
 	# checkpoint gần CỬA VÀO nhất = trạm nghỉ trước sân (đo từ tâm sân thì từ khi dời P6 lại trúng checkpoint phía SAU cổng ra)
 	var from := global_position
 	for g in _gates:
-		if not g.start_closed:
-			from = g.global_position
+		from = g.global_position
 	var best: Node3D = null
 	for c in get_tree().get_nodes_in_group("checkpoint"):
 		if best == null or (c as Node3D).global_position.distance_to(from) < best.global_position.distance_to(from):
@@ -891,21 +832,13 @@ func _retry_position() -> Vector3:
 	return v if v is Vector3 else global_position + Vector3(20, 1, 0)
 
 
-## Xem bướm tan xong thì camera lướt tới cổng ra, tới nơi cổng mới mở – người chơi thấy rõ lối đi tiếp
+## Bướm tan xong thì cổng vào mở lại (cổng sang bãi cây do Cây Trăng mở – moon_tree.gd)
 func _open_way() -> void:
 	await get_tree().create_timer(2.4, false).timeout
 	if not is_inside_tree():
 		return
 	for g in _gates:
-		if not g.start_closed:
-			g.open()
-			continue
-		var out := g
-		if _player and _player.has_method("focus_camera_on"):
-			# gọi thẳng (không qua CameraFocus): cổng gần Foxy vẫn lia, để lúc nào cũng thấy cổng mở giữa khung hình
-			_player.call("focus_camera_on", out.global_position + Vector3(0, 0.5, 0.8), 2.6, out.open)
-		else:
-			out.open()
+		g.open()
 
 
 func _on_defeated() -> void:

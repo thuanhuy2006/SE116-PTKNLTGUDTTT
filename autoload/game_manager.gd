@@ -84,9 +84,12 @@ const RETURN_DELAY := 3.0
 
 ## Các map hiện có (mỗi map hiện một ô trên Bản đồ thế giới). Màn boss là scene riêng nhưng THUỘC map (`boss`):
 ## đánh boss xong mới tính hoàn thành map, mở map kế. `scene` rỗng = map chưa làm (mở khóa rồi vẫn báo "sắp ra mắt").
-## `parts`: scene khác cũng thuộc map (hang Núi – đi qua cửa hang bằng RegionTravel).
+## `parts`: scene khác cũng thuộc map (hang Núi – đi qua cửa hang bằng RegionTravel; nửa sau Rừng đêm – qua cổng Cây Trăng). Checkpoint
+## gần nhất nằm trong scene phụ thì `start_level` vào thẳng scene đó.
+## 26/12/2026: map 1 là RỪNG ĐÊM (forest_night) – màn rừng cũ `levels/forest/forest.tscn` không còn trong luồng chơi, chỉ giữ để tham khảo.
 const LEVELS: Array[Dictionary] = [
-	{"code": "1", "name": "Rừng rậm", "scene": "res://levels/forest/forest.tscn", "boss": "res://levels/forest/forest_boss.tscn",
+	{"code": "1", "name": "Rừng rậm", "scene": "res://levels/forest/forest_night.tscn", "boss": "res://levels/forest/forest_boss.tscn",
+		"parts": ["res://levels/forest/forest_night_2.tscn"],
 		"grants": "weapon_fan"},
 	{"code": "2", "name": "Sa mạc", "scene": "res://levels/desert/desert.tscn", "boss": "res://levels/desert/pyramid_boss_room.tscn",
 		"grants": "weapon_gun"},

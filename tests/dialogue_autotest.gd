@@ -112,7 +112,7 @@ func _run() -> void:
 	check("flash_replaced_by_toast", box().call("is_toast_visible"))
 	await frames(30)
 	await shot("d3_toast")
-	# ---- lời nhắc khi gặp quái lần đầu (Lợn rừng)
+	# ---- gặp quái trong rừng (Lợn rừng): không còn lời nhắc nào (12/2026)
 	await frames(400)
 	var rabbit: Node3D = null
 	for e in get_nodes_in_group("enemy"):
@@ -122,7 +122,7 @@ func _run() -> void:
 	if rabbit:
 		p.global_position = rabbit.global_position + Vector3(0, 1, 6)
 		await frames(30)
-		check("enemy_first_seen_toast", dm().call("seen", "forest.tip_boar"))
+		check("no_enemy_tip_in_forest", not (dm().get("triggers") as Array).any(func(t: Dictionary) -> bool: return str(t.get("on", "")) == "enemy" and str(t.get("id", "")).contains("tip_")), str(dm().get("_current")))
 	# ---- phím H nghe lại
 	var k := InputEventKey.new()
 	k.physical_keycode = KEY_H

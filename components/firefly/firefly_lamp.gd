@@ -8,7 +8,8 @@ extends StaticBody3D
 ##   - xua sương bán kính `clear_radius` (group "fog_clearer"); đứng trong đó ánh sáng không tàn mà HỒI DẦN, sương không làm hại;
 ##   - Gai bóng tối (ShadowBramble) trong `burn_radius` m bị thiêu;
 ##   - LÀN SÁNG (`corridor`): một đốm sáng chạy một quãng ngắn (~8 m) theo hướng đi rồi tan – gợi hướng, không dẫn tới nơi. Dải này KHÔNG phải chỗ trú.
-## Chưa thắp: chìm hẳn trong sương; mốc duy nhất là cây nấm xanh đứng cạnh (GlowPath). KHÔNG vẽ vòng tiến độ dưới đất (đã thử – thiếu tự nhiên).
+## Chưa thắp: chìm hẳn trong sương; mốc duy nhất là cây nấm xanh đứng cạnh (GlowPath). Riêng đèn sân Bướm đêm (`violet_off`) không có nấm:
+## tắt thì chuyển TÍM MỜ (kính, quầng đất, đốm xuyên sương), sáng thì VÀNG – liếc là biết đèn nào phải thắp lại. KHÔNG vẽ vòng tiến độ dưới đất (đã thử – thiếu tự nhiên).
 ## Hết ánh sáng mà lại gần: lửa lóe rồi tắt, bốc khói + Foxy nhắc. Quái dập đèn gọi `snuff()`: đèn tắt, đứng lại gần là thắp lại được ngay.
 ## `is_on` dùng làm nguồn cho RootGate (cổng mở khi đủ đèn).
 ## Hình: model Fairy Scene Grass Lantern (s191124, CC-BY) – tự canh đáy về gốc, cao `model_height` m.
@@ -18,6 +19,14 @@ signal lit_up
 const SUPPORT_FX := preload("res://entities/enemies/support_fx.gd")
 const UNLIT := Color(0.55, 0.42, 0.25)
 const LIT := Color(1.0, 0.85, 0.45)
+const POOL := Color(1.0, 0.8, 0.45, 0.3)
+const EMBER := Color(1.0, 0.55, 0.2, 0.75)
+## Đèn `violet_off` lúc tắt: lửa, quầng dưới đất, đốm xuyên sương, kính đèn (nhân với ảnh phát sáng màu vàng của kính nên xanh phải rất cao)
+const V_FLAME := Color(0.5, 0.26, 0.95)
+const V_POOL := Color(0.42, 0.18, 0.95, 0.5)
+const V_EMBER := Color(0.5, 0.2, 1.0, 0.42)
+const V_GLASS := Color(0.34, 0.16, 3.0)
+const V_BODY := Color(0.5, 0.42, 0.95)
 ## Đã chỉ cách thắp trong lượt chơi này chưa
 static var _told_how := false
 
@@ -35,6 +44,8 @@ const SHELTER_EXTRA := 1.0
 @export var start_lit := false
 ## Đèn của trận đấu (Hồ Trăng): không lưu trạng thái – đánh lại thì trận tự đặt đèn về như lúc đầu
 @export var no_save := false
+## Tắt thì chuyển tím mờ, thấy được cả qua sương (đèn sân Bướm đêm – không có nấm đứng cạnh làm mốc)
+@export var violet_off := false
 ## Đèn còn bị gai quấn (LampThorns) cho tới khi node này `is_on` (đấu trường) – trống = không khóa
 @export var locked_by: NodePath
 ## Làn sáng: các điểm thế giới từ đèn dọc đường chính tới mục tiêu kế tiếp (builder dựng)
@@ -51,7 +62,9 @@ var _player: Node3D
 var _t := 0.0
 var _pool: MeshInstance3D
 var _ember: MeshInstance3D      # quầng lửa lúc đang thắp, vẽ sau sương
+var _ember_mat: StandardMaterial3D
 var _pool_mat: StandardMaterial3D
+var _body_mat: StandardMaterial3D      # vỏ + kính đèn, bản riêng của đèn `violet_off`
 var _sputter := 0.0
 var _flyers: Array = []
 ## 0..1: đã truyền được bao nhiêu ánh sáng
@@ -123,6 +136,12 @@ func _build() -> void:
 			var s := model_height / box.size.y
 			m.scale = Vector3.ONE * s
 			m.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * s
+		if violet_off:
+			for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+				var src := mi.mesh.surface_get_material(0) as StandardMaterial3D
+				if src and src.emission_enabled:      # thân đèn: ảnh phát sáng = phần kính
+					_body_mat = src.duplicate()
+					mi.set_surface_override_material(0, _body_mat)
 	_flame_mat = StandardMaterial3D.new()
 	_flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flame_mat.albedo_color = Color(1.0, 0.85, 0.45)
@@ -148,7 +167,7 @@ func _build() -> void:
 	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	pmat.albedo_color = Color(1.0, 0.8, 0.45, 0.3)
+	pmat.albedo_color = POOL
 	pmat.albedo_texture = FireflySwarm._soft_tex()
 	pmat.render_priority = 4
 	_pool = MeshInstance3D.new()
@@ -167,13 +186,14 @@ func _build() -> void:
 	em.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	em.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	em.albedo_texture = FireflySwarm._dot_tex()
-	em.albedo_color = Color(1.0, 0.55, 0.2, 0.75)
+	em.albedo_color = EMBER
 	em.render_priority = 20
 	em.no_depth_test = true      # mái đèn không che mất quầng lửa khi nhìn từ trên xuống
 	_ember = MeshInstance3D.new()
 	_ember.name = "Ember"
 	_ember.mesh = eq
 	_ember.material_override = em
+	_ember_mat = em
 	_ember.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ember.position = _flame.position
 	add_child(_ember)
@@ -208,24 +228,28 @@ func _set_lit(v: bool, fx: bool) -> void:
 	_light.visible = true
 	_ember.visible = false
 	if v:
+		_light.light_color = Color(1.0, 0.8, 0.45)
 		_light.omni_range = clear_radius * 1.4
 		_light.light_energy = 2.6
 		_pool.visible = true
-		_pool_mat.albedo_color.a = 0.3
-		_flame_mat.albedo_color = Color(1.0, 0.85, 0.45)
+		_pool.scale = Vector3(clear_radius, 1.0, clear_radius)
+		_pool_mat.albedo_color = POOL
+		_flame_mat.albedo_color = LIT
 		_flame.scale = Vector3.ONE
+		_tint_body(0.0)
 	else:
-		# đèn tắt vẫn le lói (thấy được trong sương) để người chơi nhận ra chỗ thắp
-		_light.omni_range = 3.0
-		_light.light_energy = 0.6
-		_pool.visible = false
-		_pool_mat.albedo_color.a = 0.3
-		_flame_mat.albedo_color = UNLIT
-		_flame.scale = Vector3.ONE * 0.7
+		_draw_progress(0.0, 1.0)
 	if fx:
 		var tw := create_tween()
 		_light.light_energy = 4.0
 		tw.tween_property(_light, "light_energy", 2.6, 0.8)
+
+
+## Vỏ đèn: 1 = tím mờ, 0 = như model gốc
+func _tint_body(violet: float) -> void:
+	if _body_mat:
+		_body_mat.albedo_color = Color.WHITE.lerp(V_BODY, violet)
+		_body_mat.emission = Color.WHITE.lerp(V_GLASS, violet)
 
 
 ## Vùng sáng của RIÊNG đèn (đã thắp) có phủ tới điểm p không (không tính dải đường làn sáng)
@@ -393,19 +417,30 @@ func _update_light_up(delta: float) -> void:
 		_smoke()
 		Sfx.play_3d(&"weapon_block", global_position, -6.0, 0.05, 0.8)
 		_say("Tớ hết ánh sáng rồi… phải tìm lồng đom đóm hoặc một ngọn đèn đang sáng!")
-	# tiến độ = chính ngọn đèn: lửa bùng dần, vệt sáng dưới chân loang rộng, sương dạt ra (không có vòng / thanh nào trên đất)
-	var p := progress
-	var flick := 1.0 + (0.1 + 0.14 * p) * sin(_t * 17.0) * sin(_t * 6.3) + 1.3 * _sputter * absf(sin(_sputter * 14.0))
-	_flame_mat.albedo_color = UNLIT.lerp(LIT, maxf(p, _sputter * 0.6))
+	var flick := 1.0 + (0.1 + 0.14 * progress) * sin(_t * 17.0) * sin(_t * 6.3) + 1.3 * _sputter * absf(sin(_sputter * 14.0))
+	_draw_progress(progress, flick)
+
+
+## Tiến độ = chính ngọn đèn: lửa bùng dần, vệt sáng dưới chân loang rộng, sương dạt ra (không có vòng / thanh nào trên đất)
+func _draw_progress(p: float, flick: float) -> void:
+	var cold := 1.0 - smoothstep(0.0, 0.45, p) if violet_off else 0.0      # 1 = tắt hẳn (tím), 0 = lửa ấm
+	var breath := 0.5 + 0.5 * sin(_t * 1.9)
+	_flame_mat.albedo_color = UNLIT.lerp(LIT, maxf(p, _sputter * 0.6)).lerp(V_FLAME, cold)
 	_flame.scale = Vector3.ONE * (0.7 + 0.9 * p) * flick
-	_ember.visible = p > 0.01      # chưa thắp thì không lộ ra trong sương: cây nấm cạnh đèn mới là mốc
-	_ember.scale = Vector3.ONE * (0.6 + 0.12 * sin(_t * 1.9) + 2.4 * p) * lerpf(1.0, flick, 0.5)
+	# đèn thường chưa thắp thì không lộ ra trong sương: cây nấm cạnh đèn mới là mốc
+	_ember.visible = p > 0.01 or violet_off
+	_ember.scale = Vector3.ONE * lerpf((0.6 + 0.12 * sin(_t * 1.9) + 2.4 * p) * lerpf(1.0, flick, 0.5), 1.7 + 0.25 * breath, cold)
+	_ember_mat.albedo_color = EMBER.lerp(V_EMBER, cold)
+	# le lói để nhận ra chỗ thắp
+	_light.light_color = Color(1.0, 0.8, 0.45).lerp(V_FLAME, cold)
 	_light.omni_range = lerpf(3.0, clear_radius * 0.8, p)
 	_light.light_energy = (0.6 + 2.4 * p) * flick
-	_pool.visible = p > 0.01
-	var r := lerpf(0.8, CHANNEL_CLEAR + 0.8, p)
+	_pool.visible = p > 0.01 or violet_off
+	var r := lerpf(lerpf(0.8, CHANNEL_CLEAR + 0.8, p), 2.4, cold)
 	_pool.scale = Vector3(r, 1.0, r)
-	_pool_mat.albedo_color.a = 0.95 * smoothstep(0.0, 0.6, p) * lerpf(1.0, flick, 0.6)
+	var warm := Color(POOL, 0.95 * smoothstep(0.0, 0.6, p) * lerpf(1.0, flick, 0.6))
+	_pool_mat.albedo_color = warm.lerp(Color(V_POOL, V_POOL.a * (0.75 + 0.25 * breath)), cold)
+	_tint_body(cold)
 
 
 ## Hết ánh sáng mà cố thắp: lửa lóe lên rồi tắt ngấm, bốc một làn khói nhỏ

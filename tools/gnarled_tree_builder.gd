@@ -48,7 +48,23 @@ static func build() -> Error:
 	return GnarledTreeBuilder.new()._build()
 
 
-func _build() -> Error:
+## Cùng thân, rễ, cành (cùng hạt giống) nhưng thân LIỀN, không có hốc – Cây Trăng map Rừng đêm (hốc cây = lối đi chỉ dành cho Cổ thụ Mẹ)
+static func build_solid(out: String) -> Error:
+	var g := GnarledTreeBuilder.new()
+	g._solid = true
+	g._grow()
+	g._st.generate_normals()
+	g._st.index()
+	var m := g._st.commit()
+	print("Cổ thụ thân liền: %d tam giác → %s" % [m.surface_get_array_index_len(0) / 3, out])
+	return ResourceSaver.save(m, out, ResourceSaver.FLAG_COMPRESS)
+
+
+var _solid := false
+
+
+## Dựng thân + rễ + cành + rêu vào `_st` / `_moss`, trả về đường tim thân
+func _grow() -> Array:
 	_rng.seed = SEED
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_moss.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -59,8 +75,14 @@ func _build() -> Error:
 		var t := i / 9.0
 		p = Vector3(sin(t * 2.3) * 0.6, t * TRUNK_H, cos(t * 1.7) * 0.4 - 0.2)
 		trunk.append([p, TRUNK_R * lerpf(1.25, 0.3, pow(t, 0.9))])
-	_tube(trunk, {"lobes": 0.22, "twist": 1.6, "hollow": true, "base": -0.5, "level": 0})
+	_tube(trunk, {"lobes": 0.22, "twist": 1.6, "hollow": not _solid, "base": -0.5, "level": 0})
+	# thân liền: vẫn chạy _cavity vào chỗ bỏ đi để số ngẫu nhiên không lệch (cành giữ nguyên dáng)
+	var keep := _st
+	if _solid:
+		_st = SurfaceTool.new()
+		_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_cavity(trunk)
+	_st = keep
 	# Rễ bạnh bò trên đất
 	for i in ROOTS:
 		var a := TAU * i / ROOTS + _rng.randf_range(-0.25, 0.25)
@@ -91,7 +113,11 @@ func _build() -> Error:
 	_hang.shuffle()
 	for i in mini(MOSS_STRANDS, _hang.size()):
 		_strand(_hang[i])
+	return trunk
 
+
+func _build() -> Error:
+	var trunk := _grow()
 	_st.generate_normals()
 	var bark_mesh := _st.commit()
 	_moss.generate_normals()

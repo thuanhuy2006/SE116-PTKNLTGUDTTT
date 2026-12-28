@@ -18,7 +18,7 @@ extends Node
 ## Tên nút trong câu thoại: viết {attack}, {jump}, {dash}, {skill}, {ult}, {fan}… (bảng KEY_NAMES) – máy tính hiện phím,
 ## bản điện thoại hiện tên nút cảm ứng.
 ## "touch": [[speaker, "…"], …] (tùy chọn) – lời riêng cho bản điện thoại, không có thì dùng chung "pages".
-## Bước hướng dẫn nút bấm: {"mode": "guide", "press": "move|jump|attack|dash|skill|ult|book", "pages": …} – game dừng, màn tối,
+## Bước hướng dẫn nút bấm: {"mode": "guide", "press": "move|jump|attack|dash|skill|ult|book", "pages": …} – game dừng, màn tối (kèm "target": "<group>" thì khoanh sáng thứ đó),
 ##   Sylph hiện cạnh Foxy + bong bóng trên đầu Sylph (+ sáng nút cần bấm trên điện thoại), bấm đúng thì chơi tiếp (ui/tutorial/tutorial_overlay.gd).
 ##   Người nói "guide" = tinh linh của map (GUIDE_SPEAKER). Trigger thêm: "after" (đoạn "match" vừa xong) · "ready" (chiêu "skill"
 ##   vừa học ở Cây kỹ năng và tung được ngay) · "state": "windup" (với enemy – quái đang báo đòn) · "needs": id phải xem trước.
@@ -95,6 +95,7 @@ var _tracked_page := -1
 var _active_pages: Array = []
 var _guide_active := false
 var _guide_step := ""
+var _guide_target_node: Node3D   # "target" của bước đang mở
 var _vp_bound := false
 var _veteran := false            # save có từ trước khi có hướng dẫn nút bấm, đã qua bìa rừng
 var _scene: Node
@@ -378,7 +379,7 @@ func _guide_spotlight(touch_target: StringName) -> Array:
 
 func _night_dim() -> float:
 	var dn := get_node_or_null("/root/DayNight")
-	return 0.42 if dn != null and dn.get("is_night") == true else 0.74
+	return 0.32 if dn != null and dn.get("is_night") == true else 0.5   # map đêm vốn đã tối: phủ nhẹ hơn
 
 
 func _start_guide(id: String, e: Dictionary) -> void:
@@ -398,14 +399,12 @@ func _start_guide(id: String, e: Dictionary) -> void:
 	var guide := _ensure_guide()
 	var touch := _touch_host() != null
 	var target: StringName = STEPS[step]["touch"]
-	var caps: Array[String] = []
-	if not touch:
-		caps = key_caps(step)
-	var skip_text := "Bỏ qua ›" if touch else "Esc · bỏ qua"
 	guide.set_dim(_night_dim())
-	guide.open_step(step, target, pages[0][0], str(pages[0][1]), caps, skip_text)
 	var sp := _guide_spotlight(target)
 	guide.set_spotlight(sp[0] as Vector2, float(sp[1]))
+	_guide_target_node = _guide_target(str(e.get("target", "")))
+	_sync_guide_places()
+	guide.open_step(step, target, pages[0][0], str(pages[0][1]), "Bỏ qua ›" if touch else "Esc – bỏ qua")
 	_guide_active = true
 	_guide_step = step
 	dialogue_started.emit(id)
@@ -419,6 +418,38 @@ func complete_guide() -> void:
 	_guide_active = false
 	_guide_step = ""
 	_on_guide_done()
+
+
+## "target": tên group – thứ câu nhắc đang nói tới, được chừa sáng + khoanh vòng (con gần Foxy nhất)
+func _guide_target(group: String) -> Node3D:
+	var p := get_tree().get_first_node_in_group(&"player") as Node3D
+	var best: Node3D = null
+	if group != "" and p != null:
+		for n in get_tree().get_nodes_in_group(group):
+			var d := n as Node3D
+			if d and (best == null or d.global_position.distance_squared_to(p.global_position) < best.global_position.distance_squared_to(p.global_position)):
+				best = d
+	return best
+
+
+## Đẩy chỗ Sylph (bong bóng nổi trên đầu, chừa sáng) và vòng khoanh "target" vào popup – chạy mỗi khung lúc popup mở
+func _sync_guide_places() -> void:
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d() if vp != null else null
+	if is_instance_valid(_spirit) and _spirit.is_inside_tree() and cam != null and not cam.is_position_behind(_spirit.global_position):
+		_guide.set_anchor(true, cam.unproject_position(_spirit.global_position + Vector3.UP * float(_spirit.head_height)),
+			cam.unproject_position(_spirit.global_position))
+	else:
+		_guide.set_anchor(false)
+	var at := Vector2.ZERO
+	var r := 0.0
+	if is_instance_valid(_guide_target_node) and _guide_target_node.is_inside_tree() and cam != null:
+		var w := _guide_target_node.global_position + Vector3.UP * 0.6
+		var vs := vp.get_visible_rect().size
+		if not cam.is_position_behind(w) and Rect2(Vector2.ZERO, vs).has_point(cam.unproject_position(w)):
+			at = cam.unproject_position(w)
+			r = vs.y * 0.105
+	_guide.set_mark(at, r)
 
 
 func _on_guide_done() -> void:
@@ -764,6 +795,9 @@ func intercept(kind: String, text: String) -> bool:
 		if m == "" or not text.contains(m):
 			continue
 		var id := str(tr.get("id", ""))
+		# "now": chỉ có nghĩa đúng lúc này – đang bận thì bỏ, lần sau nhắc (không xếp hàng rồi bật ra khi chuyện đã qua)
+		if bool(tr.get("now", false)) and _busy():
+			return bool(tr.get("always_hide", false))
 		if start(id):
 			return not bool(tr.get("keep", false))
 		return bool(tr.get("always_hide", false))
@@ -822,6 +856,7 @@ func _process(delta: float) -> void:
 		else:
 			var sp := _guide_spotlight(_guide.touch_id())
 			_guide.set_spotlight(sp[0] as Vector2, float(sp[1]))
+			_sync_guide_places()
 			if _guide_step == "move" and _guide.is_ready():
 				for a: StringName in AXES:
 					if InputMap.has_action(a) and Input.get_action_strength(a) > 0.35:

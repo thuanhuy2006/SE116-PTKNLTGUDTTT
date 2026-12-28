@@ -10,7 +10,7 @@ extends SceneTree
 ## Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/loading_screen_autotest.gd
 ## Lưu ý: ghi SaveManager (progress/started, điểm lưu) – sao lưu user://save.cfg trước.
 
-const FOREST := "res://levels/forest/forest.tscn"
+const FOREST := "res://levels/forest/forest_night.tscn"
 const BOSS := "res://levels/forest/forest_boss.tscn"
 var _fails := 0
 
@@ -146,7 +146,7 @@ func _run() -> void:
 	check("forest_kept", region_travel.call("kept_scene", FOREST) == forest)
 
 	# ---- 3. Quay về map đang giữ (không nạp lại, không vẽ trước)
-	region_travel.call("go", bp, FOREST, "Checkpoint07", false)
+	region_travel.call("go", bp, FOREST, "Checkpoint05", false)
 	got = await until(func() -> bool: return bool(gm.call("is_loading_open")), 3000)
 	check("loading_opens_on_return", got)
 	got = await until(func() -> bool: return current_scene == forest and not bool(region_travel.get("busy")), 10000)

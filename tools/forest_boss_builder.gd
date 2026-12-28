@@ -4,8 +4,8 @@ extends RefCounted
 ## Dựng màn boss Rừng rậm (1-B) ra `OUTPUT` – bãi Cổ thụ Mẹ: sàn tròn phẳng bán kính ~15 m (tâm gốc tọa độ),
 ## phía bắc vách đá cao 7 m + Cổ thụ Mẹ sau lưng boss, phía nam gờ thấp 1,5 m (không che Foxy), lối vào từ nam:
 ## tới qua hốc Cổ thụ Mẹ ở map rừng (một chiều), đứng ở `SpawnPoint` – sau lưng là bụi rễ khép kín `Gate_Sealed` –
-## + cổng bụi rào khóa khi đánh. Không có checkpoint: chết → chơi lại map rừng từ đầu (`Level.restart_on_death` + `restart_scene`).
-## Checkpoint trước Cổ thụ Mẹ ở map rừng chỉ để vào lại sau khi thoát game / crash (group "resume_checkpoint").
+## + cổng bụi rào khóa khi đánh. Không có checkpoint: chết / thoát → vào lại là đứng ở checkpoint gần nhất của map
+## (`Checkpoint07` trước Cổ thụ Mẹ, nửa sau Rừng đêm). `restart_scene` = scene CHÍNH của map (GameManager.LEVELS), dùng để biết màn boss thuộc map nào.
 ## Tường vô hình bao quanh sàn + 2 bên lối vào (gờ / sườn quanh sàn không nhảy lên được).
 ## Boss Elderroot đứng giữa, 3 điểm mọc hoa thành tam giác quanh sàn.
 ## Địa hình: ForestTerrain + dữ liệu .res riêng (`TERRAIN`). Chạy tools/build_forest_boss.gd (File → Run) – GHI ĐÈ.
@@ -125,10 +125,10 @@ func build(output := OUTPUT) -> Error:
 	_root.set("spawn_point", spawn)
 	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
 	host.set("player", player)
-	# chết trong màn boss = thua màn: chơi lại map rừng từ đầu (điểm lưu trước boss bị xóa)
+	# màn boss thuộc map Rừng đêm: chết / thoát thì vào lại ở checkpoint gần nhất của map
 	_root.set("restart_on_death", true)
 	_root.set("flash_lights_marked", true)   # phòng không đặt sẵn đèn điểm
-	_root.set("restart_scene", "res://levels/forest/forest.tscn")
+	_root.set("restart_scene", "res://levels/forest/forest_night.tscn")
 	var packed := PackedScene.new()
 	var err := packed.pack(_root)
 	if err == OK:

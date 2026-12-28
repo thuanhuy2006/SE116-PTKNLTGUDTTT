@@ -33,6 +33,7 @@ func hurt_hidden() -> bool:
 
 func _run() -> void:
 	var lvl: Node3D = load("res://levels/forest/forest_night.tscn").instantiate()
+	load("res://components/firefly/night_debug_start.gd").call("clean", lvl)      # test: luôn bắt đầu từ đầu
 	root.add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Player")

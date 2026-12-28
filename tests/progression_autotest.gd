@@ -7,7 +7,7 @@ extends SceneTree
 #   bắt đầu ở checkpoint (Đầm lầy: dựng lại tiến trình tới đảo đó). Hạ Pharaoh + qua cổng ra → hoàn thành Sa mạc.
 # Chạy: godot --headless --fixed-fps 60 --path . --script res://tests/progression_autotest.gd
 
-const FOREST := "res://levels/forest/forest.tscn"
+const FOREST := "res://levels/forest/forest_night.tscn"
 const FOREST_BOSS := "res://levels/forest/forest_boss.tscn"
 const DESERT := "res://levels/desert/desert.tscn"
 const DESERT_BOSS := "res://levels/desert/pyramid_boss_room.tscn"

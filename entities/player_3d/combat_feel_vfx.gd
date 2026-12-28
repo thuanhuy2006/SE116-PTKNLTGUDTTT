@@ -950,7 +950,7 @@ class _EnemyWhiteFlash:
 			var mi := n as MeshInstance3D
 			if mi == null or mi.mesh == null or not mi.is_visible_in_tree():
 				continue
-			if _should_skip(root, mi):
+			if _should_skip(root, mi) or _is_glow(mi):
 				continue
 			var orig: Material = mi.material_overlay
 			var m := base
@@ -965,6 +965,13 @@ class _EnemyWhiteFlash:
 	func restart(duration: float) -> void:
 		_age = 0.0
 		_life = maxf(duration, 0.03)
+
+	## Tấm hiệu ứng cộng sáng (vòng sáng, quầng, tia) gắn vào quái không phải thân: phủ trắng thì lộ nguyên tấm hình chữ nhật
+	func _is_glow(mi: MeshInstance3D) -> bool:
+		var m := mi.material_override
+		if m == null and mi.mesh.get_surface_count() > 0:
+			m = mi.get_active_material(0)
+		return m is BaseMaterial3D and (m as BaseMaterial3D).blend_mode == BaseMaterial3D.BLEND_MODE_ADD
 
 	func _should_skip(root: Node, mi: Node) -> bool:
 		# Hiệu ứng gắn vào quái nhưng không thuộc thân (sương Nấm Hồi, dây nối, khiên, vòng hồi máu – 12/2026): node

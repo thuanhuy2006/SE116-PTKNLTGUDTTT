@@ -167,13 +167,13 @@ func close() -> void:
 			_frame.visible = false)
 
 
-## Mở bong bóng nhắc ngắn; host chịu trách nhiệm gọi `set_bubble_screen_tip` mỗi khung.
+## Mở bong bóng nhắc ngắn (kem viền xanh lá, cùng kiểu với popup hướng dẫn của Sylph – TutorialOverlay; người dùng chốt 28/12/2026); host chịu trách nhiệm gọi `set_bubble_screen_tip` mỗi khung.
 func show_toast(speaker: Dictionary, text: String, seconds := 4.5) -> void:
 	if _bubble == null:
 		return
 	var col: Color = speaker.get("color", Color.WHITE)
 	_bubble_name.text = str(speaker.get("name", ""))
-	_bubble_name.add_theme_color_override("font_color", col.darkened(0.45))
+	_bubble_name.add_theme_color_override("font_color", col.darkened(0.4))
 	_bubble_text.text = text
 	var font := _bubble_text.get_theme_font("normal_font")
 	var w := font.get_string_size(_bubble_text.get_parsed_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x if font != null else 180.0
@@ -215,9 +215,9 @@ func set_bubble_screen_tip(tip: Vector2, smooth_delta := 0.0) -> void:
 		_bubble_pos = _bubble_pos.lerp(tip, 1.0 - exp(-smooth_delta * 14.0))
 	var snapped := _bubble_pos.round()
 	var x := roundf(clampf(snapped.x - bsz.x * 0.3, 12.0, _viewport_size.x - bsz.x - 12.0))
-	var y := roundf(clampf(snapped.y - bsz.y - 14.0, 12.0, _viewport_size.y - bsz.y - 200.0))
+	var y := roundf(clampf(snapped.y - bsz.y - 17.0, 12.0, _viewport_size.y - bsz.y - 200.0))
 	_bubble.position = Vector2(x, y)
-	_bubble_tail.position = Vector2(roundf(clampf(snapped.x - x - 8.0, 14.0, maxf(14.0, bsz.x - 30.0))), bsz.y - 1.0)
+	_bubble_tail.position = Vector2(roundf(clampf(snapped.x - x - 8.0, 14.0, maxf(14.0, bsz.x - 32.0))), bsz.y - 2.0)
 
 
 ## Host đọc và xóa yêu cầu phát tiếng bíp mỗi khung (> 0 là cao độ cần phát, -1 là không có).

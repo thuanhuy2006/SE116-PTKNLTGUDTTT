@@ -2,126 +2,36 @@
 
 [ext_resource type="Script" path="res://ui/tutorial/tutorial_overlay.gd" id="1_tut"]
 [ext_resource type="Shader" path="res://ui/tutorial/spotlight_dim.gdshader" id="2_dim"]
-[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="3_body"]
-[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="4_bold"]
-[ext_resource type="Shader" path="res://ui/components/circle_mask.gdshader" id="5_mask"]
-[ext_resource type="Texture2D" path="res://assets/ui/portraits/smith.png" id="6_smith"]
-[ext_resource type="Texture2D" path="res://assets/ui/dialogue/frame_portrait_ring.svg" id="7_ring"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_dim"]
 resource_local_to_scene = true
 shader = ExtResource("2_dim")
 shader_parameter/rect_size = Vector2(1152, 648)
 shader_parameter/hole = Vector3(0, 0, 0)
-shader_parameter/dim = 0.74
+shader_parameter/focus = Vector3(0, 0, 0)
+shader_parameter/mark = Vector3(0, 0, 0)
+shader_parameter/dim = 0.32
 shader_parameter/ring_color = Color(1, 0.86, 0.45, 1)
 shader_parameter/clock = 0.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bubble_outer"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.945, 0.89, 0.769, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.416, 0.278, 0.149, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.62)
-shadow_size = 14
-shadow_offset = Vector2(0, 6)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bubble_inner"]
-content_margin_left = 12.0
-content_margin_top = 10.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bubble"]
+content_margin_left = 16.0
+content_margin_top = 8.0
 content_margin_right = 16.0
 content_margin_bottom = 10.0
-bg_color = Color(0.945, 0.89, 0.769, 1)
+bg_color = Color(1, 0.98, 0.925, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.812, 0.635, 0.333, 1)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_right = 7
-corner_radius_bottom_left = 7
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fallback_disc"]
-bg_color = Color(0.35, 0.26, 0.18, 1)
-corner_radius_top_left = 30
-corner_radius_top_right = 30
-corner_radius_bottom_right = 30
-corner_radius_bottom_left = 30
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_circle_mask"]
-shader = ExtResource("5_mask")
-
-[sub_resource type="FontVariation" id="FontVariation_body_bold"]
-base_font = ExtResource("3_body")
-variation_embolden = 0.26
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap"]
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 5.0
-bg_color = Color(0.137, 0.098, 0.071, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 4
-border_color = Color(0.788, 0.612, 0.29, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-shadow_color = Color(0.078, 0.055, 0.039, 0.85)
-shadow_size = 2
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mouse_body"]
-bg_color = Color(0.137, 0.098, 0.071, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.788, 0.612, 0.29, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mouse_hot_left"]
-bg_color = Color(0.898, 0.557, 0.149, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 1
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mouse_hot_right"]
-bg_color = Color(0.898, 0.557, 0.149, 1)
-corner_radius_top_left = 1
-corner_radius_top_right = 8
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skip_pill"]
-content_margin_left = 12.0
-content_margin_top = 3.0
-content_margin_right = 12.0
-content_margin_bottom = 4.0
-bg_color = Color(0.078, 0.055, 0.071, 0.82)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.773, 0.596, 0.263, 0.42)
-corner_radius_top_left = 99
-corner_radius_top_right = 99
-corner_radius_bottom_right = 99
-corner_radius_bottom_left = 99
+border_color = Color(0.35, 0.68, 0.36, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
 
 [node name="TutorialOverlay" type="CanvasLayer"]
 layer = 55
@@ -148,450 +58,63 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Tail" type="Polygon2D" parent="Root"]
-unique_name_in_owner = true
-visible = false
-color = Color(0.945, 0.89, 0.769, 1)
-
 [node name="Bubble" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 352.0
-offset_top = 358.0
-offset_right = 800.0
-offset_bottom = 496.0
+offset_left = 544.0
+offset_top = 161.0
+offset_right = 870.0
+offset_bottom = 229.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_bubble_outer")
+theme_override_styles/panel = SubResource("StyleBoxFlat_bubble")
 
-[node name="InnerPanel" type="PanelContainer" parent="Root/Bubble"]
+[node name="Col" type="VBoxContainer" parent="Root/Bubble"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_bubble_inner")
+theme_override_constants/separation = 1
 
-[node name="Row" type="HBoxContainer" parent="Root/Bubble/InnerPanel"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 12
-
-[node name="Portrait" type="Control" parent="Root/Bubble/InnerPanel/Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 72)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="FallbackDisc" type="Panel" parent="Root/Bubble/InnerPanel/Row/Portrait"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 6.0
-offset_top = 6.0
-offset_right = 66.0
-offset_bottom = 66.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_fallback_disc")
-
-[node name="FallbackGlyph" type="Label" parent="Root/Bubble/InnerPanel/Row/Portrait"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_left = 6.0
-offset_top = 6.0
-offset_right = 66.0
-offset_bottom = 66.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.96)
-theme_override_fonts/font = ExtResource("4_bold")
-theme_override_font_sizes/font_size = 28
-text = "R"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="PortraitArt" type="TextureRect" parent="Root/Bubble/InnerPanel/Row/Portrait"]
-unique_name_in_owner = true
-material = SubResource("ShaderMaterial_circle_mask")
-layout_mode = 0
-offset_left = 7.0
-offset_top = 7.0
-offset_right = 65.0
-offset_bottom = 65.0
-mouse_filter = 2
-texture = ExtResource("6_smith")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="RingFrame" type="TextureRect" parent="Root/Bubble/InnerPanel/Row/Portrait"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("7_ring")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Col" type="VBoxContainer" parent="Root/Bubble/InnerPanel/Row"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="SpeakerName" type="Label" parent="Root/Bubble/InnerPanel/Row/Col"]
+[node name="SpeakerName" type="Label" parent="Root/Bubble/Col"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.486, 0.278, 0.071, 1)
-theme_override_fonts/font = ExtResource("4_bold")
-theme_override_font_sizes/font_size = 15
-text = "Thợ rèn Smith"
+theme_override_colors/font_color = Color(0.27, 0.46, 0.3, 1)
+theme_override_font_sizes/font_size = 14
+text = "Sylph"
 
-[node name="Text" type="RichTextLabel" parent="Root/Bubble/InnerPanel/Row/Col"]
+[node name="Text" type="RichTextLabel" parent="Root/Bubble/Col"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(330, 0)
+custom_minimum_size = Vector2(294, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.184, 0.125, 0.078, 1)
-theme_override_constants/line_separation = 2
-theme_override_fonts/normal_font = ExtResource("3_body")
-theme_override_fonts/bold_font = SubResource("FontVariation_body_bold")
-theme_override_font_sizes/normal_font_size = 17
-theme_override_font_sizes/bold_font_size = 17
+theme_override_colors/default_color = Color(0.17, 0.15, 0.12, 1)
+theme_override_font_sizes/normal_font_size = 18
+theme_override_font_sizes/bold_font_size = 18
 bbcode_enabled = true
-text = "Nhấn [b][color=#7c4712]Chuột trái[/color][/b] để tung đòn chém thường bằng Kiếm!"
+text = "Tiêu diệt ong để lấy lại ánh sáng"
 fit_content = true
 scroll_active = false
 autowrap_mode = 3
 
-[node name="KeysRow" type="HBoxContainer" parent="Root/Bubble/InnerPanel/Row/Col"]
+[node name="Tail" type="Polygon2D" parent="Root"]
 unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
+position = Vector2(568, 227)
+color = Color(1, 0.98, 0.925, 1)
+polygon = PackedVector2Array(0, 0, 18, 0, 7, 14)
 
-[node name="KeySlot_0" type="PanelContainer" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow"]
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_keycap")
+[node name="TailLine" type="Line2D" parent="Root/Tail"]
+points = PackedVector2Array(0, 1, 7, 14, 18, 1)
+width = 2.0
+default_color = Color(0.35, 0.68, 0.36, 1)
+antialiased = true
 
-[node name="KeyLabel" type="Label" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_0"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.976, 0.91, 0.745, 1)
-theme_override_fonts/font = ExtResource("3_body")
-theme_override_font_sizes/font_size = 15
-text = "W"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="MouseIcon" type="Control" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_0"]
-custom_minimum_size = Vector2(22, 28)
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="Body" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_0/MouseIcon"]
-layout_mode = 0
-offset_right = 22.0
-offset_bottom = 28.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_body")
-
-[node name="LeftHot" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_0/MouseIcon"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 10.0
-offset_bottom = 12.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_hot_left")
-
-[node name="RightHot" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_0/MouseIcon"]
-visible = false
-layout_mode = 0
-offset_left = 12.0
-offset_top = 2.0
-offset_right = 20.0
-offset_bottom = 12.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_hot_right")
-
-[node name="VDiv" type="ColorRect" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_0/MouseIcon"]
-layout_mode = 0
-offset_left = 10.0
-offset_top = 2.0
-offset_right = 12.0
-offset_bottom = 13.0
-mouse_filter = 2
-color = Color(0.788, 0.612, 0.29, 1)
-
-[node name="HDiv" type="ColorRect" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_0/MouseIcon"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 12.0
-offset_right = 20.0
-offset_bottom = 14.0
-mouse_filter = 2
-color = Color(0.788, 0.612, 0.29, 1)
-
-[node name="OrLabel_1" type="Label" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.38, 0.28, 0.18, 1)
-theme_override_fonts/font = ExtResource("3_body")
-theme_override_font_sizes/font_size = 14
-text = "hoặc"
-vertical_alignment = 1
-
-[node name="KeySlot_1" type="PanelContainer" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow"]
-visible = false
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_keycap")
-
-[node name="KeyLabel" type="Label" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_1"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.976, 0.91, 0.745, 1)
-theme_override_fonts/font = ExtResource("3_body")
-theme_override_font_sizes/font_size = 15
-text = "A"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="MouseIcon" type="Control" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_1"]
-visible = false
-custom_minimum_size = Vector2(22, 28)
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="Body" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_1/MouseIcon"]
-layout_mode = 0
-offset_right = 22.0
-offset_bottom = 28.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_body")
-
-[node name="LeftHot" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_1/MouseIcon"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 10.0
-offset_bottom = 12.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_hot_left")
-
-[node name="RightHot" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_1/MouseIcon"]
-visible = false
-layout_mode = 0
-offset_left = 12.0
-offset_top = 2.0
-offset_right = 20.0
-offset_bottom = 12.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_hot_right")
-
-[node name="VDiv" type="ColorRect" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_1/MouseIcon"]
-layout_mode = 0
-offset_left = 10.0
-offset_top = 2.0
-offset_right = 12.0
-offset_bottom = 13.0
-mouse_filter = 2
-color = Color(0.788, 0.612, 0.29, 1)
-
-[node name="HDiv" type="ColorRect" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_1/MouseIcon"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 12.0
-offset_right = 20.0
-offset_bottom = 14.0
-mouse_filter = 2
-color = Color(0.788, 0.612, 0.29, 1)
-
-[node name="OrLabel_2" type="Label" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.38, 0.28, 0.18, 1)
-theme_override_fonts/font = ExtResource("3_body")
-theme_override_font_sizes/font_size = 14
-text = "hoặc"
-vertical_alignment = 1
-
-[node name="KeySlot_2" type="PanelContainer" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow"]
-visible = false
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_keycap")
-
-[node name="KeyLabel" type="Label" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_2"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.976, 0.91, 0.745, 1)
-theme_override_fonts/font = ExtResource("3_body")
-theme_override_font_sizes/font_size = 15
-text = "S"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="MouseIcon" type="Control" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_2"]
-visible = false
-custom_minimum_size = Vector2(22, 28)
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="Body" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_2/MouseIcon"]
-layout_mode = 0
-offset_right = 22.0
-offset_bottom = 28.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_body")
-
-[node name="LeftHot" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_2/MouseIcon"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 10.0
-offset_bottom = 12.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_hot_left")
-
-[node name="RightHot" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_2/MouseIcon"]
-visible = false
-layout_mode = 0
-offset_left = 12.0
-offset_top = 2.0
-offset_right = 20.0
-offset_bottom = 12.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_hot_right")
-
-[node name="VDiv" type="ColorRect" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_2/MouseIcon"]
-layout_mode = 0
-offset_left = 10.0
-offset_top = 2.0
-offset_right = 12.0
-offset_bottom = 13.0
-mouse_filter = 2
-color = Color(0.788, 0.612, 0.29, 1)
-
-[node name="HDiv" type="ColorRect" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_2/MouseIcon"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 12.0
-offset_right = 20.0
-offset_bottom = 14.0
-mouse_filter = 2
-color = Color(0.788, 0.612, 0.29, 1)
-
-[node name="OrLabel_3" type="Label" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.38, 0.28, 0.18, 1)
-theme_override_fonts/font = ExtResource("3_body")
-theme_override_font_sizes/font_size = 14
-text = "hoặc"
-vertical_alignment = 1
-
-[node name="KeySlot_3" type="PanelContainer" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow"]
-visible = false
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_keycap")
-
-[node name="KeyLabel" type="Label" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_3"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.976, 0.91, 0.745, 1)
-theme_override_fonts/font = ExtResource("3_body")
-theme_override_font_sizes/font_size = 15
-text = "D"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="MouseIcon" type="Control" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_3"]
-visible = false
-custom_minimum_size = Vector2(22, 28)
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="Body" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_3/MouseIcon"]
-layout_mode = 0
-offset_right = 22.0
-offset_bottom = 28.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_body")
-
-[node name="LeftHot" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_3/MouseIcon"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 10.0
-offset_bottom = 12.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_hot_left")
-
-[node name="RightHot" type="Panel" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_3/MouseIcon"]
-visible = false
-layout_mode = 0
-offset_left = 12.0
-offset_top = 2.0
-offset_right = 20.0
-offset_bottom = 12.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_mouse_hot_right")
-
-[node name="VDiv" type="ColorRect" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_3/MouseIcon"]
-layout_mode = 0
-offset_left = 10.0
-offset_top = 2.0
-offset_right = 12.0
-offset_bottom = 13.0
-mouse_filter = 2
-color = Color(0.788, 0.612, 0.29, 1)
-
-[node name="HDiv" type="ColorRect" parent="Root/Bubble/InnerPanel/Row/Col/KeysRow/KeySlot_3/MouseIcon"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 12.0
-offset_right = 20.0
-offset_bottom = 14.0
-mouse_filter = 2
-color = Color(0.788, 0.612, 0.29, 1)
-
-[node name="SkipPill" type="PanelContainer" parent="Root"]
+[node name="SkipLabel" type="Label" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 708.0
-offset_top = 504.0
-offset_right = 800.0
-offset_bottom = 529.0
+offset_left = 768.0
+offset_top = 234.0
+offset_right = 866.0
+offset_bottom = 255.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_skip_pill")
-
-[node name="SkipLabel" type="Label" parent="Root/SkipPill"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.839, 0.784, 0.698, 1)
-theme_override_fonts/font = ExtResource("3_body")
-theme_override_font_sizes/font_size = 13
-text = "Esc · bỏ qua"
-horizontal_alignment = 1
-vertical_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 1, 0.7)
+theme_override_font_sizes/font_size = 15
+text = "Esc – bỏ qua"
