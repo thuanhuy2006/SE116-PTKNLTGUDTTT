@@ -1174,6 +1174,32 @@ func t_khu4() -> void:
 			m.global_position.y -= 60.0
 	var lid := ham.get_node("Ruong") as Node3D
 	check(not lid.is_open and not lid.is_locked, "rương cuối hầm không khóa, kể cả khi tinh anh còn sống")
+	# Foxy đứng góc nào trong phòng nó cũng bắn, và không giật tới giật lui
+	f.get_node("Health").set("immune", true)
+	e.set_physics_process(true)
+	for spot: Vector3 in [Vector3(345.0, 0.05, 95.8), Vector3(345.0, 0.05, 107.2), Vector3(362.0, 0.05, 95.8), Vector3(362.0, 0.05, 107.2), Vector3(362.4, 0.05, 105.2), Vector3(352.6, 0.05, 93.0)]:
+		e.global_position = e.home
+		e.velocity = Vector3.ZERO
+		e._set_state(ForestEnemy.State.CHASE)
+		e._attack_cd = 0.8
+		var turns := 0
+		var last := Vector3.ZERO
+		var shot_t := 0.0
+		while shot_t < 5.0 and not (e.state == ForestEnemy.State.ATTACK and e._fired):
+			f.global_position = spot
+			f.velocity = Vector3.ZERO
+			await physics_frame
+			shot_t += 1.0 / 60.0
+			var go: Vector3 = e.velocity * Vector3(1, 0, 1)
+			if go.length() > 0.5:
+				turns += int(last.length() > 0.5 and go.normalized().dot(last.normalized()) < -0.2)
+				last = go
+		check(shot_t < 4.0 and turns == 0, "Foxy ở (%.0f; %.0f): Thú đội sọ bắn sau %.1f s, đổi chiều %d lần" % [spot.x, spot.z, shot_t, turns])
+		await secs(1.8)
+	e.global_position = e.home
+	e.velocity = Vector3.ZERO
+	e._set_state(ForestEnemy.State.IDLE)
+	e.set_physics_process(false)
 	# phòng cuối: luật của Thú đội sọ – vũ khí nào cũng bị giáp chặn, không gì đẩy được nó, quạt phản khối cát mới lộ điểm yếu, lộ rồi thì vũ khí nào cũng ăn
 	var mid := Vector3(352.6, 0.05, 100.6)
 	var blocked := true

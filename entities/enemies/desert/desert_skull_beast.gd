@@ -30,6 +30,8 @@ const BARS := 3
 const REST_BEFORE := 0.22    # nghỉ tay ít nhất chừng này giây trước nhát phản, không thì là bấm liên tục
 const CLOSE_AT := 3.62       # Stun: giáp rung lên rồi khép (clip 4,5 s)
 const REGROUP_SPEED := 5.0
+const KEEP := 5.5            # giữ khoảng cách này với Foxy
+const ROAM := 2.5            # rời giữa phòng xa nhất
 const OPEN_AT := 0.1         # Stun: giáp bật ra xong, lõi bắt đầu ăn đòn
 const SNOUT := Vector3(0.0, 0.75, 2.85)   # đầu mõm lúc nghỉ
 
@@ -41,6 +43,7 @@ var _core := -1               # xương lõi điểm yếu
 var _spent := false           # lần choáng này đã đánh vỡ một vạch
 var _segs: Array[MeshInstance3D] = []
 var _regroup_t := 0.0         # mất một ô: chạy về giữa phòng rồi bắn ngay một phát
+var _walking := false
 var _fired := false
 var _clink_t := -1.0
 var _last_clip: StringName = &""
@@ -63,7 +66,7 @@ func _init() -> void:
 	damage = 14
 	move_speed = 2.6
 	turn_speed = 4.5
-	attack_range = 7.0
+	attack_range = 12.8          # khối cát bay 14 m: đứng giữa phòng bắn tới mọi góc
 	windup_time = 1.2
 	recover_time = 1.4
 	detect_radius = 8.5
@@ -269,22 +272,38 @@ func _on_detect() -> void:
 	Sfx.play_3d(&"boss_roar", global_position, -9.0, 0.04, 1.35)
 
 
-## Đứng vững tại chỗ: Foxy áp sát thì nó không lùi (lùi mãi là tự dựa lưng vào tường)
-## Đuổi xa rồi thì lững thững về lại giữa phòng, không đứng ép vách
+## Mỗi lúc chỉ có MỘT chỗ muốn tới (`_spot`), đi tới nơi mới dừng, chỗ đó dời xa hẳn mới đi tiếp. Trước đây "đuổi theo Foxy" và
+## "về giữa phòng" tranh nhau từng khung hình: Foxy đứng góc phòng là nó giật tới giật lui, không bắn được.
 func _do_chase(delta: float) -> Vector3:
-	if _regroup_t > 0.0:
-		_attack_cd = 0.0 if Vector2(global_position.x - home.x, global_position.z - home.z).length() < 1.2 else 0.5
-	var v := super(delta)
-	if state != State.CHASE or _player == null:
-		return v
-	var back := home - global_position
-	back.y = 0.0
+	var spot := _spot()
+	var to := (spot - global_position) * Vector3(1, 0, 1)
 	if _regroup_t > 0.0:
 		_regroup_t -= delta
-		return back.normalized() * REGROUP_SPEED if back.length() > 1.0 else Vector3.ZERO
-	if back.length() > 1.2 and _to_player().length() <= attack_range + 1.5:
-		return back.normalized() * move_speed
-	return Vector3.ZERO if v.dot(_to_player()) < -0.01 else v
+		_attack_cd = 0.0 if to.length() < 1.2 else 0.5
+	super(delta)                         # xoay mặt, bỏ cuộc khi Foxy đi xa, bắt đầu đòn; phần đi lại dưới đây tự lo
+	if state != State.CHASE or _player == null:
+		_walking = false
+		return Vector3.ZERO
+	_walking = to.length() > (0.25 if _walking else 0.9)
+	return to.normalized() * (REGROUP_SPEED if _regroup_t > 0.0 else move_speed) if _walking else Vector3.ZERO
+
+
+## Foxy ở xa: bước về phía Foxy nhưng không rời giữa phòng quá `ROAM` m (khỏi ép vách). Foxy áp sát: đứng vững tại chỗ, không lùi
+func _spot() -> Vector3:
+	if _regroup_t > 0.0 or _player == null:
+		return home
+	if (_to_player() * Vector3(1, 0, 1)).length() < KEEP - 0.5:
+		return global_position
+	var d := (_player.global_position - home) * Vector3(1, 0, 1)
+	return home + d.normalized() * clampf(d.length() - KEEP, 0.0, ROAM)
+
+
+## Foxy còn quanh phòng thì đánh tiếp, không lững thững về chỗ rồi hồi đầy máu
+func _do_return(delta: float) -> Vector3:
+	if _player != null and _player_reachable() and ((_player.global_position - home) * Vector3(1, 0, 1)).length() < attack_range:
+		_set_state(State.CHASE)
+		return Vector3.ZERO
+	return super(delta)
 
 
 func _windup_start() -> void:
