@@ -20,6 +20,9 @@ const BGM_BY_SCENE: Dictionary = {
 	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.ogg",
 	"res://ui/options/options_screen.tscn": "WAV_Project Time_Loop.ogg",
 	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.ogg",
+	# hai nửa Rừng đêm cùng một bài nên qua cổng Cây Trăng nhạc không ngắt
+	"res://levels/forest/forest_night.tscn": BGM_FOREST_NIGHT,
+	"res://levels/forest/forest_night_2.tscn": BGM_FOREST_NIGHT,
 	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).ogg",
 	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",
 	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness.ogg",

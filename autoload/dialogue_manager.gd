@@ -18,7 +18,7 @@ extends Node
 ## Tên nút trong câu thoại: viết {attack}, {jump}, {dash}, {skill}, {ult}, {fan}… (bảng KEY_NAMES) – máy tính hiện phím,
 ## bản điện thoại hiện tên nút cảm ứng.
 ## "touch": [[speaker, "…"], …] (tùy chọn) – lời riêng cho bản điện thoại, không có thì dùng chung "pages".
-## Bước hướng dẫn nút bấm: {"mode": "guide", "press": "move|jump|attack|dash|skill|ult|book", "pages": …} – game dừng, màn tối,
+## Bước hướng dẫn nút bấm: {"mode": "guide", "press": "move|jump|attack|dash|skill|ult|book", "pages": …} – game dừng, màn tối (kèm "target": "<group>" thì khoanh sáng thứ đó),
 ##   Sylph hiện cạnh Foxy + bong bóng trên đầu Sylph (+ sáng nút cần bấm trên điện thoại), bấm đúng thì chơi tiếp (ui/tutorial/tutorial_overlay.gd).
 ##   Người nói "guide" = tinh linh của map (GUIDE_SPEAKER). Trigger thêm: "after" (đoạn "match" vừa xong) · "ready" (chiêu "skill"
 ##   vừa học ở Cây kỹ năng và tung được ngay) · "state": "windup" (với enemy – quái đang báo đòn) · "needs": id phải xem trước.
@@ -296,8 +296,20 @@ func _start_guide(id: String, e: Dictionary) -> void:
 		_spirit.strength = maxf(_spirit.strength, GUIDE_STRENGTH)   # đang chỉ việc thì phải nhìn rõ, dù chương này còn mờ
 	get_tree().paused = true
 	_paused_by_us = true
-	_ensure_guide().open(step, pages[0][0], str(pages[0][1]), _spirit if is_instance_valid(_spirit) else null)
+	_ensure_guide().open(step, pages[0][0], str(pages[0][1]), _spirit if is_instance_valid(_spirit) else null, _guide_target(str(e.get("target", ""))))
 	dialogue_started.emit(id)
+
+
+## "target": tên group – thứ câu nhắc đang nói tới, được chừa sáng + khoanh vòng (con gần Foxy nhất)
+func _guide_target(group: String) -> Node3D:
+	var p := get_tree().get_first_node_in_group(&"player") as Node3D
+	var best: Node3D = null
+	if group != "" and p != null:
+		for n in get_tree().get_nodes_in_group(group):
+			var d := n as Node3D
+			if d and (best == null or d.global_position.distance_squared_to(p.global_position) < best.global_position.distance_squared_to(p.global_position)):
+				best = d
+	return best
 
 
 func _on_guide_done() -> void:
@@ -562,6 +574,9 @@ func intercept(kind: String, text: String) -> bool:
 		if m == "" or not text.contains(m):
 			continue
 		var id := str(tr.get("id", ""))
+		# "now": chỉ có nghĩa đúng lúc này – đang bận thì bỏ, lần sau nhắc (không xếp hàng rồi bật ra khi chuyện đã qua)
+		if bool(tr.get("now", false)) and _busy():
+			return bool(tr.get("always_hide", false))
 		if start(id):
 			return not bool(tr.get("keep", false))
 		return bool(tr.get("always_hide", false))

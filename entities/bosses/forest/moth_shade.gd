@@ -2,49 +2,58 @@
 class_name MothShade
 extends ForestEnemy
 
-## CÁI BÓNG của Bướm đêm (trận Hồ Trăng) – một phần của nó chứ không phải con quái thứ hai: tuột ra từ cánh bướm lúc nó dập đèn, tan thì chảy
-## ngược về làm bướm khựng (`MothInk`). Việc của nó: KHÔNG CHO FOXY TRỐN TRONG ÁNH SÁNG.
-##   - Foxy ở ngoài tối (việc của bướm): bóng ÔM GIỮ ngọn đèn vừa bị dập – còn ôm thì đèn không thắp được. Đứng yên, không đánh.
-##   - Foxy đứng trong vùng đèn: bóng rời đèn, bay tới RÌA SÁNG (không bước vào được) đứng yên đó, khép cánh gom một quả cầu đen ~1 giây rồi
-##     bắn thẳng vào (`MothOrb`). Đèn nó giữ lúc đó bỏ trống – dụ nó ra rồi chạy về thắp được. Foxy ra khỏi đèn thì nó quay về giữ đèn.
-##   - Trúng một nhát (vũ khí nào cũng được) → tan. Đèn của nó sáng → cháy.
-## KHÔNG lượn quanh, KHÔNG lao vào người (góp ý 12/2026: đòn vật lý kiểu bổ nhào khó nhận ra, bóng bay lượn thì rối màn hình).
-## Lúc nào chỉ một bóng ra bắn (`MothArena.sieger`), và không bắn cùng lúc bướm quạt.
-## Pha 1: một bóng, tan là hết cho tới lần dập đèn sau. Pha sương: mỗi đèn tắt một bóng, tan thì `reform_time` giây sau tụ lại.
+## CÁI BÓNG của Bướm đêm (trận Hồ Trăng). MỘT LUẬT DUY NHẤT, giống nhau ở cả hai pha: ĐÈN NÀO TẮT, ĐÈN ĐÓ CÓ MỘT CÁI BÓNG
+## (người dùng chốt 26/12/2026). Bướm dập xong đèn nào thì bỏ bóng lại đó – dập bao nhiêu đèn là bấy nhiêu bóng, không bóng nào biến mất hay chạy
+## sang đèn khác.
+##   - Giữ đèn: còn bóng thì đèn không thắp được.
+##   - Bắn: quấn xong đèn là `first_shot` giây sau vươn lên gom cầu (`charge_time`) rồi bắn thẳng vào Foxy (`MothOrb`), sau đó cứ `shot_gap` giây một phát, Foxy ở
+##     ngoài tối hay trong sáng đều bắn. Nhịp RIÊNG của từng bóng – không chờ bướm, bướm cũng không chờ nó.
+##   - Trúng một nhát (vũ khí nào cũng được) → tan: hết bị bắn, đèn thắp lại được, vệt đen chảy về làm bướm khựng (`MothInk`). Đang gom cầu mà bị chém thì
+##     mất luôn quả cầu. Bỏ đi không thắp thì `reform_time` giây sau bóng tụ lại. Đèn của nó sáng → cháy hẳn.
+## KHÔNG rời đèn, KHÔNG lượn quanh, KHÔNG lao vào người (đã thử, đều bỏ: rối màn hình / bóng chạy ra chạy vào không ai hiểu để làm gì).
+## Chỉ hai chỗ hạn chế (`MothArena.may_shoot`): đã tắt sạch 4 đèn thì cả bướm lẫn bóng ngừng đánh; trong pha sương mỗi lúc chỉ bóng gần Foxy nhất bắn
+## và nhường sóng phấn lớn – sương che gần hết màn hình, bắn dồn thì không né nổi.
 
-enum Mode { PEEL, CLING, GO, SIEGE, CHARGE, HOME, GONE, BURN }
+enum Mode { PEEL, CLING, CHARGE, GONE, BURN }
 
 const MODEL := "res://assets/models/enemies/forest/night_moth/night_moth_shadow.glb"
 
 const HURT_RADIUS := 1.3
 ## Hình lùi ra sau đèn (phía bắc, xa camera) bấy nhiêu mét
 const BACK := 1.2
-## Chỗ quả cầu hiện ra: trước ngực, cao / xa thân bấy nhiêu mét
+## Chỗ quả cầu hiện ra: cao / xa ngọn đèn bấy nhiêu mét (về phía Foxy)
 const HAND := Vector3(0, 1.25, 1.15)
+## Lúc gom cầu thì vươn lên khỏi ngọn đèn bấy nhiêu mét, xích lại gần đèn – nhìn là biết nó sắp ra đòn
+const RISE := 0.95
+const RISE_BACK := 0.7
 
 @export var reform_time := 8.0
 ## Foxy còn ở gần đèn chừng này (m) thì không tụ lại – chém xong là thắp được cho xong
 @export var reform_range := 6.0
 ## Tuột khỏi bướm tới lúc quấn xong lấy đèn
 @export var peel_time := 0.8
-@export var fly_speed := 6.0
+## Quấn xong đèn bấy lâu thì gom phát đầu
+@export var first_shot := 0.35
 @export var charge_time := 1.0
+## Bắn xong bấy lâu mới gom phát kế (± một chút để các bóng không bắn cùng nhịp)
+@export var shot_gap := 3.4
+## Cứ thêm một bóng khác còn sống thì mỗi bóng bắn thưa đi bấy nhiêu giây: ba đèn tắt vẫn rát hơn một đèn tắt, nhưng không thành mưa đạn
+@export var crowd_gap := 1.5
+## Xa hơn thì thôi – quả cầu cũng không bay tới
+@export var shoot_range := 16.0
 ## Giây cuối khóa hướng bắn
 @export var aim_lock := 0.2
-@export var shot_gap := 2.2
 @export var orb_speed := 9.0
 @export var orb_damage := 8
 @export var orb_dim := 0.2
 
 var mode := Mode.PEEL
-## Tan rồi thì sau `reform_time` tụ lại (pha sương)
-var reforms := true
 var arena: Node
 var lamp: FireflyLamp
 var _mt := 0.0
 var _alt := 0.3
 var _clock := 0.0
-var _back := BACK         # hình lùi sau gốc: ôm đèn = BACK, bay / đứng bắn = 0
+var _back := BACK         # hình lùi sau gốc
 var _from := Vector3.ZERO
 var _cool := 0.0
 var _peel := 0.8
@@ -209,13 +218,13 @@ func _hug_spot() -> Vector3:
 
 
 func _on_refused() -> void:
-	if mode == Mode.CLING:
+	if mode in [Mode.CLING, Mode.CHARGE]:
 		_squeeze = 1.0
 		SUPPORT_FX.burst(self, lamp.global_position + Vector3.UP * 1.1, NightMoth.EYE_COLOR, 10, 3.0, 0.25)
 		arena.call("shade_refused")
 
 
-## Bướm gọi bóng về (nó sắp bỏ bóng ở đèn khác): tan êm, chảy ngược về, không tính là bị phá
+## Bướm gọi mọi bóng về (đầu cảnh chuyển pha, trước khi xé ra lại): tan êm, chảy ngược về, không tính là bị phá
 func recall() -> void:
 	if mode != Mode.BURN:
 		if mode != Mode.GONE:
@@ -245,15 +254,15 @@ func _go(m: Mode) -> void:
 	hide_alert()
 	if m != Mode.CHARGE:
 		_drop_ball()
-	var solid := m in [Mode.CLING, Mode.GO, Mode.SIEGE, Mode.CHARGE, Mode.HOME]
+	var solid := m in [Mode.CLING, Mode.CHARGE]
 	collision_layer = 0
 	_hurt_area.collision_layer = 16 if solid else 0
 	if solid and not is_in_group("enemy"):
 		add_to_group("enemy")
 	elif not solid and is_in_group("enemy"):
 		remove_from_group("enemy")
-	# khóa đèn từ lúc bắt đầu quấn, nhả ra ngay khi rời đi / tan
-	if m in [Mode.PEEL, Mode.CLING]:
+	# khóa đèn từ lúc bắt đầu quấn, nhả ra ngay khi tan
+	if m in [Mode.PEEL, Mode.CLING, Mode.CHARGE]:
 		lamp.held_by = self
 	elif lamp.held_by == self:
 		lamp.held_by = null
@@ -267,13 +276,6 @@ func _go(m: Mode) -> void:
 		Mode.CLING:
 			face(Vector3(0, 0, 1))
 			_clip(&"CoverLoop", 1.0, 0.25)
-		Mode.GO, Mode.HOME:
-			_alt = 0.45
-			_clip(&"Move", 1.2, 0.2)
-			if m == Mode.GO:
-				Sfx.play_3d(&"fan_swing", global_position, -7.0, 0.05, 0.6)
-		Mode.SIEGE:
-			_clip(&"Move", 0.8, 0.25)
 		Mode.CHARGE:
 			_clip(&"Cover", 0.9, 0.12)      # khép cánh ôm lấy quả cầu
 			_ball = MothOrb.make_ball()
@@ -323,6 +325,7 @@ func _physics_process(delta: float) -> void:
 			if k >= 1.0:
 				_peel = peel_time
 				_go(Mode.CLING)
+				_cool = first_shot
 				if _tail:
 					_tail.emitting = false
 					get_tree().create_timer(0.8, false).timeout.connect(_tail.queue_free)
@@ -331,37 +334,16 @@ func _physics_process(delta: float) -> void:
 					_on_land.call()
 					_on_land = Callable()
 		Mode.CLING:
-			_back = move_toward(_back, BACK, delta * 4.0)
+			_back = move_toward(_back, BACK, delta * 2.5)
+			_alt = move_toward(_alt, 0.3, delta * 2.5)
 			visual.scale = Vector3.ONE * total_scale() * (1.0 + 0.12 * _squeeze * sin(_squeeze * 26.0))
-			if _mt > 0.5 and arena.call("may_siege", self):
-				_go(Mode.GO)
-		Mode.GO:
-			_back = move_toward(_back, 0.0, delta * 4.0)
-			if not arena.call("may_siege", self):
-				_go(Mode.HOME)
-			elif _step_to(arena.call("siege_spot", self), delta):
-				_cool = maxf(_cool, 0.35)
-				_go(Mode.SIEGE)
-		Mode.SIEGE:
-			if _player:
-				face(_to_player())
-			if not arena.call("may_siege", self):
-				_go(Mode.HOME)
-			elif global_position.distance_to(arena.call("siege_spot", self)) > 1.6:
-				_go(Mode.GO)      # Foxy sang đèn khác
-			elif _cool <= 0.0 and arena.call("may_shoot"):
+			if _cool <= 0.0 and _player and _to_player().length() < shoot_range and arena.call("may_shoot", self):
 				_go(Mode.CHARGE)
 		Mode.CHARGE:
+			_back = move_toward(_back, RISE_BACK, delta * 2.5)
+			_alt = move_toward(_alt, RISE, delta * 3.0)
 			_charge()
-		Mode.HOME:
-			_back = move_toward(_back, 0.0, delta * 4.0)
-			if arena.call("may_siege", self):
-				_go(Mode.GO)
-			elif _step_to(_hug_spot(), delta) and not lamp.is_lighting() and lamp.progress <= 0.0:   # Foxy đang thắp thì nó chậm chân rồi
-				_go(Mode.CLING)
 		Mode.GONE:
-			if not reforms:
-				return
 			if _player and _flat(_player.global_position).distance_to(lamp.global_position) < reform_range:
 				_mt = minf(_mt, reform_time - 1.5)
 			if _mt >= reform_time and not lamp.is_on and not lamp.is_lighting():
@@ -392,7 +374,7 @@ func _charge() -> void:
 		_target_facing = _facing
 	var k := clampf(_mt / (charge_time * 0.85), 0.0, 1.0)
 	var d := forward()
-	var hand := global_position + Vector3(d.x * HAND.z, _alt + HAND.y - 0.45, d.z * HAND.z)
+	var hand := global_position + Vector3(d.x * HAND.z, HAND.y, d.z * HAND.z)
 	_ball.global_position = hand
 	_ball.scale = Vector3.ONE * (0.1 + 0.95 * k) * (1.0 + 0.06 * sin(_mt * 40.0) * k)
 	visual.scale = Vector3.ONE * total_scale() * (1.0 + 0.1 * k)
@@ -409,36 +391,13 @@ func _charge() -> void:
 	arena.add_child(o)
 	o.global_position = hand
 	visual.scale = Vector3.ONE * total_scale()
-	_cool = shot_gap
+	_cool = shot_gap + crowd_gap * maxi(0, int(arena.call("guard_count")) - 1) + randf_range(-0.3, 0.3)
 	Sfx.play_3d(&"fan_wind_wave", global_position, -2.0, 0.04, 1.35)
-	_go(Mode.SIEGE)
+	_go(Mode.CLING)
+	face(d)
 	_clip(&"Attack", 1.0, 0.04)
-	if anim and anim.has_animation(&"Move"):
-		anim.queue(&"Move")
-
-
-## Bay tới điểm, vòng quanh mọi vùng sáng; true = tới nơi
-func _step_to(goal: Vector3, delta: float) -> bool:
-	var to := goal - global_position
-	to.y = 0.0
-	var l := to.length()
-	if l < 0.15:
-		return true
-	face(to)
-	var p := global_position + to / l * minf(fly_speed * delta, l)
-	var c: FireflyLamp = arena.call("lamp_covering", p)
-	if c:
-		var o := p - c.global_position
-		o.y = 0.0
-		if o.length() < 0.1:
-			o = Vector3.RIGHT
-		# trượt dọc mép sáng về phía đích
-		var side := Vector3(-o.z, 0, o.x).normalized()
-		if side.dot(to) < 0.0:
-			side = -side
-		p = c.global_position + (o.normalized() * (c.shelter_radius() + 0.1) + side * fly_speed * delta)
-	global_position = _flat(p)
-	return false
+	if anim and anim.has_animation(&"CoverLoop"):
+		anim.queue(&"CoverLoop")
 
 
 func _update_eyes() -> void:

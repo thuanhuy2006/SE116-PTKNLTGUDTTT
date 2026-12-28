@@ -62,6 +62,7 @@ void fragment() {
 			break;
 		}
 		vec4 h = holes[i];
+		h.w -= step(1.5, h.w);      // + 1 = ánh trăng (chỉ night_fog_v2 đổi màu)
 		float d = length(p - (h.xy + vec2(0.0, hole_shift_z)));
 		float clear = 1.0 - smoothstep(h.z * mix(0.45, 0.72, solid), h.z, d);
 		a *= 1.0 - clear * h.w;

@@ -231,11 +231,12 @@ func _play(t: bool) -> void:
 	for e in get_nodes_in_group("enemy"):
 		e.queue_free()
 	await frames(80)
-## Người đã chơi map cũ (mọi bước đều "đã xem"): mở map đêm vẫn được hướng dẫn lại; Esc bỏ qua được một bước
+## Đã xem hết hướng dẫn rồi bấm Chơi mới: được hướng dẫn lại từ đầu; Esc bỏ qua được một bước
 func _veteran() -> void:
 	var sm := root.get_node("SaveManager")
 	for id in ["forest.arrive", "forest.vines", "forest.guide_move", "forest.guide_attack", "forest.guide_dash"]:
 		sm.call("set_value", "dialogue", id, true)
+	root.get_node("GameManager").call("reset_progress")
 	load("res://ui/touch/touch_host.gd").set("force", 0)
 	await _enter()
 	for i in 400:
@@ -244,7 +245,7 @@ func _veteran() -> void:
 			break
 		await process_frame
 	await skip_box()
-	check("guide_again_for_old_save", await wait_guide("forest.guide_move"))
+	check("guide_again_after_new_game", await wait_guide("forest.guide_move"))
 	await frames(40)
 	key(KEY_ESCAPE, true)
 	await frames(3)

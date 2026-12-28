@@ -143,6 +143,10 @@ static func ground_pulse(host: Node, at: Vector3, radius: float, col: Color, sec
 	m.albedo_color = col
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# vòng sáng là con của quái: chém trúng lúc nó đang lan thì lớp nháy trắng (combat_feel_vfx) phủ kín cả tấm phẳng → hiện
+	# thành hình chữ nhật trắng trên đất (26/12/2026, lúc Bướm đêm rơi)
+	for g: StringName in [&"no_hit_flash", &"no_highlight", &"xray_ignore"]:
+		mi.add_to_group(g)
 	host.add_child(mi)
 	mi.global_position = at + Vector3.UP * 0.07
 	mi.scale = Vector3.ONE * radius * 0.25

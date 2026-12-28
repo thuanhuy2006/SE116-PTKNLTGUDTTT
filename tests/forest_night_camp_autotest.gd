@@ -66,6 +66,7 @@ func _run() -> void:
 	sm.call("set_value", "progress_world", "cleared_nodes", [])
 	sm.call("set_value", "progress", "skill_book", null)
 	lvl = load("res://levels/forest/forest_night.tscn").instantiate()
+	load("res://components/firefly/night_debug_start.gd").call("clean", lvl)      # test: luôn bắt đầu từ đầu
 	root.add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Player")

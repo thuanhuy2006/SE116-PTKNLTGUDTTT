@@ -274,7 +274,7 @@ player = NodePath("Player")
 spawn_point = NodePath("Gameplay/SpawnPoint")
 flash_lights_marked = true
 restart_on_death = true
-restart_scene = "res://levels/forest/forest.tscn"
+restart_scene = "res://levels/forest/forest_night.tscn"
 
 [node name="Environment" type="Node3D" parent="." unique_id=827041247]
 

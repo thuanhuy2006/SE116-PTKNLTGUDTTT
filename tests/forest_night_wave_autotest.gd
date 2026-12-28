@@ -28,11 +28,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	L = load("res://tools/forest_night_layout.gd")
+	L = load("res://tools/forest_night_2_layout.gd")
 	var sm := root.get_node("SaveManager")
 	var saved: Array = (sm.call("get_value", "progress_world", "cleared_nodes", []) as Array).duplicate()
 	sm.call("set_value", "progress_world", "cleared_nodes", [])
-	lvl = load("res://levels/forest/forest_night.tscn").instantiate()
+	lvl = load("res://levels/forest/forest_night_2.tscn").instantiate()
+	load("res://components/firefly/night_debug_start.gd").call("clean", lvl)      # test: luôn bắt đầu từ đầu
 	root.add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Player")

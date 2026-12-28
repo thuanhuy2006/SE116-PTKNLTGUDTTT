@@ -50,6 +50,8 @@ func _map(k: String, path: String, first: String) -> void:
 	root.get_node("SaveManager").call("clear_checkpoint", path)
 	Checkpoint._current = null
 	var lvl: Node3D = load(path).instantiate()
+	if lvl.has_node("NightLock"):
+		load("res://components/firefly/night_debug_start.gd").call("clean", lvl)      # test: luôn bắt đầu từ đầu
 	root.add_child(lvl)
 	current_scene = lvl
 	var p: Node3D = lvl.get("player")

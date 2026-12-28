@@ -3,15 +3,11 @@ extends Node
 
 ## Map chỉ có ban đêm (Rừng đêm): khóa DayNight = đêm ngay khi vào map (trước khi Sun / NightFog đọc trạng thái),
 ## trả lại ban ngày khi rời map (map khác không bị kẹt đêm). Không có phím đổi giờ.
-## `fresh_start`: mỗi lần mở map đều chơi lại từ đầu – xuất phát ở checkpoint đầu, chưa có đàn đom đóm, đèn / gai /
-## cây khô / quái về trạng thái ban đầu (xóa mọi tiến trình đã lưu của map này TRƯỚC khi Level đọc). Rơi / hết sáng /
-## chết giữa lượt chơi vẫn về checkpoint gần nhất như thường (trạng thái trong lượt chơi không bị xóa).
+## LƯU GAME (26/12/2026): map này theo đúng luật chung của `Level` – chết / thoát ra rồi vào lại thì đứng ở checkpoint gần nhất, mọi thứ đã làm
+## giữ nguyên; chỉ khi HOÀN THÀNH khu Rừng (hạ Elderroot) thì lần sau mới chơi lại từ đầu. Muốn test từ đầu / từ một khu bất kỳ: node `DebugStart`.
 
-@export var fresh_start := true
-
-## Lời thoại của map (data/dialogue/forest.json) phát lại mỗi lượt chơi mới
-const TUTORIAL_LINES := ["forest.arrive", "forest.mother_tree",
-	"forest.guide_move", "forest.guide_jump_log", "forest.guide_attack", "forest.guide_dash"]
+## Nửa đầu map (forest_night) hay nửa sau (forest_night_2). Sang nửa sau qua cổng Cây Trăng thì đàn đom đóm đi theo Foxy – không xóa
+@export var first_part := true
 
 
 func _enter_tree() -> void:
@@ -20,38 +16,13 @@ func _enter_tree() -> void:
 	DayNight.is_night = true
 
 
-## Xóa tiến trình trong _ready (không phải _enter_tree): chạy thẳng scene (F6) thì scene vào cây TRƯỚC khi autoload
-## SaveManager kịp đọc file lưu (_ready của nó) – xóa lúc đó là xóa trên dữ liệu rỗng, rồi Level vẫn đọc checkpoint cũ.
-## _ready của node con chạy sau _ready của autoload và trước Level._ready (cha) → Level luôn thấy dữ liệu đã xóa.
 func _ready() -> void:
-	if fresh_start and not Engine.is_editor_hint():
-		_reset_progress()
+	if Engine.is_editor_hint():
+		return
+	if first_part and SaveManager.checkpoint_of(get_parent().scene_file_path).is_empty():
+		# chưa có điểm lưu = bắt đầu lượt mới (Chơi mới, hoặc chơi lại sau khi đã hoàn thành): Foxy chưa có đàn đom đóm
+		SaveManager.set_value(FireflySwarm.SAVE_SECTION, FireflySwarm.SAVE_KEY, null)
 
 
 func _exit_tree() -> void:
 	DayNight.is_night = false
-
-
-func _reset_progress() -> void:
-	var path := get_parent().scene_file_path if get_parent() else ""
-	if path == "":
-		return
-	var r: Variant = SaveManager.get_value("resume", "checkpoint", null)
-	if r is Array and (r as Array).size() >= 1 and r[0] == path:
-		SaveManager.set_value("resume", "checkpoint", null)
-	var prefix := path + "::"
-	var list: Array = SaveManager.get_value("progress_world", "cleared_nodes", [])
-	var kept := list.filter(func(k: Variant) -> bool: return not str(k).begins_with(prefix))
-	if kept.size() != list.size():
-		SaveManager.set_value("progress_world", "cleared_nodes", kept)
-	var states: Dictionary = SaveManager.get_value("progress_world", "node_states", {})
-	var st2 := {}
-	for k in states:
-		if not str(k).begins_with(prefix):
-			st2[k] = states[k]
-	if st2.size() != states.size():
-		SaveManager.set_value("progress_world", "node_states", st2)
-	SaveManager.set_value(FireflySwarm.SAVE_SECTION, FireflySwarm.SAVE_KEY, null)
-	# lời thoại hướng dẫn của map này phát lại mỗi lượt chơi mới
-	for id in TUTORIAL_LINES:
-		SaveManager.set_value("dialogue", id, null)

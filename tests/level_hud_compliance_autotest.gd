@@ -16,6 +16,8 @@ const BUILD_JUNGLE_GD := "res://tools/jungle_builder.gd"
 
 const PLAYABLE_MAPS := [
 	{"path": "res://levels/forest/forest.tscn", "boss_ctrl": ""},
+	{"path": "res://levels/forest/forest_night.tscn", "boss_ctrl": ""},
+	{"path": "res://levels/forest/forest_night_2.tscn", "boss_ctrl": ""},
 	{"path": "res://levels/forest/forest_boss.tscn", "boss_ctrl": "Gameplay/BossArena"},
 	{"path": "res://levels/desert/desert.tscn", "boss_ctrl": ""},
 	{"path": "res://levels/desert/pyramid_boss_room.tscn", "boss_ctrl": "PyramidBossRoomController"},

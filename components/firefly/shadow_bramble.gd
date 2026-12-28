@@ -36,6 +36,8 @@ const BRIARS: Array[ArrayMesh] = [
 	preload("res://assets/models/forest_night/bramble/briar_c.res")]
 
 @export var width := 10.0
+## Gai cháy xong nhả ra bấy nhiêu Hổ phách, bay về phía Foxy
+@export var amber := 0
 
 var is_open := false
 var _shape: CollisionShape3D
@@ -277,4 +279,13 @@ func _open(anim: bool) -> void:
 	if anim:
 		Sfx.play_3d(&"plank_creak_break", global_position, 2.0, 0.06, 0.8)
 		get_tree().call_group("firefly_guide", "on_step")
+		_pay()
 	cleared.emit()
+
+
+## Hổ phách bật ra dọc bụi gai (mỗi viên 1), tự bay về Foxy
+func _pay() -> void:
+	var root := get_tree().current_scene if get_tree().current_scene else get_parent()
+	for i in amber:
+		var x := (float(i) + 0.5) / amber * width * 0.7 - width * 0.35
+		GameMaterials.spawn(root, to_global(Vector3(x, 1.2, 0.0)), GameMaterials.AMBER, 1, true)

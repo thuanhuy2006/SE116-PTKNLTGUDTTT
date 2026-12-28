@@ -33,6 +33,8 @@ const TIER_COLLIDER_SIZES := {
 ## sa thạch, Đầm lầy Vảy đầm); `material_kind` khác "auto" thì dùng loại đó
 @export var amber := 10
 @export_enum("auto", "amber", "sand_gem", "swamp_scale") var material_kind := "auto"
+## Viên rơi ra tự bay về Foxy (rương học chiêu – thiếu một viên là không đủ mở chiêu)
+@export var magnet := false
 ## Thêm một bình máu khi mở
 @export var heal := false
 @export var label_text := ""
@@ -427,7 +429,8 @@ func _sync_seal_visual() -> void:
 		_seal.visible = is_locked
 
 
-func unlock() -> void:
+## `silent`: mở khóa mà không báo (vào lại màn, khóa đã được giải từ lượt trước)
+func unlock(silent := false) -> void:
 	if not is_locked:
 		return
 	is_locked = false
@@ -459,7 +462,7 @@ func unlock() -> void:
 			_seal = null
 			_seal_rings.clear()
 			_seal_mats.clear()
-	if is_inside_tree():
+	if is_inside_tree() and not silent:
 		get_tree().call_group("hud", "flash_message", "Phong ấn %s đã vỡ — có thể mở rương!" % (label_text if label_text != "" else "kho báu"), 2.2)
 
 
@@ -573,7 +576,7 @@ func open() -> void:
 	_play_open_animation()
 	var scene_root := get_tree().current_scene if get_tree().current_scene else get_parent()
 	var kind := material_kind if material_kind != "auto" else GameMaterials.kind_for_node(self)
-	GameMaterials.spawn(scene_root, global_position + Vector3(0, 0.85, 0.65), kind, amber)
+	GameMaterials.spawn(scene_root, global_position + Vector3(0, 0.85, 0.65), kind, amber, magnet)
 	if heal:
 		var h := HealthPickup.new()
 		h.top_level = true

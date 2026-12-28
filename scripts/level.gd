@@ -217,6 +217,9 @@ func _ready() -> void:
 ## Vào màn từ đầu (không tiếp tục từ điểm lưu): checkpoint cạnh chỗ xuất phát tự kích hoạt, có hiệu ứng, ngay khi màn tải vừa đóng.
 ## Màn không có checkpoint gần đó (Đầm lầy – bắt đầu trên bè; hang Núi) thì thôi.
 const START_CHECKPOINT_RANGE := 8.0
+## Vừa sang màn này qua một lối đi dài (nửa sau Rừng đêm): lưu sẵn checkpoint này, KHÔNG thắp – thoát ngay lúc đó thì vào lại vẫn ở màn này,
+## còn Foxy đi tới nơi thì checkpoint vẫn bừng sáng như thường
+@export var arrival_checkpoint: NodePath
 
 func _start_checkpoint() -> void:
 	if not is_inside_tree() or get_tree().current_scene != self or player == null:
@@ -232,6 +235,12 @@ func _start_checkpoint() -> void:
 				or cp.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
 			best = cp
 	if best == null:
+		var ac := get_node_or_null(arrival_checkpoint)
+		var sm := _save_manager()
+		if ac and sm:
+			var r: Array = sm.call("checkpoint_of", scene_file_path)
+			if r.size() < 2 or str(r[0]) != scene_file_path:      # điểm lưu cũ còn ở nửa kia của map
+				sm.call("save_checkpoint", scene_file_path, String(ac.name))
 		return
 	while LoadingScreen.is_open():
 		await get_tree().process_frame
@@ -301,6 +310,8 @@ static func _save_manager() -> Node:
 ## Vào màn từ menu mà map này còn checkpoint đã lưu → bắt đầu ở đó
 func _apply_resume() -> void:
 	if not is_inside_tree() or get_tree().current_scene != self or scene_file_path == "":
+		return
+	if has_meta(&"via_portal"):      # bước vào từ màn bên cạnh (RegionTravel) – đã đứng đúng chỗ ở cổng
 		return
 	var sm := _save_manager()
 	if sm == null:

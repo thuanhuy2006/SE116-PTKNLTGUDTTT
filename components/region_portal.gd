@@ -19,6 +19,8 @@ extends Area3D
 ## false: không dựng bệ / đá / xoáy – thay bằng luồng sáng tràn ra từ hốc (đường hầm trong hốc cây, `tunnel_size`)
 @export var show_visual := true
 @export var tunnel_size := Vector2(3.4, 6.0)
+## true: không dựng hình gì – cổng nằm giữa một lối đi, Foxy cứ đi tiếp là sang màn kế (lối mòn cánh hoa sau Cây Trăng)
+@export var plain := false
 ## > 0: lần đầu Foxy tới gần trong bán kính này thì camera lia tới cổng một lần (báo đường đi tiếp)
 @export var announce_distance := 0.0
 ## Bật cổng khi nút nguồn phát tín hiệu `activate_signal` / có thuộc tính `activate_property` đúng (ví dụ miệng tượng
@@ -172,6 +174,8 @@ func _on_body_entered(b: Node3D) -> void:
 # ------------------------------------------------------------------ hình
 
 func _build_visual() -> void:
+	if plain:
+		return
 	if not show_visual:
 		_build_tunnel_glow()
 		return

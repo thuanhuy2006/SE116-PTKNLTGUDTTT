@@ -43,6 +43,8 @@ var _tail: Control
 var _text: RichTextLabel
 ## Sylph – bong bóng nổi trên đầu; null thì nổi giữa màn hình
 var _anchor: Node3D
+## Thứ câu nhắc nói tới (con ong vừa cướp ánh sáng) – chừa sáng, khoanh vòng nhịp; null thì thôi
+var _target: Node3D
 var _tip := Vector2.ZERO
 var _skip: Label
 var _tw: Tween
@@ -134,12 +136,13 @@ func warm(on: bool) -> void:
 		_text.text = DialogueBox.WARM_CHARS + "[b]" + DialogueBox.WARM_CHARS + "[/b]"
 
 
-## `anchor` = tinh linh đang hiện cạnh Foxy
-func open(step_id: String, speaker: Dictionary, text: String, anchor: Node3D = null) -> void:
+## `anchor` = tinh linh đang hiện cạnh Foxy, `target` = thứ cần chỉ cho người chơi thấy
+func open(step_id: String, speaker: Dictionary, text: String, anchor: Node3D = null, target: Node3D = null) -> void:
 	step = step_id
 	_t = 0.0
 	_open = true
 	_anchor = anchor
+	_target = target
 	var col: Color = speaker.get("color", Color.WHITE)
 	_name.text = str(speaker.get("name", ""))
 	_name.add_theme_color_override("font_color", col.darkened(0.4))
@@ -215,6 +218,12 @@ func _layout() -> void:
 		var feet := cam.unproject_position(_anchor.global_position)
 		focus = Vector3(feet.x - 40.0, (tip.y + feet.y) * 0.5, vs.y * 0.2)
 	_mat.set_shader_parameter(&"focus", focus)
+	var mark := Vector3.ZERO
+	if is_instance_valid(_target) and _target.is_inside_tree() and cam and not cam.is_position_behind(_target.global_position):
+		var at := cam.unproject_position(_target.global_position + Vector3.UP * 0.6)
+		if Rect2(Vector2.ZERO, vs).has_point(at):
+			mark = Vector3(at.x, at.y, vs.y * 0.105)
+	_mat.set_shader_parameter(&"mark", mark)
 	_tip = tip if _tip == Vector2.INF else _tip.lerp(tip, 0.25)
 	tip = _tip.round()
 	var b := _bubble.get_combined_minimum_size()

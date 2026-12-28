@@ -4,7 +4,8 @@
 			["sylph", "Foxy… Foxy ơi! Tớ là [b]Sylph[/b] – gió của khu rừng này. Bọn ngoài hành tinh hút gần hết sức của tớ rồi, nên trông tớ hơi… mờ mờ."],
 			["sylph", "[b]Lõi Sự sống[/b] nằm sâu trong kia, chỗ Cổ thụ Mẹ. Cậu giúp tớ lấy lại nó nha?"]
 		]},
-		"forest.bee_chase": {"mode": "toast", "once": true, "seconds": 2.4, "pages": [["sylph", "Nó cướp hết ánh sáng rồi! Đuổi theo!"]]},
+		"forest.guide_bee": {"mode": "guide", "press": "attack", "target": "light_thief",
+			"pages": [["sylph", "Tiêu diệt ong để lấy lại ánh sáng"]]},
 		"forest.guide_move": {"mode": "guide", "press": "move",
 			"pages": [["sylph", "Đi theo tớ nè! Bấm {move} để chạy."]],
 			"touch": [["sylph", "Đi theo tớ nè! Kéo {move} để chạy."]]},
@@ -54,7 +55,8 @@
 			["sylph", "Bác Smith! May quá, bác vẫn bình an!"],
 			["smith", "Ồ… ngài Sylph đấy ư? Từ lúc [b]Tên xâm lược[/b] đến, sương nuốt dần khu rừng, muôn thú đều trở nên điên loạn. Bác chỉ còn biết giữ cho lò rèn này đừng tắt lửa."],
 			["smith", "Nhìn dáng vẻ của cháu, chắc cháu là người của dòng tộc [b]Hộ Vệ[/b] đúng không? Năm xưa khi rèn vũ khí cho cha ông cháu, bác được gửi gắm cuốn [b]Bí kíp Hộ Vệ[/b] này."],
-			["smith", "Chiêu thức của cả dòng tộc nằm hết trong đó. Cháu giữ lấy! Phía trước là [b]Rừng nấm[/b], nhớ mở lồng đom đóm rồi hãy vào nhé!"]
+			["smith", "Chiêu thức của cả dòng tộc nằm hết trong đó. Trong [b]rương[/b] cạnh bác có ít Hổ phách, đủ để cháu học [b]một chiêu[/b] – thích chiêu nào thì tự chọn nhé!"],
+			["smith", "Phía trước là [b]Rừng nấm[/b], nhớ mở lồng đom đóm rồi hãy vào!"]
 		]},
 		"forest.lore_watchtower": {"mode": "play", "pages": [
 			["foxy", "(Chữ khắc trên bia mòn hết rồi… nhưng vẫn đọc được.)"],
@@ -179,7 +181,7 @@
 	},
 	"triggers": [
 		{"id": "forest.arrive", "on": "start", "scene": "forest_night.tscn"},
-		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest_night.tscn"},
+		{"id": "forest.mother_tree", "on": "near", "node": "Gameplay/Checkpoint07", "r": 9, "scene": "forest_night_2.tscn"},
 		{"id": "forest.arrive", "on": "start", "scene": "forest.tscn"},
 		{"id": "common.guide_skill", "on": "ready", "skill": "e"},
 		{"id": "common.guide_ult", "on": "ready", "skill": "ult"},
@@ -193,9 +195,8 @@
 		{"id": "forest.guide_attack", "on": "enemy", "class": "InfectedRabbit", "r": 8, "scene": "forest_night.tscn"},
 		{"id": "forest.guide_dash", "on": "enemy", "class": "InfectedRabbit", "r": 8, "state": "windup", "needs": "forest.guide_attack", "scene": "forest_night.tscn"},
 		{"id": "forest.guide_book", "on": "after", "match": "forest.smith_reward"},
-		{"id": "forest.guide_book", "on": "after", "match": "forest.smith_night", "scene": "forest_night.tscn"},
 		{"id": "forest.vines", "on": "near", "node": "Gameplay/Z1_BiaRung/VineWall_Z1", "r": 9, "scene": "forest.tscn"},
-		{"id": "forest.bee_chase", "on": "hint", "match": "Ong cướp hết ánh sáng", "always_hide": true},
+		{"id": "forest.guide_bee", "on": "hint", "match": "Ong cướp hết ánh sáng", "always_hide": true, "now": true},
 		{"id": "forest.vines_cut", "on": "flash", "match": "Dây leo đứt – lối đi đã mở"},
 		{"id": "forest.lore_watchtower", "on": "hint", "match": "Tháp Canh Gió", "always_hide": true},
 		{"id": "forest.squirrel_steal", "on": "flash", "match": "giành nụ hoa"},

@@ -3,7 +3,7 @@ extends Node3D
 
 ## Sương dày ban đêm phủ vùng `rect` (x0, z0, x1, z1 – mét thế giới) ở độ cao `floor_y`.
 ## Ban ngày tan dần. Khoét lỗ sáng quanh Foxy (bán kính `player_radius`) và quanh mọi node thuộc group
-## "fog_clearer" có hàm `fog_clear_points() -> Array[Vector4]` (x, z, bán kính, độ trong) – ví dụ đàn đom đóm.
+## "fog_clearer" có hàm `fog_clear_points() -> Array[Vector4]` (x, z, bán kính, độ trong; độ trong + 1 = ánh trăng, sương quanh lỗ ánh bạc) – ví dụ đàn đom đóm.
 ## Hai lớp mặt phẳng (thấp dày, cao mỏng) để nhìn từ camera nghiêng vẫn có chiều sâu.
 
 const SHADER := preload("res://assets/shaders/night_fog.gdshader")
@@ -185,7 +185,7 @@ func _process(delta: float) -> void:
 		_trail = pp if _trail == Vector3.INF or _trail.distance_to(pp) > 12.0 else _trail.lerp(pp, 1.0 - exp(-1.8 * delta))
 		var sw := get_tree().get_first_node_in_group("firefly_swarm") as FireflySwarm
 		if sw and sw.is_lit() and holes.size() < MAX_HOLES:
-			holes.append(Vector4(_trail.x, _trail.z, sw.radius() * 0.7, 0.8))
+			holes.append(Vector4(_trail.x, _trail.z, sw.radius() * 0.7, 0.8 + (1.0 if sw.moon_light else 0.0)))
 	var arr := PackedVector4Array()
 	arr.resize(MAX_HOLES)
 	for i in holes.size():

@@ -9,6 +9,7 @@ uniform vec3 deep : source_color = vec3(0.13, 0.17, 0.27);
 uniform vec3 mid : source_color = vec3(0.30, 0.36, 0.48);
 uniform vec3 crest : source_color = vec3(0.55, 0.63, 0.76);
 uniform vec3 warm : source_color = vec3(1.0, 0.74, 0.38);
+uniform vec3 moon : source_color = vec3(0.95, 0.86, 1.0);   // quanh lỗ sáng ánh trăng (holes[i].w cộng thêm 1)
 uniform float fade = 1.0;
 uniform float density = 1.0;
 uniform float rough = 0.35;     // 0,35 = êm (đang dùng), 1 = cuộn dữ như mây giông
@@ -35,7 +36,7 @@ uniform vec4 holes[64];
 
 varying vec2 g;       // điểm mặt đất sau điểm ảnh này
 varying vec2 slope;   // dời bao nhiêu mét ngang khi cao thêm 1 m
-varying vec2 sd;      // x = trong vùng sáng bao sâu (m, âm = ngoài), y = độ mạnh
+varying vec3 sd;      // x = trong vùng sáng bao sâu (m, âm = ngoài), y = độ mạnh, z = phần ánh trăng
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -44,14 +45,17 @@ void vertex() {
 	g = w.xz + slope * (ground_y - w.y);
 	float acc = 0.0;
 	float wsum = 0.0;
+	float msum = 0.0;
 	for (int i = 0; i < hole_count; i++) {
 		vec4 h = holes[i];
 		float s = h.z - length(g - h.xy);
 		float e = exp(clamp(s, -9.0, 9.0) * 1.6);
+		float mn = step(1.5, h.w);
 		acc += e;
-		wsum += e * h.w;
+		wsum += e * (h.w - mn);
+		msum += e * mn;
 	}
-	sd = vec2(log(max(acc, 1e-6)) / 1.6, wsum / max(acc, 1e-6));
+	sd = vec3(log(max(acc, 1e-6)) / 1.6, wsum / max(acc, 1e-6), msum / max(acc, 1e-6));
 }
 
 void fragment() {
@@ -76,7 +80,7 @@ void fragment() {
 	float s = sd.x + ((b - 0.5) * 2.4 + (a - 0.5) * 1.4) * mix(0.7, 1.0, rough) * smoothstep(1.5, -0.2, sd.x);
 	float open = smoothstep(-0.7, 1.0, s) * sd.y;
 	float scatter = exp(-max(-s, 0.0) / glow_len) * (1.0 - open * 0.55) * sd.y;
-	col = mix(col, col * 0.35 + warm * (0.36 + 0.34 * body), clamp(scatter * 0.72, 0.0, 1.0));
+	col = mix(col, col * 0.35 + mix(warm, moon, sd.z) * (0.36 + 0.34 * body), clamp(scatter * 0.72, 0.0, 1.0));
 	// trong vùng sáng vẫn vương vài sợi sương mỏng
 	float veil = smoothstep(0.55, 0.85, b) * 0.22 * (1.0 - smoothstep(0.5, 3.5, s));
 	float alpha = mix(dens * density, veil, open);
