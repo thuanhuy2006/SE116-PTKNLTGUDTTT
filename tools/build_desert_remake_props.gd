@@ -34,9 +34,6 @@ func _initialize() -> void:
 	# cầu thang đá xuống hầm: StoneStairs tự lắp mesh + va chạm
 	for n in ["stair_down", "stair_up"]:
 		_kit_mesh(n, load(KIT + "well_stone_material.tres"))
-	# phòng tập đánh Thú đội sọ (cuối hầm khu 4)
-	for n in ["strike_pillar", "training_ring"]:
-		_kit_mesh(n, load(KIT + "well_stone_material.tres"))
 	# đồ rải ngoài rìa map (builder tự rải bằng MultiMesh, không va chạm)
 	for n in ["edge_rock_a", "edge_rock_b", "edge_saguaro_a", "edge_saguaro_b"]:
 		_kit_mesh(n, load(KIT + "well_stone_material.tres"))

@@ -93,7 +93,7 @@ const A_WELL := Vector2(301.6, 168.3)
 ## các phòng ngầm: [tên, tâm, nửa cỡ, chỗ rơi, miệng gió]. B1–B3: đường ngầm ngắn của khu 4
 const ROOMS := [
 	["A", A0, A_HALF, A_DROP, A_WELL],
-	["B1", Vector2(328.0, 88.0), Vector2(31.0, 17.0), Vector2(295.0, 99.4), Vector2(360.0, 101.0)],
+	["B1", Vector2(328.0, 88.0), Vector2(31.0, 17.0), Vector2(295.0, 99.4), Vector2(361.2, 101.0)],
 ]
 ## Hầm dài khu 4 (B1): các phòng và hành lang nối liền [x, z, nửa rộng x, nửa rộng z]
 const TUNNEL := [
@@ -197,8 +197,10 @@ const PROPS_B1 := [
 	["torn_tent_small", 354.9, 75.5, -10, 0.95, 0.0, 0, 0], ["desert_extinguished_campfire", 354.3, 79.0, 0, 1.0, 0.0, 0, 0],
 	["desert_supply_pile", 356.9, 77.4, -70, 0.95, 0.0, 0, 0],
 	["pyramid_skeleton", 356.3, 81.9, 60, 1.1, 0.0, 0, 0], ["pyramid_torch", 350.4, 83.9, 0, 0.9, 0.0, 0, 0],
-	# phòng cuối
-	["pyramid_torch", 346.0, 95.8, 0, 1.0, 0.0, 0, 0], ["pyramid_torch", 359.2, 95.8, 0, 1.0, 0.0, 0, 0],
+	# phòng cuối (28/12): vài món đơn giản sát mép, giữa sân trống cho trận tinh anh
+	["pyramid_torch", 349.8, 95.6, 0, 1.0, 0.0, 0, 0], ["pyramid_torch", 355.4, 95.6, 0, 1.0, 0.0, 0, 0],
+	["ruin_pillar", 345.4, 97.2, 0, 1.0, 1.3, 0, 6], ["sandstone_boulder", 344.0, 103.6, 20, 0.75, 0.35, 0, 0],
+	["desert_pottery_group", 359.6, 95.9, 40, 1.05, 0.0, 0, 0], ["sandstone_boulder", 363.4, 97.2, 80, 0.7, 0.3, 0, 0],
 ]
 ## tọa độ lệch so với tâm phòng A
 const PROPS_A := [
@@ -958,16 +960,6 @@ func _build_props() -> void:
 	var gb := _group(g, "Ham_B1")
 	for i in PROPS_B1.size():
 		_put(gb, PROPS_B1[i], i)
-	_build_training_room(gb)
-
-
-func _build_training_room(parent: Node) -> void:
-	var ring := MeshInstance3D.new()
-	ring.name = "VongDa"
-	ring.mesh = load(KIT + "training_ring_mesh.res")
-	ring.position = Vector3(ELITE_B1.x, ground(ELITE_B1.x, ELITE_B1.y) + 0.01, ELITE_B1.y)
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add(parent, ring)
 
 
 # ================================================================ Foxy + HUD

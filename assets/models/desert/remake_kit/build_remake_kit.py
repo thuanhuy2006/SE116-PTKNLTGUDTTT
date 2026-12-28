@@ -737,50 +737,6 @@ def edge_tumble(k, rng, cz=0.48):
 PAINT_B, PAINT_G = (0.13, 0.46, 0.58), (0.98, 0.70, 0.22)
 
 
-def strike_pillar(k, rng):
-    """Cột cụt để quạt con thú đập vào: đế vuông hai bậc, ba thớt tròn, một vành sơn xanh – vàng, ngọn gãy."""
-    k.block(Matrix.Translation((0, 0, 0.10)), (1.75, 1.75, 0.34), worn(0.86, -0.05), 0.06, 0.02, rng)
-    k.block(Matrix.Rotation(0.03, 4, "Z") @ Matrix.Translation((0, 0, 0.36)), (1.46, 1.46, 0.22), worn(0.96, -9), 0.05, 0.015, rng)
-    N = 14
-    for z0, z1, r, kind in ((0.46, 0.98, 0.60, ""), (1.00, 1.28, 0.60, "b"), (1.29, 1.39, 0.62, "g"), (1.41, 2.05, 0.60, "top")):
-        a0 = rng.uniform(0, 1)
-        rings = []
-        e = 0.05 if kind != "g" else 0.02
-        for z, q in ((z0, r - e), (z0 + e, r), (z1 - e, r), (z1, r - e)):
-            ring = []
-            for i in range(N):
-                a = a0 + 2 * math.pi * i / N
-                h = (0.26 * math.sin(a + 0.6) + 0.10 * math.sin(a * 3 + 1) + rng.uniform(-0.05, 0.05)) if kind == "top" and z > z0 + 0.1 else 0.0
-                q2 = q - (0.07 if i % 7 == 3 and kind in ("", "top") else 0.0)
-                ring.append(k.bm.verts.new((math.cos(a) * q2, math.sin(a) * q2, z + h)))
-            rings.append(ring)
-        fs = []
-        for A, B in zip(rings, rings[1:]):
-            for i in range(N):
-                fs.append(k.bm.faces.new([A[i], A[(i + 1) % N], B[(i + 1) % N], B[i]]))
-        mid = k.bm.verts.new((0, 0, z1 - (0.10 if kind == "top" else 0.0)))
-        fs += [k.bm.faces.new([rings[-1][i], rings[-1][(i + 1) % N], mid]) for i in range(N)]
-        for f in fs:
-            f.normal_update()
-        if kind in ("b", "g"):
-            c = PAINT_B if kind == "b" else PAINT_G
-            k.paint(fs, lambda co, f, c=c: mix(c, STONE_S, 0.22 + 0.7 * max(0.0, noise.noise(co * 3.1))))
-        else:
-            k.paint(fs, worn(rng.uniform(0.92, 1.02), -9))
-    for x, y, q in ((0.98, 0.42, 0.17), (-0.86, -0.66, 0.13)):     # mảnh vỡ dưới chân
-        k.block(Matrix.Translation((x, y, q * 0.45)) @ Matrix.Rotation(rng.uniform(0, 3), 4, "Z"), (q * 2, q * 1.5, q * 1.2), worn(0.94, -9), 0.03, 0.03, rng)
-
-
-def training_ring(k, rng):
-    """Vòng đá lát chìm giữa phòng: chỗ con thú đứng và quay về."""
-    n = 16
-    for i in range(n):
-        if i in (5, 12):
-            continue
-        t = 2 * math.pi / n
-        arc(k, t * i + 0.014, t * (i + 1) - 0.014, 1.95, 2.35 + rng.uniform(-0.04, 0.05), -0.2, 0.045 + rng.uniform(-0.012, 0.010), worn(rng.uniform(0.80, 0.96), -0.1), rng, 0.03, 4, 0.012)
-
-
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bone, rock = material("GiantBone", 0.82), material("WellStone", 0.9)
 import sys
@@ -794,7 +750,6 @@ for name, build, mat in (("giant_ribcage", ribcage, bone), ("giant_skull", lambd
                          ("edge_rubble", edge_rubble, rock),
                          ("edge_saguaro_a", lambda k, r: edge_saguaro(k, r, [(1.25, 0.35, 0.72, 1.05, 0.20), (1.72, 3.35, 0.60, 0.72, 0.18)], 3.3, 0.36), rock),
                          ("edge_saguaro_b", lambda k, r: edge_saguaro(k, r, [(0.95, 2.6, 0.58, 0.66, 0.18)], 2.3, 0.33), rock),
-                         ("strike_pillar", strike_pillar, rock), ("training_ring", training_ring, rock),
                          ("edge_agave", edge_agave, rock), ("edge_tumble", edge_tumble, rock),
                          ("edge_tumble_roll", lambda k, r: edge_tumble(k, r, 0.0), rock)):      # gốc ở tâm: cỏ lăn theo gió
     if ONLY and name not in ONLY:

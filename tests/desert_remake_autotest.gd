@@ -1120,13 +1120,16 @@ func t_khu4() -> void:
 	var at0: Vector3 = first.global_position
 	var tries := 0
 	var slam1 := false
-	while tries < 3 and not slam1:               # bọ hung bước lệch nửa bước trước lúc quạt tới thì trượt cột hẹp
+	var pace: float = first.move_speed
+	first.move_speed = 0.0                       # chỗ đứng của bầy đổi theo đồng hồ thật: để nó bước thì lúc trúng lúc trượt cột hẹp
+	while tries < 3 and not slam1:
 		tries += 1
 		first.hp = first.max_hp
 		first._wall_dmg_ms = -100000
 		first._steady_t = 0.0
 		await hit.call(first, &"Fan", at0, Vector3(-1, 0, 0), 1.6)
 		slam1 = await until(func() -> bool: return first.state == ForestEnemy.State.STUN and first.hp < first.max_hp - 10.0, 0.4)
+	first.move_speed = pace
 	check(slam1, "phòng 1: quạt từ lối vào, con đầu văng trúng cột và choáng (nhát thứ %d)" % tries)
 	# đang choáng thì ghì đất: quạt vẫn ăn sát thương nhưng không đẩy; hết choáng lại đẩy được
 	await until(func() -> bool: return first._knock.length() < 0.2, 1.0)
@@ -1180,6 +1183,8 @@ func t_khu4() -> void:
 	await secs(0.2)
 	check(e.global_position.distance_to(mid) < 0.15 and not e.is_exposed() and e.state != ForestEnemy.State.STUN, "Quạt, lốc, Búa đều không xô được nó, không làm nó choáng (xê dịch %.2f m)" % e.global_position.distance_to(mid))
 	check(lv.get_node("Props/Ham_B1").get_children().filter(func(n) -> bool: return String(n.name).begins_with("CotTap")).is_empty(), "phòng cuối không còn ba cột")
+	var clear := lv.get_node("Props/Ham_B1").get_children() + [lid]
+	check(clear.all(func(n) -> bool: return Vector2(n.global_position.x - e.home.x, n.global_position.z - e.home.z).length() > 6.0), "quanh chỗ con thú đứng 6 m không có vật nào")
 	var ate := []
 	for w: StringName in [&"Sword", &"Gun", &"Hammer", &"Fan"]:
 		await until(func() -> bool: return not e.is_exposed(), 6.0)
@@ -1272,7 +1277,7 @@ func t_khu4() -> void:
 		await until(func() -> bool: return e.shot.mode != 2, 1.0)
 		steer(Vector2.ZERO)
 	var n0: int = e.shot.slams
-	await roar.call(Vector3(355.0, 0.05, 104.2), Vector3(348.6, 0.1, 104.2), "")
+	await roar.call(Vector3(355.0, 0.05, 100.4), Vector3(348.6, 0.1, 100.4), "")
 	check(e.shot.slams == n0 + 1 and hp() == 86 and f.global_position.x < 345.5, "gầm cát: cuốn Foxy đập vách, mất 14 (máu %d, tới x %.1f)" % [hp(), f.global_position.x])
 	check(await until(func() -> bool: return f.fsm.current_state.name == "Idle", 1.5) and f.get_node_or_null("StunStars") == null, "choáng ngắn rồi điều khiển lại được, không sót sao choáng")
 	await roar.call(Vector3(352.6, 0.05, 103.0), Vector3(352.6, 0.1, 96.8), "")
