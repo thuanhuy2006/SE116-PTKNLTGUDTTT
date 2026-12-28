@@ -60,6 +60,7 @@ func _init() -> void:
 	display_name = "Thú đội sọ"
 	model_path = "res://assets/models/enemies/desert/skull_beast/skull_beast.glb"
 	size_class = SizeClass.LARGE
+	steady_time = 0.0   # có luật choáng riêng (chỉ choáng khi đập vào cột)
 	max_hp = 3.0                 # ba ô, mỗi nhát trúng lõi mất đúng một ô
 	damage = 14
 	move_speed = 2.6

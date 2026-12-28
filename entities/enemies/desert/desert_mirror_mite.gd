@@ -158,7 +158,7 @@ func is_exposed() -> bool:
 
 ## Gió thổi bật gương: ngã ngửa lộ bụng
 func expose() -> void:
-	if _exposed or state == State.DEAD or not active:
+	if _exposed or is_steady() or state == State.DEAD or not active:
 		return
 	_release_token()
 	velocity = Vector3.ZERO

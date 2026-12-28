@@ -351,6 +351,8 @@ func t_pits() -> void:
 	big.set("_buried", false)
 	big.call("_react_stun", 0.2)
 	await secs(0.6)
+	check(big.is_steady(), "Bọ cạp vừa tỉnh choáng thì đứng vững")
+	big._steady_t = 0.0
 	big.global_position = c + Vector3(2.2, 0.2, 0.0)
 	big.weapon_react(&"fan_push", Vector3(-17, 0, 0), 0.4)
 	check(await until(func() -> bool: return pit._held.has(big.get_instance_id()), 2.0), "Bọ cạp bị đẩy vào thì kẹt")
@@ -977,6 +979,7 @@ func t_slam() -> void:
 			var at := rk.global_position as Vector3
 			foe.set_physics_process(false)
 			foe.hp = foe.max_hp
+			foe._steady_t = 0.0          # vừa choáng ở cây trước, bỏ qua lúc đứng vững
 			foe.global_position = at + side * 3.6
 			foe.velocity = Vector3.ZERO
 			put(at.x + side.x * 5.2, at.z + side.z * 5.2)
@@ -1121,6 +1124,7 @@ func t_khu4() -> void:
 		tries += 1
 		first.hp = first.max_hp
 		first._wall_dmg_ms = -100000
+		first._steady_t = 0.0
 		await hit.call(first, &"Fan", at0, Vector3(-1, 0, 0), 1.6)
 		slam1 = await until(func() -> bool: return first.state == ForestEnemy.State.STUN and first.hp < first.max_hp - 10.0, 0.4)
 	check(slam1, "phòng 1: quạt từ lối vào, con đầu văng trúng cột và choáng (nhát thứ %d)" % tries)
@@ -1137,6 +1141,13 @@ func t_khu4() -> void:
 	await secs(0.6)
 	check(first.is_braced() and first.hp < first.max_hp and first.global_position.distance_to(stay) < 0.4, "bọ hung đang choáng: quạt mất máu mà không văng (xê dịch %.2f m)" % first.global_position.distance_to(stay))
 	await until(func() -> bool: return first.state != ForestEnemy.State.STUN, 4.0)
+	stay = first.global_position
+	first.set_physics_process(false)
+	await secs(0.3)
+	first.set_physics_process(true)
+	first.weapon_react(&"fan_push", Vector3(-17.0, 0, 0))
+	check(first.is_steady() and first._slam_t <= 0.0, "vừa tỉnh choáng thì đứng vững, quạt không hất văng")
+	first._steady_t = 0.0
 	stay = first.global_position
 	first.weapon_react(&"fan_push", Vector3(-17.0, 0, 0))
 	await secs(0.5)

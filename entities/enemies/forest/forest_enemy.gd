@@ -27,6 +27,7 @@ signal purified(enemy: ForestEnemy)
 enum State { IDLE, PATROL, CHASE, WINDUP, ATTACK, RECOVER, STUN, RETURN, DEAD }
 enum SizeClass { SMALL, MEDIUM, LARGE, ELITE }
 
+const STEADY_OUTLINE := preload("res://assets/shaders/enemy_steady_outline.tres")   # viền quái đang đứng vững
 const MAX_ATTACKERS := 2
 const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 const SUPPORT_FX := preload("res://entities/enemies/support_fx.gd")
@@ -82,6 +83,15 @@ const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 ## (quái nhỏ ~7 m → ~3,5 m, quái vừa ~4 m → ~2 m); gió Hold cuốn quái theo chậm hơn nên cũng ngắn lại
 @export var fan_push_scale := 0.7
 @export var wall_slam_stun := 1.8
+## ĐỨNG VỮNG (28/12/2026): vừa tỉnh choáng thì tối đa chừng này giây không choáng lại, không bị ngắt đòn, Quạt chỉ xê dịch nhẹ – quái
+## kịp đánh trả thay vì làm bao cát. Đánh xong một đòn là hết sớm. 0 = tắt. Tinh anh có luật riêng, không dùng
+@export var steady_time := 4.0
+## Quạt / Búa đẩy quái đang đứng vững chỉ còn chừng này lần
+@export var steady_push := 0.3
+## Vừa bị ngắt đòn thì trong chừng này giây, đòn kế không bị ngắt nữa
+@export var interrupt_guard := 3.0
+## Búa chỉ hất tung / kéo dài choáng được trong chừng này giây đầu của một lần choáng (trước đây hất lại mãi không dứt)
+@export var juggle_time := 1.2
 ## Rơi xuống đất sau khi bị hất tung / thả khỏi lốc: choáng chừng này giây (quái vừa +0,2 s)
 @export var land_stun := 1.0
 ## Bị BÚA hất tung thì choáng khi rơi chỉ bằng chừng này lần `land_stun` (12/2026: Búa đã mạnh – 0,7 s)
@@ -204,6 +214,9 @@ var _no_stars_once := false
 var _slump := false          # choáng do đập vào vật: gục nghiêng (`_pose_update`)
 var _slump_side := 1.0
 var _dazed := false          # đang choáng thật (có sao) – khác cú khựng ngắn lúc bị ngắt đòn
+var _steady_t := 0.0         # đang đứng vững (xem `steady_time`)
+var _steady_glow := 0.0      # độ sáng viền báo đang đứng vững
+var _guard_t := 0.0          # vừa bị ngắt đòn: đòn kế không bị ngắt
 var _brace_t := 0.0          # đang ghì đất chống gió Quạt
 var _airborne := false       # đang bay (bị hất / thả rơi) – chạm đất thì choáng
 var _air_time := 0.0
@@ -1182,6 +1195,10 @@ func _physics_process(delta: float) -> void:
 		_attack_cd -= delta
 	if _thorn_cd > 0.0:
 		_thorn_cd -= delta
+	if _guard_t > 0.0:
+		_guard_t -= delta
+	if _steady_t > 0.0 or _steady_glow > 0.0:
+		_steady_update(delta)
 	if _respawn_cd > 0.0:
 		_respawn_cd = maxf(_respawn_cd - delta, 0.0)
 	if global_position.y < home.y - 12.0 or global_position.y < -60.0:
@@ -1246,6 +1263,14 @@ func _set_state(s: State) -> void:
 	# Hết một lượt đánh (hồi chiêu / choáng xong) → chờ hồi đòn mới được báo đòn tiếp
 	if (state == State.RECOVER or state == State.STUN) and s != state:
 		_attack_cd = attack_cooldown
+	if state == State.STUN and s != State.STUN and s != State.DEAD and _dazed:
+		_steady_begin()
+	elif s == State.DEAD and _steady_t > 0.0:
+		_steady_t = 0.0
+		_steady_glow = 0.0
+		_steady_update(0.0)   # tắt viền
+	elif state == State.ATTACK and s != State.ATTACK and _steady_t > 0.0:
+		_steady_t = minf(_steady_t, 0.3)       # đánh xong một đòn là lại choáng được
 	# choáng → vòng sao quay trên đầu (thay dòng chữ "… – choáng!"); quái tự có sao riêng (Lợn rừng: _stars) thì thôi
 	if s == State.STUN and state != State.STUN and not ("_stars" in self) and not _no_stars_once:
 		StunStars.attach(self, alert_height() - 0.35)
@@ -1777,8 +1802,9 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 			_knock = d.normalized() * knockback_strength * float(HIT_KNOCK_BY_WEAPON.get(_hit_weapon(), 1.0))
 	# đòn nặng ngắt báo đòn của quái nhỏ – trừ đạn Súng (12/2026: Súng bắn nhanh + xa, không được ngắt đòn).
 	# Quái hỗ trợ KHÔNG bị ngắt (muốn dừng hỗ trợ phải hạ nó).
-	if interruptible and heavy and role != Role.SUPPORT and (state == State.WINDUP or state == State.ATTACK) and size_class == SizeClass.SMALL \
+	if interruptible and heavy and _can_interrupt() and role != Role.SUPPORT and (state == State.WINDUP or state == State.ATTACK) and size_class == SizeClass.SMALL \
 			and _hit_weapon() != &"Gun":
+		_guard_t = interrupt_guard
 		_release_token()
 		_set_state(State.RECOVER)
 		_state_time = recover_time * 0.4
@@ -1850,6 +1876,18 @@ func weapon_react(kind: StringName, vel: Vector3, stun_hint := 0.0) -> bool:
 		if first:
 			_brace_fx(vh.normalized())
 		return true
+	if is_steady() and not (kind == &"fan_push" and _pushed_into_pit(vh)):
+		# đứng vững: ghì lại, chỉ xê dịch nhẹ, không văng vào vật, không bị nhấc / hất tung
+		_knock = vh * steady_push * (_push_factor() if kind != &"fan_pull" else 0.4)
+		_knock_decay = 26.0
+		_slam_t = 0.0
+		if first:
+			_brace_fx(vh.normalized())
+		return true
+	if kind in [&"hammer", &"hammer_launch", &"hammer_slam", &"launch"] and _juggle_over():
+		if first and not _airborne:
+			_brace_fx(vh.normalized())
+		return true
 	if size_class == SizeClass.ELITE:
 		if first and kind in [&"hammer_launch", &"hammer_slam"] and state == State.WINDUP:
 			flash(Color(1.0, 0.9, 0.5), 0.15)
@@ -1918,7 +1956,7 @@ func weapon_react(kind: StringName, vel: Vector3, stun_hint := 0.0) -> bool:
 func apply_stun(duration: float, _knockdown := false) -> void:
 	if not weapon_reactions or state == State.DEAD or duration <= 0.0:
 		return
-	if size_class == SizeClass.ELITE:
+	if size_class == SizeClass.ELITE or is_steady() or _juggle_over():
 		return
 	if _airborne:
 		_land_bonus = maxf(_land_bonus, duration)
@@ -1929,6 +1967,55 @@ func apply_stun(duration: float, _knockdown := false) -> void:
 ## Quạt (Foxy3D.apply_enemy_displacement gọi khi đang cầm Quạt / có gió) – đã xử lý trong weapon_react
 func apply_wind_impulse(_vel: Vector3) -> void:
 	pass
+
+
+## Đang đứng vững sau khi tỉnh choáng (`steady_time`)
+func is_steady() -> bool:
+	return _steady_t > 0.0
+
+
+## Đã bị khống chế đủ lâu trong lần choáng này
+func _juggle_over() -> bool:
+	return state == State.STUN and _state_time > juggle_time
+
+
+## Quạt đúng hướng miệng hố cát (group "sand_pit") khi đứng sát hố: quái nhỏ đang đứng vững cũng rơi – hố giết hẳn chứ không làm choáng
+func _pushed_into_pit(push: Vector3) -> bool:
+	if size_class != SizeClass.SMALL or push.length_squared() < 1.0:
+		return false
+	for pit: Node3D in get_tree().get_nodes_in_group("sand_pit"):
+		var d := pit.global_position - global_position
+		if absf(d.y) > 3.0:
+			continue
+		d.y = 0.0
+		if d.length() < float(pit.get("radius")) + 2.0 and d.normalized().dot(push.normalized()) > 0.6:
+			return true
+	return false
+
+
+func _can_interrupt() -> bool:
+	return _steady_t <= 0.0 and _guard_t <= 0.0
+
+
+## Tỉnh choáng: lắc mình bật dậy, có viền sáng quanh thân, đánh trả sớm
+func _steady_begin() -> void:
+	if steady_time <= 0.0 or size_class == SizeClass.ELITE or not weapon_reactions:
+		return
+	_steady_t = steady_time
+	_attack_cd = minf(_attack_cd, 0.3)
+	_brace_t = 0.3
+	_burst(Color(0.95, 0.75, 0.4), 6)
+
+
+func _steady_update(delta: float) -> void:
+	_steady_t = maxf(_steady_t - delta, 0.0)
+	_steady_glow = move_toward(_steady_glow, 1.0 if _steady_t > 0.0 else 0.0, delta * 5.0)
+	if _tint_mat == null:
+		return
+	if _body_merged:
+		_tint_mat.next_pass = STEADY_OUTLINE if _steady_t > 0.0 else null
+	else:
+		_tint_mat.set_shader_parameter("steady", _steady_glow)
 
 
 func _push_factor() -> float:
@@ -1980,7 +2067,8 @@ func _knock_push(h: Vector3, decay: float) -> void:
 func _interrupt(t: float) -> void:
 	if size_class >= SizeClass.LARGE:
 		return
-	if state == State.WINDUP or state == State.ATTACK:
+	if (state == State.WINDUP or state == State.ATTACK) and _can_interrupt():
+		_guard_t = interrupt_guard
 		flash(Color(1.0, 0.9, 0.5), 0.12)
 		_react_stun(t, false)
 
@@ -2120,6 +2208,8 @@ func _check_wall_slam(speed: float) -> void:
 
 func _wall_slam(normal: Vector3, other: ForestEnemy) -> void:
 	_slam_t = 0.0
+	if is_steady():
+		return
 	var hit_dir := -normal if normal.length_squared() > 0.01 else forward()
 	var was_dazed := is_braced()
 	_burst(Color(0.8, 0.7, 0.55), 12)
@@ -2133,7 +2223,7 @@ func _wall_slam(normal: Vector3, other: ForestEnemy) -> void:
 		_react_stun(wall_slam_stun)
 		if not was_dazed:
 			_slam_mark(hit_dir, true)
-	if other != null and other.weapon_reactions and other.state != State.DEAD:
+	if other != null and other.weapon_reactions and other.state != State.DEAD and not other.is_steady():
 		if other._wall_dmg_ready():
 			other.take_hit(wall_slam_damage * 0.4, hit_dir)
 		if other.state != State.DEAD:
