@@ -81,7 +81,7 @@ const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 ## Hệ số tốc độ bị Quạt đẩy (nhát quạt, gió Hold, gió xoay) – 12/2026 bản 5: 0,7 → quãng văng còn ~½
 ## (quái nhỏ ~7 m → ~3,5 m, quái vừa ~4 m → ~2 m); gió Hold cuốn quái theo chậm hơn nên cũng ngắn lại
 @export var fan_push_scale := 0.7
-@export var wall_slam_stun := 1.2
+@export var wall_slam_stun := 1.8
 ## Rơi xuống đất sau khi bị hất tung / thả khỏi lốc: choáng chừng này giây (quái vừa +0,2 s)
 @export var land_stun := 1.0
 ## Bị BÚA hất tung thì choáng khi rơi chỉ bằng chừng này lần `land_stun` (12/2026: Búa đã mạnh – 0,7 s)
@@ -201,6 +201,10 @@ var _stagger := 0.0
 ## --- phản ứng vũ khí (weapon_react) ---
 var _stun_len := -1.0        # thời lượng choáng riêng của lần choáng này (−1 = stun_duration())
 var _no_stars_once := false
+var _slump := false          # choáng do đập vào vật: gục nghiêng (`_pose_update`)
+var _slump_side := 1.0
+var _dazed := false          # đang choáng thật (có sao) – khác cú khựng ngắn lúc bị ngắt đòn
+var _brace_t := 0.0          # đang ghì đất chống gió Quạt
 var _airborne := false       # đang bay (bị hất / thả rơi) – chạm đất thì choáng
 var _air_time := 0.0
 var _land_bonus := 0.0
@@ -996,6 +1000,22 @@ func _pose_update(delta: float) -> void:
 		_pose.scale = sc
 		_pose.position = pos
 		return
+	if _brace_t > 0.0:
+		_brace_t -= delta
+		var b := clampf(_brace_t / 0.3, 0.0, 1.0)
+		_pose.scale = Vector3(1.0 + 0.12 * b, 1.0 - 0.20 * b, 1.0 + 0.12 * b)
+		_pose.position = Vector3(sin(_brace_t * 95.0) * 0.05 * b, 0.0, 0.0)
+		_pose.rotation = Vector3(0.0, 0.0, sin(_brace_t * 80.0) * 0.05 * b)
+		return
+	if _slump and state == State.STUN and size_class != SizeClass.ELITE:
+		# đập vào vật: bẹp dí một nhịp rồi gục nghiêng, lắc lư
+		var a := _state_time
+		var sq := exp(-a * 9.0)
+		var s := minf(delta * 16.0, 1.0)
+		_pose.scale = _pose.scale.lerp(Vector3(1.06 + 0.3 * sq, 0.86 - 0.36 * sq, 1.06 + 0.3 * sq), s)
+		_pose.rotation = _pose.rotation.lerp(Vector3(0.12, 0.0, _slump_side * (0.42 + 0.06 * sin(a * 7.0))), s)
+		_pose.position = _pose.position.lerp(Vector3.ZERO, s)
+		return
 	var t := minf(delta * 12.0, 1.0)
 	_pose.rotation = _pose.rotation.lerp(Vector3.ZERO, t)
 	_pose.scale = _pose.scale.lerp(Vector3.ONE, t)
@@ -1229,9 +1249,11 @@ func _set_state(s: State) -> void:
 	# choáng → vòng sao quay trên đầu (thay dòng chữ "… – choáng!"); quái tự có sao riêng (Lợn rừng: _stars) thì thôi
 	if s == State.STUN and state != State.STUN and not ("_stars" in self) and not _no_stars_once:
 		StunStars.attach(self, alert_height() - 0.35)
+	_dazed = s == State.STUN and (_dazed or not _no_stars_once)
 	_no_stars_once = false
 	_role_on_state(s)
 	if s != State.STUN:
+		_slump = false
 		_stun_len = -1.0
 		if _airborne or _lift_t > 0.0:
 			_airborne = false
@@ -1748,7 +1770,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if hp <= 0.0:
 		_die(hit_dir)
 		return
-	if not knockback_immune and heavy and shield_hp <= 0.0:
+	if not knockback_immune and heavy and shield_hp <= 0.0 and not (is_braced() and _hit_weapon() == &"Fan"):
 		var d := hit_dir
 		d.y = 0.0
 		if d.length_squared() > 0.0001:
@@ -1824,6 +1846,10 @@ func weapon_react(kind: StringName, vel: Vector3, stun_hint := 0.0) -> bool:
 		return true
 	var vh := Vector3(vel.x, 0.0, vel.z)
 	var first := _react_first(kind)
+	if kind == &"fan_push" and is_braced():
+		if first:
+			_brace_fx(vh.normalized())
+		return true
 	if size_class == SizeClass.ELITE:
 		if first and kind in [&"hammer_launch", &"hammer_slam"] and state == State.WINDUP:
 			flash(Color(1.0, 0.9, 0.5), 0.15)
@@ -1920,6 +1946,19 @@ func _armored() -> bool:
 	return ("armor" in self) and float(get("armor")) > 0.0
 
 
+## GHÌ ĐẤT (12/2026): quái đang choáng nằm bẹp xuống, gió Quạt không đẩy đi được (vẫn ăn sát thương) – choáng là lúc để đánh,
+## không phải lúc để nó trượt khỏi tầm. Đang bị hất tung / lốc nhấc thì không tính; cú khựng ngắn lúc bị ngắt đòn cũng không tính.
+func is_braced() -> bool:
+	return state == State.STUN and _dazed and not _airborne and _lift_t <= 0.0
+
+
+## Bị quạt lúc đang ghì đất: bẹp xuống, rung tại chỗ, bụi tung sát chân
+func _brace_fx(_wind: Vector3) -> void:
+	_brace_t = 0.3
+	_burst(Color(0.78, 0.68, 0.52), 6)
+	Sfx.play_3d(&"land", global_position, -2.0, 0.08, 0.75)
+
+
 ## Mỗi cú (cùng loại) chỉ tính một lần trong 0,25 s (15 khung vật lý ở 60 Hz – quy theo tần số vật lý đang dùng)
 ## – Foxy gọi displacement 2 lần / cú, lốc gọi mỗi khung hình
 func _react_first(kind: StringName) -> bool:
@@ -1953,6 +1992,7 @@ func _react_stun(t: float, stars := true) -> void:
 	_release_token()
 	if state == State.STUN:
 		_stun_len = maxf(_stun_total(), _state_time + t)
+		_dazed = _dazed or stars
 		return
 	_no_stars_once = not stars
 	_set_state(State.STUN)
@@ -2038,6 +2078,7 @@ func _land() -> void:
 	_land_mult = 1.0
 	_land_bonus = 0.0
 	_stun_len = _state_time + t
+	_dazed = true
 	StunStars.attach(self, alert_height() - 0.35)
 	_burst(Color(0.75, 0.65, 0.5), 10)
 	shake_camera(0.08)
@@ -2080,6 +2121,7 @@ func _check_wall_slam(speed: float) -> void:
 func _wall_slam(normal: Vector3, other: ForestEnemy) -> void:
 	_slam_t = 0.0
 	var hit_dir := -normal if normal.length_squared() > 0.01 else forward()
+	var was_dazed := is_braced()
 	_burst(Color(0.8, 0.7, 0.55), 12)
 	shake_camera(0.14)
 	Sfx.play_3d(&"hammer_slam", global_position, -1.0, 0.05, 1.25)
@@ -2089,13 +2131,44 @@ func _wall_slam(normal: Vector3, other: ForestEnemy) -> void:
 	_knock_decay = 30.0
 	if state != State.DEAD:
 		_react_stun(wall_slam_stun)
+		if not was_dazed:
+			_slam_mark(hit_dir, true)
 	if other != null and other.weapon_reactions and other.state != State.DEAD:
 		if other._wall_dmg_ready():
 			other.take_hit(wall_slam_damage * 0.4, hit_dir)
 		if other.state != State.DEAD:
 			if other.size_class != SizeClass.ELITE:
+				var o_dazed := other.is_braced()
 				other._knock_push(hit_dir * 6.0 * other._push_factor(), 18.0)
 				other._react_stun(wall_slam_stun * 0.8)
+				if not o_dazed:
+					other._slam_mark(hit_dir, false)
+
+
+## Dấu hiệu riêng của "bị đẩy đập vào vật → choáng" (28/12/2026), khác hẳn đòn thường: chữ CHOÁNG!, tiếng đá + chuông, khựng ngắn,
+## sao to, quái gục nghiêng tới khi tỉnh. Mỗi lần choáng một chữ. `main` = con đập vào vật; false = con bị nó văng trúng.
+func _slam_mark(hit_dir: Vector3, main: bool) -> void:
+	if state != State.STUN or not _dazed or not is_inside_tree():
+		return
+	_slump = true
+	_slump_side = 1.0 if right_of(hit_dir) else -1.0
+	if not ("_stars" in self):
+		StunStars.attach(self, alert_height() - 0.35).size = 1.7
+	if show_damage_numbers:
+		var dn := DAMAGE_NUMBERS.of(get_tree())
+		if dn:
+			dn.call("text", global_position + Vector3.UP * (scaled_height() + 1.25), "CHOÁNG!", Color(1.0, 0.82, 0.18), 27, true)
+	if not main:
+		return
+	Sfx.play_3d(&"stone_break", global_position, 0.0, 0.05, 0.72)
+	Sfx.play_3d(&"bell_chime", global_position, -7.0, 0.04, 1.75)
+	var cv := _player.get_node_or_null("CombatFeelVfx") if _player != null and is_instance_valid(_player) else null
+	if cv:
+		cv.call("trigger_hitstop", 0.09, 0.05)
+
+
+func right_of(d: Vector3) -> bool:
+	return forward().cross(d).y > 0.0
 
 
 func _wall_dmg_ready() -> bool:

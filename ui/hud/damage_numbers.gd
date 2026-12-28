@@ -76,8 +76,9 @@ func pop(world: Vector3, value: float, prefix: String, col: Color, size: int, ke
 
 
 ## Chữ nổi (LỘ DIỆN!, VỠ KHIÊN!, PHẢN!…)
-func text(world: Vector3, msg: String, col: Color, size := 20) -> void:
-	var l := _acquire_label(msg.trim_suffix("!"), col, size + 2)
+## `big`: dấu hiệu quan trọng (CHOÁNG!) – to, tia lóe phía sau, giữ dấu "!"
+func text(world: Vector3, msg: String, col: Color, size := 20, big := false) -> void:
+	var l := _acquire_label(msg if big else msg.trim_suffix("!"), col, size + 2, big)
 	_entries.append({"label": l, "world": world, "value": 0.0, "prefix": "", "suffix": "", "key": 0, "age": 0.0, "jx": 0.0})
 	visible = true
 	set_process(true)
