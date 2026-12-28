@@ -1120,20 +1120,8 @@ func _build_gameplay() -> void:
 		var e := fg.get_child(-1)
 		e.set("leash_radius", 30.0)
 		e.set("detect_radius", 9.0)
-	# hạ hết quái Bãi xương → camera lia tới, rương ở chân vách hết phong ấn. Không chặn đường
-	var done2 := Node.new()
-	done2.name = "HaHetQuai"
-	done2.set_script(load("res://components/desert/foe_down_source.gd"))
-	_add(k2, done2)
-	var foes2: Array[NodePath] = []
-	for e in fg.get_children():
-		foes2.append(done2.get_path_to(e))
-	done2.set("foes", foes2)
-	var box2 := _chest(k2, "Ruong_BaiXuong", "gold", CHEST_2, 14, 0.0)
-	var src2: Array[NodePath] = [box2.get_path_to(done2)]
-	box2.set("unlock_sources", src2)
-	box2.set("locked_hint", "Rương bị phong ấn, phải hạ hết quái ở Bãi xương trước")
-	done2.set("focus", done2.get_path_to(box2))
+	# rương thưởng ở chân vách: mở lúc nào cũng được, không phong ấn, không lia camera (góp ý 28/12)
+	_chest(k2, "Ruong_BaiXuong", "gold", CHEST_2, 14, 0.0)
 	# --- khu 3: hai bậc vách, chân mỗi bậc có sẵn một cột lốc cát cuốn lên bậc trên. Không quái, không cơ quan
 	var k3 := _group(g, "Khu3")
 	for i in VORTEX_3.size():
@@ -1211,17 +1199,8 @@ func _build_gameplay() -> void:
 	box4.position = Vector3(CHEST_B1.x, ground(CHEST_B1.x, CHEST_B1.y), CHEST_B1.y)
 	box4.set("amber", 12)
 	box4.set("heal", false)
-	# rương bị phong ấn tới khi hạ tinh anh: mở ra là cát phun đưa Foxy lên, không khóa thì trận đánh bị cắt ngang
-	var clear4 := Node.new()
-	clear4.name = "HaTinhAnh"
-	clear4.set_script(load("res://components/desert/foe_down_source.gd"))
-	_add(ham, clear4)
-	var foes4: Array[NodePath] = [clear4.get_path_to(fb.get_node("TinhAnh"))]
-	clear4.set("foes", foes4)
+	# không khóa (góp ý 28/12): mở được cả khi chưa hạ tinh anh, mở ra là trụ cát mọc lên
 	_add(ham, box4)
-	var src4: Array[NodePath] = [box4.get_path_to(clear4)]
-	box4.set("unlock_sources", src4)
-	box4.set("locked_hint", "Rương bị phong ấn, phải hạ Thú đội sọ trước")
 	lift4.set("chest", lift4.get_path_to(box4))
 	_storm(k4, "DaiBao_2", STORM_2)
 

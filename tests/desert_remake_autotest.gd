@@ -1032,14 +1032,16 @@ func t_reward() -> void:
 	var foes: Array = k2.get_node("Quai").get_children()
 	put(163.0, 163.0)
 	await secs(0.6)
-	check(box.is_locked and not box.is_open, "chưa hạ quái Bãi xương: rương ở chân vách còn phong ấn")
-	for e in foes.slice(1):
+	check(not box.is_locked and not box.is_open and foes.all(func(e) -> bool: return not e.is_dead()), "quái Bãi xương còn đủ: rương ở chân vách vẫn mở được")
+	for e in foes:
 		e.call("_die", Vector3.ZERO)
-	await secs(1.5)
-	check(box.is_locked, "còn một con thì rương vẫn khóa")
-	foes[0].call("_die", Vector3.ZERO)
-	check(await until(func() -> bool: return not box.is_locked, 5.0), "hạ hết 5 con thì phong ấn vỡ")
-	await secs(1.0)
+	var moved := false
+	f.camera_focus_enabled = true
+	for i in 150:
+		await physics_frame
+		moved = moved or f.is_focusing()
+	check(not moved, "hạ hết quái: camera không lia đi đâu")
+	f.camera_focus_enabled = false
 	var g := _gems()
 	var at := box.global_position as Vector3
 	put(at.x - 0.4, at.z + 1.7)
@@ -1171,8 +1173,7 @@ func t_khu4() -> void:
 			m.set_physics_process(false)
 			m.global_position.y -= 60.0
 	var lid := ham.get_node("Ruong") as Node3D
-	lid.call("open")
-	check(not lid.is_open and lid.is_locked, "chưa hạ tinh anh thì rương còn phong ấn")
+	check(not lid.is_open and not lid.is_locked, "rương cuối hầm không khóa, kể cả khi tinh anh còn sống")
 	# phòng cuối: luật của Thú đội sọ – vũ khí nào cũng bị giáp chặn, không gì đẩy được nó, quạt phản khối cát mới lộ điểm yếu, lộ rồi thì vũ khí nào cũng ăn
 	var mid := Vector3(352.6, 0.05, 100.6)
 	var blocked := true
@@ -1319,7 +1320,6 @@ func t_khu4() -> void:
 	check(e.state == ForestEnemy.State.DEAD and e.collision_layer == 0, "hạ được tinh anh")
 	var eid: int = e.get_instance_id()
 	check(await until(func() -> bool: return not is_instance_id_valid(eid), 6.0), "xác chìm vào cát rồi biến mất")
-	check(await until(func() -> bool: return not lid.is_locked, 1.0), "hạ tinh anh xong thì rương hết phong ấn")
 	f.get_node("Health").set("immune", false)
 	f.get_node("Health").call("heal_full")
 	# --- đi hết hầm

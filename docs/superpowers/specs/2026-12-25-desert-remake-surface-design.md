@@ -145,7 +145,7 @@ mỗi bên một vùng bão với đường lát đá và hàng cờ gãy nối 
 - **Cảnh:** cổng thành đổ, cát rơi từ trần, một vệt nắng rọi xuống.
 - **Checkpoint** cạnh chỗ rơi (~3 m): chạm đất là tự bật.
 - **Thấy** (đổi 28/12): rương vàng ở giữa phòng, bên cạnh nó (phía đông) là thềm đá lát cũ, nứt vỡ (đổi 28/12, bỏ hoa văn xoáy: đá trơn không đều, màu dịu gần nền hầm) với miệng gió tối ở giữa, trống không, chưa có chút cát nào.
-- **Dùng** (đổi 28/12): mở rương → 10 Ngọc bay vào người → trụ cát mọc lên trên sàn đá bên cạnh, rương ở lại. Camera đứng yên (góp ý: bỏ zoom). Người chơi tự bước vào trụ cát thì được đẩy lên, đứng cạnh rương không bị hút. Phòng cuối hầm khu 4 cũng vậy, rương phong ấn tới khi hạ Thú đội sọ.
+- **Dùng** (đổi 28/12): mở rương → 10 Ngọc bay vào người → trụ cát mọc lên trên sàn đá bên cạnh, rương ở lại. Camera đứng yên (góp ý: bỏ zoom). Người chơi tự bước vào trụ cát thì được đẩy lên, đứng cạnh rương không bị hút. Phòng cuối hầm khu 4 cũng vậy; rương không khóa (góp ý 28/12), mở được cả khi chưa hạ Thú đội sọ.
 - **Bất ngờ:** Foxy bay vọt lên khỏi mặt đất **ở bên kia cơn bão**; camera nhìn lại dải bão và đoàn buôn phía xa.
 - **Quái:** không. **Làm sai:** không có cách làm sai; chưa mở rương thì cát chưa phun; đi xa rồi thì lốc đứng chờ.
 - **Đã hiểu khi:** đi thẳng tới rương trong 10 s.
@@ -160,7 +160,7 @@ mỗi bên một vùng bão với đường lát đá và hàng cờ gãy nối 
 - Bọ cạp (hố không nuốt được) để dành cho Khu 4.
 - **Làm sai:** Foxy bị hút → về checkpoint cách 13–29 m, quái giữ nguyên máu.
 - **Đã hiểu khi:** hạ ít nhất 2 quái bằng hố.
-- **Thưởng** (28/12, góp ý: đánh xong phải có cảm giác thành tựu): rương vàng 14 Ngọc ở chân vách, thẳng phía bắc trụ hồi sinh `Checkpoint_3` (dời khỏi Bãi xương theo góp ý: đánh xong đi lên là gặp ngay), bị phong ấn. Hạ hết 5 con (bằng hố hay vũ khí) → camera lia tới, phong ấn vỡ. Không chặn đường. Cộng số nhặt từ đầu map thì khoảng 35 Ngọc, vừa đủ mở chiêu E của Quạt (33).
+- **Thưởng** (28/12, góp ý: đánh xong phải có cảm giác thành tựu): rương vàng 14 Ngọc ở chân vách, thẳng phía bắc trụ hồi sinh `Checkpoint_3` (dời khỏi Bãi xương theo góp ý: đánh xong đi lên là gặp ngay), **luôn mở được**, không phong ấn, không lia camera (góp ý 28/12). Không chặn đường. Cộng số nhặt từ đầu map thì khoảng 35 Ngọc, vừa đủ mở chiêu E của Quạt (33).
 
 ### Lối phụ: Hẻm xương
 Từ mép tây bắc Bãi xương lớn → (86; 137) 22 × 17 m → nhập lại ở **Chân vách**, tức là *trước* bài 4. Qua hẻm ~79 m, đường chính ~29 m.
