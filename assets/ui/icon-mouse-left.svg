@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 64" width="48" height="64">
+  <!-- Chuột máy tính, nút trái tô sáng: "bấm chuột trái" không cần chữ -->
+  <path d="M 24,3 C 11,3 4,12 4,24 L 4,40 C 4,53 12,61 24,61 C 36,61 44,53 44,40 L 44,24 C 44,12 37,3 24,3 Z" fill="#FFFDF5"/>
+  <path d="M 23,4 C 11,4 5,12 5,24 L 5,27 L 23,27 Z" fill="#E8902A"/>
+  <path d="M 24,3 C 11,3 4,12 4,24 L 4,40 C 4,53 12,61 24,61 C 36,61 44,53 44,40 L 44,24 C 44,12 37,3 24,3 Z M 4,27 L 44,27 M 24,3 L 24,27" fill="none" stroke="#3A2F22" stroke-width="4.5" stroke-linejoin="round"/>
+</svg>

@@ -1391,8 +1391,34 @@ func _click() -> void:
 
 func t_guide() -> void:
 	var dm := root.get_node("DialogueManager")
+	root.size = Vector2i(1152, 648)          # headless mặc định cửa sổ vuông → khung hình hẹp hơn thật
+	var said := RegEx.create_from_string("\\{[^}]*\\}|\\[[^\\]]*\\]").sub(str(dm.lines["desert.guide_fan_wall"]["pages"][0][1]), "", true)
+	check(RegEx.create_from_string("\\p{L}").search_all(said).size() <= 8, "câu hướng dẫn tối đa 8 chữ cái: %s" % said)
+	# 0) bị thổi ra rồi chạy ngay vào giữa bãi: con quái dời theo, popup vẫn mở (trước đây đứng chờ ở cửa bão mãi)
+	for at in [Vector2(26, 168), Vector2(20, 163), Vector2(23, 176), Vector2(31.5, 162)]:
+		await _fresh()
+		f.get_node("Health").set("immune", true)
+		var ar := lv.get_node("Gameplay/Khu1/Arena_K1")
+		var reach0 := f.melee_pull_max as float
+		put(40, 167.5)
+		await secs(0.2)
+		lv.get_node("Gameplay/Khu1/GioLatCat").trigger()
+		await secs(1.2)
+		walk(at.x, at.y, 5.0)
+		var open := await until(_guide_open, 9)
+		check(open, "chạy tới (%.0f; %.0f) giữa bãi: popup vẫn mở" % [at.x, at.y])
+		if not open:
+			continue
+		var one = _alive(ar)[0]
+		var far := f.global_position.distance_to(one.global_position) as float
+		await secs(0.6)
+		await _click()
+		check(await until(func() -> bool: return one.is_braced(), 1.6), "  từ chỗ cách %.1f m, một nhát là choáng" % far)
+		await until(func() -> bool: return _alive(ar).size() >= 2, 7)
+		check(is_equal_approx(f.melee_pull_max, reach0), "  xong bài thì tầm lướt tới trở lại như thường")
+		steer(Vector2.ZERO)
 	# 1) bị bão thổi ra, cầm Quạt · 2) đang cầm Kiếm, đứng phía tây gò · 3) đứng xa rồi mới lại gần · 4) Esc bỏ qua
-	for c in [["thổi ra", 0.0, 0.0, &"Fan"], ["phía tây, cầm Kiếm", 29.6, 167.0, &"Sword"], ["đứng xa", 16.0, 168.0, &"Fan"], ["Esc", 38.4, 168.4, &"Fan"]]:
+	for c in [["thổi ra", 0.0, 0.0, &"Fan"], ["phía tây, cầm Kiếm", 29.6, 167.0, &"Sword"], ["đứng xa", 4.0, 168.0, &"Fan"], ["Esc", 38.4, 168.4, &"Fan"]]:
 		await _fresh()
 		f.get_node("Health").set("immune", true)
 		var arena := lv.get_node("Gameplay/Khu1/Arena_K1")
@@ -1407,10 +1433,9 @@ func t_guide() -> void:
 		if c[0] == "đứng xa":
 			check(await until(func() -> bool: return _alive(arena).size() == 1, 8), "đứng xa: con đầu vẫn trồi")
 			var e0 = _alive(arena)[0]
-			put(8.0, 168.0)
-			await secs(9.0)
+			await secs(6.0)
 			check(not _guide_open() and e0.global_position.distance_to(f.global_position) > 6.0, "Foxy ở xa thì chưa dừng game, con quái đứng chờ")
-			walk(e0.global_position.x - 2.4, e0.global_position.z, 6.0)
+			walk(18.0, 168.0, 6.0)
 		check(await until(_guide_open, 9), "%s: hướng dẫn mở" % c[0])
 		if not _guide_open():
 			continue
@@ -1420,7 +1445,7 @@ func t_guide() -> void:
 		check(paused and _alive(arena).size() == 1 and sp != null and str(sp.model_script).contains("destina"), "  game dừng, một con quái, Destina hiện ra")
 		check(f.current_weapon == &"Fan", "  tự đổi sang Quạt")
 		var d := f.global_position.distance_to(foe.global_position) as float
-		check(d < 4.6 and amb._mark != null and is_instance_valid(amb._arrow), "  Foxy cách %.1f m, có vùng sáng và mũi tên" % d)
+		check(d < 11.0 and amb._mark != null and is_instance_valid(amb._arrow), "  Foxy cách %.1f m, có vùng sáng và mũi tên" % d)
 		var hp0 := foe.hp as float
 		await secs(1.0)
 		check(foe.hp == hp0 and _guide_open(), "  chưa bấm thì mọi thứ đứng yên")

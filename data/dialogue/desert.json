@@ -5,8 +5,7 @@
 			["destina", "Lửa và nắng là một. Mỗi đài lửa ngươi thắp lại, ta sẽ sáng thêm một chút."]
 		]},
 
-		"desert.guide_fan_wall": {"mode": "guide", "press": "attack", "once": false, "dim": 0.62, "pages": [["destina", "Bấm {attack} quạt nó đập vào [b]vật cản[/b], nó sẽ [b]choáng[/b]!"]],
-			"touch": [["destina", "Chạm {attack} quạt nó đập vào [b]vật cản[/b], nó sẽ [b]choáng[/b]!"]]},
+		"desert.guide_fan_wall": {"mode": "guide", "press": "attack", "once": false, "dim": 0.62, "size": 24, "pages": [["destina", "{attack!}[b]Quạt nó![/b]"]]},
 		"desert.lesson_fire": {"mode": "play", "pages": [
 			["destina", "Gió của Sylph đang ở trong tay ngươi. Đứng sau đài đang cháy, nhìn về đài tắt kia – rồi vung [b]Quạt[/b] ({fan})."],
 			["destina", "Ngọn lửa sẽ cưỡi gió mà sang. Đài nào cũng chỉ cần một ngọn lửa trước nó."]

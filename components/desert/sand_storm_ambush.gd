@@ -20,14 +20,16 @@ extends Node3D
 
 const LESSON_GAP := 0.45       # khe giữa thân con đầu và vật cản (m)
 const LESSON_HOLD := 7.0       # hướng dẫn xong, đứng rũ cát chờ tối đa
-const LESSON_WAIT := 25.0      # Foxy còn ở xa: chờ tối đa bấy nhiêu giây để mở hướng dẫn
-const GUIDE_RANGE := 4.4       # Foxy vào gần chừng này thì dừng game hướng dẫn (trong tầm chém hút tới của Quạt)
+const LESSON_WAIT := 40.0      # Foxy chạy hẳn ra khỏi bãi: chờ tối đa bấy nhiêu giây để mở hướng dẫn
+const GUIDE_RANGE := 11.0      # xa hơn chừng này (hoặc ngoài khung hình) thì con quái lặn xuống, trồi lại ở vật cản gần Foxy hơn
 
 var triggered := false
 var _lesson_done := false
 var _lesson_foe: ForestEnemy
 var _mark: Node3D
 var _arrow: Node3D
+const REACH := {"melee_priority_radius": 13.0, "melee_aim_radius": 13.0, "melee_pull_max": 12.0, "melee_pull_max_speed": 70.0}
+var _reach0 := {}
 var _storm: SandStormZone
 var _arena: ArenaEncounter
 
@@ -106,8 +108,8 @@ func _first_foe() -> ForestEnemy:
 
 
 ## Con đầu trồi lên SÁT vật cản gần Foxy nhất (gò đá / xương rồng), ở phía quay về Foxy. Trồi xong, Foxy đứng gần thì game dừng: Destina hiện
-## ra, khoanh sáng nó + vật cản, mũi tên trên cát chỉ hướng. Bấm đánh một nhát Quạt là nó đập vào vật và choáng. Foxy còn ở xa thì nó đứng
-## rũ cát chờ. Để yên quá `LESSON_HOLD` giây sau khi đã hướng dẫn, hoặc bị đánh kiểu khác, thì nó đánh trả như thường.
+## ra, khoanh sáng nó + vật cản, mũi tên trên cát chỉ hướng. Bấm đánh một nhát Quạt là nó đập vào vật và choáng (đứng xa thì cú đánh tự lướt
+## Foxy tới). Foxy chạy sang phía khác của bãi thì nó lặn xuống cát, trồi lại sát vật cản gần Foxy. Để yên quá `LESSON_HOLD` giây sau khi đã hướng dẫn, hoặc bị đánh kiểu khác, thì nó đánh trả như thường.
 func _lesson(fe: ForestEnemy) -> void:
 	var f := SandTravel.foxy_of(get_tree())
 	var rock := _lesson_spot(fe, f)
@@ -117,10 +119,12 @@ func _lesson(fe: ForestEnemy) -> void:
 		return
 	_lesson_foe = fe
 	await rise_from_sand(self, fe, global_position.y, mound_time, func() -> bool: return _arena.suspended)
+	await _make_room(f, fe, rock)
 	var hp0 := fe.hp if is_instance_valid(fe) else 0.0
 	var dm := get_node_or_null("/root/DialogueManager")
 	var can_guide: bool = dm != null and dm.call("is_active")
 	var guided := false
+	var astray := 0.0
 	var t := 0.0
 	var dust := 0.5
 	var hit := false
@@ -135,15 +139,27 @@ func _lesson(fe: ForestEnemy) -> void:
 		if fe.hp < hp0:
 			hit = true
 			break
-		if can_guide and not guided and t > 0.3 and _lesson_ready(f, fe, rock) and _open_guide(dm, f, fe, rock):
-			guided = true
-			t = 0.0
+		if can_guide and not guided and t > 0.25:
+			if _lesson_ready(f, fe, rock):
+				astray = 0.0
+				if _open_guide(dm, f, fe, rock):
+					guided = true
+					t = 0.0
+			elif is_instance_valid(f) and f.is_on_floor() and not (_storm and _storm.blowing) and _norm(f.global_position) < 1.3:
+				astray += dt
+				if astray > 0.25:
+					astray = 0.0
+					var other := await _move_lesson(fe, f, rock)
+					if not is_inside_tree() or not is_instance_valid(fe) or _arena.suspended:
+						break
+					rock = other
 		if dust <= 0.0:
 			dust = 1.2
 			SandFx.puff(self, fe.global_position, 1.1, 8)
 	if not is_inside_tree():
 		return
 	_drop_arrow()
+	_reach(f, false)
 	if is_instance_valid(fe):
 		fe.set_physics_process(true)
 	if _arena.suspended:
@@ -171,7 +187,7 @@ func _lesson_spot(fe: ForestEnemy, f: Foxy3D) -> Node3D:
 	# gần nhất; ưu tiên vật nằm ngang với Foxy – vật ở phía trên thì Foxy che mất con quái (camera nhìn từ phía nam)
 	var far := func(n: Node3D) -> float:
 		var d := (n.global_position - f.global_position) * Vector3(1, 0, 1)
-		return d.length() + 0.7 * absf(d.z)
+		return d.length() + 0.7 * absf(d.z) + (100.0 if d.length() > GUIDE_RANGE + 1.8 else 0.0)      # ngoài tầm thì để sau cùng
 	rocks.sort_custom(func(a: Node3D, b: Node3D) -> bool: return far.call(a) < far.call(b))
 	var space := get_world_3d().direct_space_state
 	for rock in rocks:
@@ -180,27 +196,93 @@ func _lesson_spot(fe: ForestEnemy, f: Foxy3D) -> Node3D:
 			continue
 		var up := Vector3.UP * 0.7
 		var q := PhysicsRayQueryParameters3D.create(rock.global_position + way * 4.0 + up, rock.global_position + up, 1)
-		q.exclude = ForestTerrain.query_exclude()
+		var skip := ForestTerrain.query_exclude().duplicate()      # bản riêng – mảng gốc dùng chung cả game
+		skip.append_array([f.get_rid(), fe.get_rid()])
+		q.exclude = skip
 		var h := space.intersect_ray(q)
 		if h.is_empty() or h["collider"] != rock:
 			continue
 		var p := (h["position"] as Vector3) + way * (fe.scaled_radius() + LESSON_GAP)
 		p.y = fe.global_position.y
-		if Vector2(p.x - f.global_position.x, p.z - f.global_position.z).length() < 2.2:
-			continue
 		fe.global_position = p
 		fe.home = p
 		return rock
 	return null
 
 
-## Foxy đủ gần, đứng trên đất, ngoài bão, và vật cản nằm phía sau con quái
+## Foxy đã chạy sang chỗ khác: con quái lặn xuống cát, trồi lại sát vật cản gần Foxy nhất
+func _move_lesson(fe: ForestEnemy, f: Foxy3D, rock: Node3D) -> Node3D:
+	var old := fe.global_position
+	var next := _lesson_spot(fe, f)
+	var to := fe.global_position
+	fe.global_position = old
+	fe.home = old
+	if next == null or to.distance_to(old) < 1.0:
+		await _make_room(f, fe, rock)  # không có chỗ nào hơn: Foxy đang đè lên nó / đứng phía vật cản thì đẩy ra
+		return rock
+	SandFx.puff(self, old, 1.6, 16)
+	Sfx.play_3d(&"land", old, -2.0, 0.1, 0.6)
+	var base := fe.visual.position.y
+	var tw := fe.create_tween()
+	tw.tween_property(fe.visual, "position:y", base - fe.scaled_height() - 0.3, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	if not is_inside_tree() or not is_instance_valid(fe):
+		return rock
+	fe.visual.position.y = base
+	fe.set_active(false)
+	next = _lesson_spot(fe, f)       # Foxy vẫn đang chạy: lấy chỗ mới nhất
+	if next == null:
+		next = rock
+	await rise_from_sand(self, fe, global_position.y, 0.45, func() -> bool: return _arena.suspended)
+	await _make_room(f, fe, next)
+	return next
+
+
+## Foxy đang đứng sát vật cản: con quái trồi lên thì cát đẩy Foxy lùi ra, đủ chỗ vung Quạt
+func _make_room(f: Foxy3D, fe: ForestEnemy, rock: Node3D) -> void:
+	var t := 0.0
+	while is_inside_tree() and is_instance_valid(f) and is_instance_valid(fe) and t < 0.35:
+		var d := (f.global_position - fe.global_position) * Vector3(1, 0, 1)
+		var out := ((fe.global_position - rock.global_position) * Vector3(1, 0, 1)).normalized()
+		if d.length() >= 2.3 and d.normalized().dot(out) > 0.4:
+			return
+		fe.set_physics_process(false)
+		var to := fe.global_position + out * 2.5 - f.global_position
+		to.y = 0.0
+		var dt := get_physics_process_delta_time()
+		f.move_and_collide(to.limit_length(11.0 * dt))
+		t += dt
+		await get_tree().physics_frame
+
+
+## Nhát quạt của bài học với tới từ xa: tạm nới tầm nhắm + cú lướt hút tới mục tiêu
+func _reach(f: Foxy3D, on: bool) -> void:
+	if not is_instance_valid(f) or on == not _reach0.is_empty():
+		return
+	if on:
+		for k: String in REACH:
+			_reach0[k] = f.get(k)
+			f.set(k, REACH[k])
+	else:
+		for k: String in _reach0:
+			f.set(k, _reach0[k])
+		_reach0.clear()
+
+
+## Foxy đứng trên đất, ngoài bão, con quái trong khung hình và nhìn thấy nhau, vật cản nằm phía sau nó
 func _lesson_ready(f: Foxy3D, fe: ForestEnemy, rock: Node3D) -> bool:
 	if not is_instance_valid(f) or not f.is_on_floor() or (_storm and _storm.blowing):
 		return false
 	var a := (fe.global_position - f.global_position) * Vector3(1, 0, 1)
 	var b := (rock.global_position - fe.global_position) * Vector3(1, 0, 1)
-	return a.length() <= GUIDE_RANGE and a.normalized().dot(b.normalized()) > 0.35
+	if a.length() > GUIDE_RANGE or a.normalized().dot(b.normalized()) < 0.35:
+		return false
+	var cam := get_viewport().get_camera_3d()
+	var vs := get_viewport().get_visible_rect().size
+	if cam and not Rect2(vs * 0.06, vs * 0.86).has_point(cam.unproject_position(fe.global_position)):
+		return false
+	var q := PhysicsRayQueryParameters3D.create(f.global_position + Vector3.UP * 0.8, fe.global_position + Vector3.UP * 0.5, 1, [f.get_rid(), fe.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _open_guide(dm: Node, f: Foxy3D, fe: ForestEnemy, rock: Node3D) -> bool:
@@ -217,6 +299,7 @@ func _open_guide(dm: Node, f: Foxy3D, fe: ForestEnemy, rock: Node3D) -> bool:
 	f.velocity = Vector3.ZERO
 	f.face_direction(((fe.global_position - f.global_position) * Vector3(1, 0, 1)).normalized(), true)
 	_draw_arrow(f.global_position, fe.global_position)
+	_reach(f, true)
 	return true
 
 
@@ -239,6 +322,7 @@ func _draw_arrow(from: Vector3, to: Vector3) -> void:
 	var near := 1.25
 	var far := maxf(dir.length() - 0.9, near)
 	var n := clampi(1 + int((far - near) / 0.6), 1, 3)      # đứng sát thì ít mũi tên lại, khỏi chồng nhau
+	near = maxf(near, far - 2.6)                           # đứng xa thì mũi tên dồn về phía con quái, trong vùng sáng
 	for i in n:
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
