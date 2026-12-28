@@ -545,10 +545,10 @@ func t_storm() -> void:
 	full.call()
 	var s3 := lv.get_node("Gameplay/Khu4/DaiBao_2") as Node3D
 	check(absf(s3.global_position.y - 12.0) < 0.1, "bão trên gờ khu 4 nằm ngang mặt đất (y %.1f)" % s3.global_position.y)
-	put(70.0, 86.4)
+	put(84.0, 86.4)
 	await secs(0.5)
 	r = await _storm_walk(Vector2(-1, 0), 11.0, Vector3.LEFT, true)
-	check(-r.far > 52.0, "lối sang khu 5 bị bão chặn (xa nhất x %.1f, hết đất ~44)" % -r.far)
+	check(-r.far > 66.0, "lối sang khu 5 bị bão chặn (xa nhất x %.1f, hết đất ~58)" % -r.far)
 	await secs(3.0)
 	check(f.is_on_floor() and s3.depth_in(f.global_position) < 1.5 and f.global_position.y > 11.5, "đứng lại trên gờ khu 4 (%.1f; %.1f; %.1f)" % [f.global_position.x, f.global_position.y, f.global_position.z])
 
@@ -845,7 +845,7 @@ func _ride_up(step: int) -> void:
 func t_cliff() -> void:
 	# lối vào thông từ khu 2
 	no_foes()
-	check(lv.get_node("Gameplay/Khu3").get_children().all(func(n: Node) -> bool: return not (n is Area3D) or n.name == "NgamCanh"), "khu 3 không còn bãi quái / hố")
+	check(lv.get_node("Gameplay/Khu3").get_children().all(func(n: Node) -> bool: return not (n is Area3D)), "khu 3 không còn bãi quái / hố")
 	for i in [1, 2]:
 		lv.get_node("Gameplay/Khu3/Loc_Bac%d" % i).set_physics_process(false)        # đo leo vách trước, lốc đứng yên
 	put(180.0, 156.0)
@@ -876,14 +876,12 @@ func t_cliff() -> void:
 	await walk(183.6, 103.0, 3)
 	await secs(0.6)
 	check(lv.respawn_position.y > 7.5, "đỉnh vách có điểm hồi sinh (y %.1f)" % lv.respawn_position.y)
-	check(f._cam_zoom > 1.2, "lên đỉnh thì camera lùi ra")
 	# rơi xuống lại một tầng không đau
 	put(187.6, 107.4)
 	await secs(0.3)
 	await walk(187.6, 112.0, 2)
 	await until(func() -> bool: return f.is_on_floor(), 2)
 	check(absf(f.global_position.y - 4.0) < 0.6 and hp() == 100, "rơi xuống tầng dưới không mất máu (y %.1f, máu %d)" % [f.global_position.y, hp()])
-	check(await until(func() -> bool: return is_equal_approx(f._cam_zoom, 1.0), 2), "rời đỉnh thì camera trở lại")
 
 
 # ---------------------------------------------------------------- map đang tắt lưu tiến trình
@@ -1001,6 +999,17 @@ func t_slam() -> void:
 
 # ---------------------------------------------------------------- thưởng xen chướng ngại: rương Bãi xương, rương trong bão khu 4
 func t_reward() -> void:
+	# nền xa chỉ hiện lúc camera lùi xa (chiêu R của Quạt)
+	var far := lv.get_node("Terrain_NenXa") as Node3D
+	await secs(0.2)
+	var shown := [far.visible]
+	f.set_camera_zoom(2.0, 0.2)
+	await secs(0.4)
+	shown.append(far.visible)
+	f.set_camera_zoom(1.0, 0.2)
+	await secs(0.5)
+	shown.append(far.visible)
+	check(shown == [false, true, false], "nền xa ẩn, hiện khi camera lùi xa, rồi lại ẩn %s" % [shown])
 	var k2 := lv.get_node("Gameplay/Khu2")
 	var box := k2.get_node("Ruong_BaiXuong")
 	var foes: Array = k2.get_node("Quai").get_children()
@@ -1328,4 +1337,4 @@ func t_khu4() -> void:
 	check(await until(func() -> bool: return f.global_position.x < 230.0, 7.0) and await until(func() -> bool: return f.is_on_floor() and not f.cinematic_lock, 4.0) and f.global_position.y > 11.5, "lốc đưa thẳng lên gờ trên (cao %.1f)" % f.global_position.y)
 	await secs(0.8)
 	check(lv.respawn_position.distance_to(f.global_position) < 6.0 and hp() == 100, "có điểm hồi sinh ngay chỗ lên")
-	check(await walk(88.0, 85.8, 3, 0.8) and await walk(72.0, 86.2, 5, 0.8), "đi được tới cuối gờ, sát bão")
+	check(await walk(88.0, 85.8, 3, 0.8) and await walk(83.0, 86.2, 5, 0.8), "đi được tới cuối gờ, sát bão")

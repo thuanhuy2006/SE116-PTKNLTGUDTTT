@@ -8,6 +8,7 @@ extends RefCounted
 
 const OUT_SCENE := "res://levels/desert/desert_remake.tscn"
 const OUT_TERRAIN := "res://levels/desert/desert_remake_terrain.res"
+const OUT_TERRAIN_FAR := "res://levels/desert/desert_remake_terrain_far.res"
 const OUT_TERRAIN_ROOM := "res://levels/desert/desert_remake_terrain_%s.res"
 const OUT_DECOR := "res://levels/desert/desert_remake_decor.scn"
 const OBJ := "res://entities/objects/desert/"
@@ -17,7 +18,8 @@ const FOE := "res://entities/enemies/desert/"
 # ---------------------------------------------------------------- mặt đất (x đông, z nam, mét)
 const FS := 0.5
 const X0 := -46.0
-const X1 := 216.0
+const X1 := 224.0
+const DECOR_X1 := 216.0          # vùng rải cây đá (đổi số này là cây đá cả map xếp lại)
 ## Khu 2, 3 dời sang đông thành vùng riêng (26/12): khu 1 và khu 2 không nối nhau, mỗi bên một vùng bão. Đông của SEAM là phần đã dời
 const DX := 64.0
 const SEAM := 86.0
@@ -49,7 +51,7 @@ const PATHS := [
 	[191.0, 135.0, 191.0, 121.0, 7.5],
 	[189.0, 117.0, 186.5, 103.0, 7.5],
 	# gờ trên → lối sang khu 5 (chưa dựng), bão 2 chắn ngang
-	[86.0, 85.5, 48.0, 87.0, 5.0],
+	[86.0, 85.5, 62.0, 86.6, 5.0],
 ]
 ## Vách tầng khu 3: đất phía bắc đường z = … cao thêm TIER_H m (đường hơi lượn). Nhảy ~3 m nên không tới, phải nhờ lốc cát có sẵn ở chân mỗi bậc
 const TIERS := [128.4, 110.4]
@@ -57,7 +59,7 @@ const TIER_H := 4.0
 ## Bậc thứ ba, chỉ ở đầu tây khu 4: phía bắc đường z này và phía tây hoành độ TIER_W_X
 const TIER_W := 93.0
 const TIER_W_X := 108.5
-const ROAD_4 := [[94.0, 87.0, 84.0, 85.6], [84.0, 85.6, 56.0, 86.6]]      # đường lát trên gờ cuối khu 4
+const ROAD_4 := [[94.0, 87.0, 84.0, 85.6], [84.0, 85.6, 70.0, 86.4]]      # đường lát trên gờ cuối khu 4
 const SINK := Vector2(26.0, 168.0)          # tâm chỗ sập = tâm bãi đánh khu 1
 const SINK_R := Vector2(12.4, 9.6)           # phủ kín chỗ đi lại của bãi – đánh xong đứng đâu cũng bị hút
 const SINK_DEPTH := 3.2
@@ -81,7 +83,7 @@ const WIND := -24.8            # cả map một hướng gió: xuống phía tâ
 const STORM_1 := [66.0, 167.0, 38.0, 50.0, WIND]      # cuối khu 1: sâu ~38 m, đi vào được ~4 s rồi bị thổi ra
 const STORM_K2 := [107.0, 167.0, 38.0, 50.0, WIND]    # sau lưng khu 2
 const CHEST_2 := Vector2(195.8, 134.8)                # rương thưởng Bãi xương: ở chân vách, thẳng phía bắc Checkpoint_3, vừa đi lên là thấy. Cách vách ≥ 5 m kẻo thành bệ nhảy
-const STORM_2 := [58.0, 86.0, 14.0, 26.0, -18.0]      # trên gờ, chắn lối sang khu 5 (chưa dựng)
+const STORM_2 := [72.0, 86.0, 14.0, 26.0, -18.0]      # trên gờ, chắn lối sang khu 5 (chưa dựng)
 
 # ---------------------------------------------------------------- phố ngầm A (cùng scene, đặt lệch sang đông)
 const A0 := Vector2(300.0, 168.0)           # tâm phòng
@@ -240,7 +242,8 @@ const VORTEX_3 := [
 ]
 
 var _root: Node3D
-var _t: ForestTerrainData
+var _t: ForestTerrainData                       # đủ cả khung chữ nhật, chỉ dùng lúc dựng; bản lưu vào màn đã bỏ phần không lên hình
+var _keep := PackedByteArray()                  # 1 = đỉnh `_t` có thể lên hình (`_find_seen`)
 var _rooms := {}           # tên phòng → ForestTerrainData
 var _noise := FastNoiseLite.new()
 var _fine := FastNoiseLite.new()
@@ -444,7 +447,179 @@ func _build_ground() -> void:
 			_t.splat[k * 3] = int(clampf(dirt, 0.0, 1.0) * 255.0)
 			_t.splat[k * 3 + 1] = int(clampf(pave, 0.0, 1.0) * 255.0)
 			_t.splat[k * 3 + 2] = int(255.0 * smoothstep(-0.9, 0.75, d))      # đất ngoài lối đi: sẫm (wet_sand_tint) để lối đi tự nổi
-	_add_terrain("Terrain", _t, OUT_TERRAIN, load("res://assets/materials/desert_remake_terrain_material.tres"))
+	_find_seen()
+	var cut := _t.duplicate() as ForestTerrainData
+	cut.heights = _t.heights.duplicate()       # duplicate() của Resource vẫn dùng chung mảng
+	var gone := 0
+	for k in _keep.size():
+		if _keep[k] == 0:
+			cut.heights[k] = NAN
+			gone += 1
+	print("  địa hình không lên hình đã bỏ: %d / %d đỉnh (%.0f%%)" % [gone, _keep.size(), 100.0 * gone / _keep.size()])
+	var mat: Material = load("res://assets/materials/desert_remake_terrain_material.tres")
+	_add_terrain("Terrain", cut, OUT_TERRAIN, mat)
+	_build_backdrop(mat)
+
+
+# ---------------------------------------------------------------- bỏ địa hình không bao giờ lên hình (28/12)
+## Foxy vào sâu nhất trong ba cơn bão chỉ tới đây rồi bị thổi về (đo ở tests t_storm: 72,2 / 104,1 / 54,3) – sau đó không ai tới được
+const SUN_PITCH := -38.0
+const SUN_YAW := -35.0
+const STORM_REACH := {"K1": 76.0, "K2": 100.0, "K4": 64.0}
+const VISIBILITY := preload("res://tools/mountain_visibility.gd")
+
+
+func _reachable(p: Vector2) -> bool:
+	if p.y < 124.0 and p.x < SEAM + 30.0:
+		return p.x > STORM_REACH["K4"]
+	return p.x < STORM_REACH["K1"] or p.x > STORM_REACH["K2"]
+
+
+## Đánh dấu phần địa hình camera có thể thấy từ mọi chỗ Foxy đứng / nhảy tới, cộng phần đổ bóng vào khung hình
+func _find_seen() -> void:
+	var near := {}          # camera thường
+	var mid := {}           # chỗ camera có lùi xa một chút: bãi sập khu 1, bài học hố cát khu 2
+	var wide := {}          # vừa vọt khỏi miệng giếng khu 2
+	for j in range(0, _t.depth, 2):
+		for i in range(0, _t.width, 2):
+			var p := Vector2(X0 + i * FS, Z0 + j * FS)
+			if edge(p) > 0.55 or not _reachable(p):
+				continue
+			var b := Vector2i(floori(p.x), floori(p.y))
+			var y := clampf(_t.heights[_t.index(i, j)], tier(p) - 1.0, tier(p) + 0.5)
+			var sets := [near]
+			if p.distance_to(LAND_K2) < 7.0:
+				sets.append(wide)
+			if p.distance_to(LAND_K2) < 16.0 or p.distance_to(SINK) < 16.0:
+				sets.append(mid)
+			for q: Dictionary in sets:
+				var r: Vector2 = q.get(b, Vector2(INF, -INF))
+				q[b] = Vector2(minf(r.x, y), maxf(r.y, y))
+	var vis: VISIBILITY = VISIBILITY.new()
+	vis.add_boxes(near, 1.0, 1.6, 1.0)            # đỉnh cú nhảy cao hơn nữa chỉ thoáng thấy thêm một dải ở mép trên: đã có nền xa lót
+	vis.add_boxes(mid, 1.2, 1.0, 1.0)
+	vis.add_boxes(wide, 1.5, 1.0, 1.0)
+	_far_vis = VISIBILITY.new()
+	_far_vis.add_boxes(near, 2.05, 2.0, 1.0)
+	var sun := Basis(Vector3.UP, deg_to_rad(SUN_YAW)) * Basis(Vector3.RIGHT, deg_to_rad(SUN_PITCH))
+	var ray := -sun.z / absf(sun.z.y)       # bóng dời ngang bao nhiêu mỗi mét hạ xuống
+	_keep.resize(_t.heights.size())
+	_keep.fill(0)
+	const B := 2
+	for j in range(0, _t.depth - 1, B):
+		for i in range(0, _t.width - 1, B):
+			var box := _ground_box(i, j, B)
+			if not _box_seen(vis, box) and not _box_seen(vis, _shadow_spot(box, ray)):
+				continue
+			for b in range(j, mini(j + B, _t.depth - 1) + 1):
+				for a in range(i, mini(i + B, _t.width - 1) + 1):
+					_keep[_t.index(a, b)] = 1
+	# lấp khe hẹp, nới viền 1 m cho mép gọn
+	_keep = _grown(_grown(_keep, 8, 1), 6, 0)
+
+
+func _ground_box(i: int, j: int, n: int) -> AABB:
+	var i1 := mini(i + n, _t.width - 1)
+	var j1 := mini(j + n, _t.depth - 1)
+	var lo := INF
+	var hi := -INF
+	for b in range(j, j1 + 1):
+		for a in range(i, i1 + 1):
+			var y := _t.heights[_t.index(a, b)]
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+	lo = maxf(lo, -4.0)
+	return AABB(Vector3(X0 + i * FS, lo, Z0 + j * FS), Vector3((i1 - i) * FS, maxf(hi - lo, 0.0), (j1 - j) * FS))
+
+
+var _far_vis: VISIBILITY       # camera lùi xa gấp đôi (chiêu R của Quạt)
+## `vis` thu hẹp theo mảng 16 m cho nhanh (nhớ lại theo mảng)
+var _vis_tiles := {}
+
+
+func _box_seen(vis: VISIBILITY, box: AABB) -> bool:
+	const T := 16.0
+	var m := Vector2i(floori(box.get_center().x / T), floori(box.get_center().z / T))
+	if not _vis_tiles.has(m):
+		var lo := Vector3(m.x * T - 1.0, -5.0, m.y * T - 1.0)
+		_vis_tiles[m] = vis.narrowed(lo, lo + Vector3(T + 2.0, 45.0, T + 2.0))
+	return _vis_tiles[m] != null and _vis_tiles[m].sees(box.position, box.end)
+
+
+## Chỗ bóng của đỉnh mảng đất này rơi xuống (đi theo tia nắng tới khi chạm đất)
+func _shadow_spot(box: AABB, ray: Vector3) -> AABB:
+	var c := Vector3(box.get_center().x, box.end.y, box.get_center().z)
+	for n in 28:
+		c += Vector3(ray.x, -1.0, ray.z) * 0.5
+		var i := roundi((c.x - X0) / FS)
+		var j := roundi((c.z - Z0) / FS)
+		if i < 0 or j < 0 or i >= _t.width or j >= _t.depth:
+			break
+		if c.y <= _t.heights[_t.index(i, j)]:
+			break
+	return AABB(c - Vector3(0.5, 0.1, 0.5), Vector3(1.0, 0.2, 1.0))
+
+
+func _grown(mask: PackedByteArray, r: int, v: int) -> PackedByteArray:
+	var out := mask.duplicate()
+	var w := _t.width
+	for j in _t.depth:
+		for i in w:
+			var k := j * w + i
+			if mask[k] != v or i > 0 and i < w - 1 and j > 0 and j < _t.depth - 1 and mask[k - 1] == v and mask[k + 1] == v and mask[k - w] == v and mask[k + w] == v:
+				continue
+			for b in range(maxi(j - r, 0), mini(j + r, _t.depth - 1) + 1):
+				var q := int(sqrt(float(r * r - (b - j) * (b - j)) + 0.5))
+				for a in range(maxi(i - q, 0), mini(i + q, w - 1) + 1):
+					out[b * w + a] = v
+	return out
+
+
+## Nền xa: lưới thưa 4 m, không va chạm, không cây đá, lót dưới và quanh phần đã cắt. Chỉ thấy lúc camera lùi rất xa (chiêu R của Quạt
+## kéo camera xa gấp đôi) hoặc màn hình quá rộng – khỏi lộ khoảng trống
+func _build_backdrop(mat: Material) -> void:
+	const CELL := 4.0
+	const OUT := 72.0
+	var bd := ForestTerrainData.new()
+	bd.origin = Vector2(X0 - OUT, Z0 - OUT)
+	bd.spacing = CELL
+	bd.width = int((X1 - X0 + OUT * 2.0) / CELL) + 1
+	bd.depth = int((Z1 - Z0 + OUT * 2.0) / CELL) + 1
+	bd.heights.resize(bd.width * bd.depth)
+	bd.splat.resize(bd.width * bd.depth * 3)
+	for j in bd.depth:
+		for i in bd.width:
+			var p := bd.origin + Vector2(i, j) * CELL
+			var k := bd.index(i, j)
+			bd.splat[k * 3 + 2] = 255
+			# nằm trọn dưới phần còn giữ thì bỏ (chừa thêm 16 m về phía camera: mép cắt trên bậc cao nhìn từ nam thấy cả bên dưới)
+			var under := true
+			for o: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2.ZERO, Vector2(0, 2), Vector2(0, 3), Vector2(0, 4), Vector2(-3, 0), Vector2(3, 0), Vector2(-2, 2), Vector2(2, 2)]:
+				under = under and _kept(p + o * CELL)
+			if under or not _far_vis.sees(Vector3(p.x - CELL, height(p) + tier(p) - 6.0, p.y - CELL), Vector3(p.x + CELL, height(p) + tier(p) + 1.0, p.y + CELL)):
+				bd.heights[k] = NAN
+				continue
+			var y := INF
+			for b in range(-2, 3):
+				for a in range(-2, 3):
+					var q := p + Vector2(a, b) * CELL * 0.5
+					y = minf(y, height(q) + tier(q))
+			bd.heights[k] = maxf(y, -1.0) - 0.45
+	_add_terrain("Terrain_NenXa", bd, OUT_TERRAIN_FAR, mat)
+	var node := _root.get_child(-1) as Node3D
+	node.set("collision", false)
+	node.visible = false
+	var sw := Node.new()
+	sw.name = "NenXa_BatTat"
+	sw.set_script(load("res://components/desert/far_ground.gd"))
+	sw.set("ground", NodePath("../Terrain_NenXa"))
+	_add(_root, sw)
+
+
+func _kept(p: Vector2) -> bool:
+	var i := roundi((p.x - X0) / FS)
+	var j := roundi((p.y - Z0) / FS)
+	return i >= 0 and j >= 0 and i < _t.width and j < _t.depth and _keep[_t.index(i, j)] == 1
 
 
 func _mounds() -> Array:
@@ -484,6 +659,9 @@ func tunnel_edge(p: Vector2) -> float:
 
 func edge_of(n_: String, p: Vector2, c: Vector2, half: Vector2) -> float:
 	return room_edge(p, c, half) if n_ == "A" else tunnel_edge(p)
+
+
+const ROOM_RIM := 2.6
 
 
 func _build_room(n_: String, c0: Vector2, half: Vector2, drop: Vector2, well: Vector2, mat: Material) -> void:
@@ -526,14 +704,20 @@ func _build_room(n_: String, c0: Vector2, half: Vector2, drop: Vector2, well: Ve
 			y = lerpf(0.0, y, smoothstep(3.0, 4.5, rw))
 			var k := ta.index(i, j)
 			ta.heights[k] = y
-			dark[k] = smoothstep(0.55, 1.9, d)
+			dark[k] = smoothstep(0.55, 1.9, d) + (1.0 if d > ROOM_RIM else 0.0)      # 2 = bỏ hẳn
 			var n := _noise.get_noise_2d(p.x * 1.7, p.y * 1.7)
 			var pave := smoothstep(0.5, -2.4, d) * (0.95 + 0.9 * n) * smoothstep(1.6, 4.2, rd) * lerpf(0.45, 1.0, smoothstep(2.2, 4.6, rw))
 			ta.splat[k * 3] = 0
 			ta.splat[k * 3 + 1] = int(clampf(pave, 0.0, 1.0) * 255.0)
 			ta.splat[k * 3 + 2] = 0
 	_rooms[n_] = ta
-	_add_terrain("Terrain_" + n_, ta, OUT_TERRAIN_ROOM % n_.to_lower(), mat)
+	# khối đất quanh phòng: từ ROOM_RIM m trở ra đã đen kịt dưới tấm tối, không ai thấy → bỏ đất, chỉ giữ tấm tối che phòng khác
+	var cut := ta.duplicate() as ForestTerrainData
+	cut.heights = ta.heights.duplicate()
+	for k in dark.size():
+		if dark[k] > 1.5:
+			cut.heights[k] = NAN
+	_add_terrain("Terrain_" + n_, cut, OUT_TERRAIN_ROOM % n_.to_lower(), mat)
 	_shroud(dark, ta, n_)
 
 
@@ -542,27 +726,29 @@ func _shroud(dark: PackedFloat32Array, ta: ForestTerrainData, n_: String) -> voi
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var id := {}
+	var cells := []
 	for j in ta.depth - 1:
 		for i in ta.width - 1:
-			var c := [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]
-			var top := 0.0
-			for q: Vector2i in c:
-				top = maxf(top, dark[ta.index(q.x, q.y)])
-			if top <= 0.001:
-				continue
-			for q: Vector2i in c:
-				if not id.has(q):
-					id[q] = id.size()
-					var k := ta.index(q.x, q.y)
-					# lấy chỗ cao nhất quanh đỉnh để tấm tối không bị vách xuyên qua
-					var y := ta.heights[k]
-					for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-						var w: Vector2i = (q + o).clamp(Vector2i.ZERO, Vector2i(ta.width - 1, ta.depth - 1))
-						y = maxf(y, ta.heights[ta.index(w.x, w.y)])
-					st.set_color(Color(1, 1, 1, dark[k]))
-					st.add_vertex(Vector3(ta.origin.x + q.x * FS, y + 0.15, ta.origin.y + q.y * FS))
-			for t in [0, 1, 2, 0, 2, 3]:
-				st.add_index(id[c[t]])
+			cells.append([Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)])
+	for c: Array in cells:
+		var top := 0.0
+		for q: Vector2i in c:
+			top = maxf(top, dark[ta.index(q.x, q.y)])
+		if top <= 0.001:
+			continue
+		for q: Vector2i in c:
+			if not id.has(q):
+				id[q] = id.size()
+				var k := ta.index(q.x, q.y)
+				# lấy chỗ cao nhất quanh đỉnh để tấm tối không bị vách xuyên qua
+				var y := ta.heights[k]
+				for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var w: Vector2i = (q + o).clamp(Vector2i.ZERO, Vector2i(ta.width - 1, ta.depth - 1))
+					y = maxf(y, ta.heights[ta.index(w.x, w.y)])
+				st.set_color(Color(1, 1, 1, minf(dark[k], 1.0)))
+				st.add_vertex(Vector3(ta.origin.x + q.x * FS, y + 0.15, ta.origin.y + q.y * FS))
+		for t in [0, 1, 2, 0, 2, 3]:
+			st.add_index(id[c[t]])
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -570,6 +756,7 @@ func _shroud(dark: PackedFloat32Array, ta: ForestTerrainData, n_: String) -> voi
 	m.albedo_color = Color(0.030, 0.036, 0.045)
 	m.disable_fog = true
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED      # mặt quay lưng về camera cũng phải che, không thì hở ra phòng phía sau
 	st.set_material(m)
 	var mi := MeshInstance3D.new()
 	mi.name = "BongToi_" + n_
@@ -604,8 +791,8 @@ func _build_environment() -> void:
 	var g := _group(_root, "Environment")
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.transform = Transform3D(Basis(Vector3(0.81915206, 0, 0.57357645), Vector3(0.4698463, 0.57357645, -0.6710101), Vector3(-0.32898995, 0.81915206, 0.46984634)), Vector3(60, 65, 168))
-	sun.rotation_degrees.x = -38.0             # nắng thấp: bóng dài
+	sun.position = Vector3(60, 65, 168)
+	sun.rotation_degrees = Vector3(SUN_PITCH, SUN_YAW, 0.0)             # nắng thấp: bóng dài
 	sun.light_color = Color(1.0, 0.89, 0.70)   # bảng màu D (26/12): cát vàng cam rực, đường đá sáng, vách và đất ngoài lối đi sẫm, bóng ngả xanh
 	sun.light_energy = 1.34
 	sun.shadow_enabled = true
@@ -989,10 +1176,6 @@ func _build_gameplay() -> void:
 		lift.set("always", true)
 		_add(k3, lift)
 		lift.set("target_land", lift.get_path_to(land_m))
-	var look := SandLookout.new()
-	look.name = "NgamCanh"
-	look.position = Vector3(185.0, 10.5, 101.0)
-	_add(k3, look)
 
 	# --- khu 4: cầu thang đá ngay trên đỉnh vách → hầm dài có Bọ Khiên Gương → rương trên miệng gió → gờ trên
 	var k4 := _group(g, "Khu4")
@@ -1191,7 +1374,7 @@ func _build_decor() -> void:
 		for tries in int(kd[1]) * 60:
 			if got >= int(kd[1]):
 				break
-			var p := Vector2(_rng.randf_range(X0 + 2, X1 - 2), _rng.randf_range(Z0 + 2, Z1 - 2))
+			var p := Vector2(_rng.randf_range(X0 + 2, DECOR_X1 - 2), _rng.randf_range(Z0 + 2, Z1 - 2))
 			var d := edge(p)
 			if d < kd[2] or d > kd[3] or d < 0.0 and (_in_storm(p, STORM_1) or _in_storm(p, STORM_K2) or _in_storm(p, STORM_2)):
 				continue
@@ -1211,6 +1394,16 @@ func _build_decor() -> void:
 				xfs[key] = []
 			xfs[key].append(xf)
 	_edge_clusters(xfs, parts, busy)
+	# cây, đá nằm ngoài phần địa hình còn giữ thì bỏ
+	var all := 0
+	var left := 0
+	for key: String in xfs.keys():
+		all += xfs[key].size()
+		xfs[key] = (xfs[key] as Array).filter(func(x: Transform3D) -> bool: return _kept(Vector2(x.origin.x, x.origin.z)))
+		left += xfs[key].size()
+		if xfs[key].is_empty():
+			xfs.erase(key)
+	print("  cỏ / đá không lên hình đã bỏ: %d / %d" % [all - left, all])
 	var id := 0
 	for key: String in xfs:
 		var path := key.split("|")[0]
@@ -1268,7 +1461,7 @@ func _edge_clusters(xfs: Dictionary, parts: Dictionary, busy: Array[Vector2]) ->
 		for tries in int(c[0]) * 60:
 			if made.size() >= int(c[0]):
 				break
-			var p := Vector2(_rng.randf_range(X0 + 2, X1 - 2), _rng.randf_range(Z0 + 2, Z1 - 2))
+			var p := Vector2(_rng.randf_range(X0 + 2, DECOR_X1 - 2), _rng.randf_range(Z0 + 2, Z1 - 2))
 			var d := edge(p)
 			if d < c[1] or d > c[2] or made.any(func(q: Vector2) -> bool: return q.distance_to(p) < c[3]) or not _spot_ok(p, busy):
 				continue
