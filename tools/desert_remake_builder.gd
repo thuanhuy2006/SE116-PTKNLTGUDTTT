@@ -89,7 +89,9 @@ const STORM_2 := [72.0, 86.0, 14.0, 26.0, -18.0]      # trên gờ, chắn lối
 const A0 := Vector2(300.0, 168.0)           # tâm phòng
 const A_HALF := Vector2(11.5, 7.2)
 const A_DROP := Vector2(292.0, 168.6)
-const A_WELL := Vector2(301.6, 168.3)
+const A_WELL := Vector2(305.2, 168.3)
+const CHEST_A := Vector2(301.0, 165.6)       # rương đứng cạnh trụ cát, mở xong cát mới phun
+const CHEST_B1 := Vector2(361.4, 104.8)
 ## các phòng ngầm: [tên, tâm, nửa cỡ, chỗ rơi, miệng gió]. B1–B3: đường ngầm ngắn của khu 4
 const ROOMS := [
 	["A", A0, A_HALF, A_DROP, A_WELL],
@@ -107,7 +109,7 @@ const TUNNEL := [
 	[343.5, 78.0, 4.0, 2.1],
 	[352.0, 78.6, 5.6, 4.8],         # phòng nghỉ: bếp lửa, bình máu, điểm hồi sinh, không quái
 	[352.6, 88.0, 2.2, 7.5],
-	[353.6, 101.5, 10.2, 7.4],       # phòng cuối: tinh anh, rương trên miệng gió
+	[353.6, 101.5, 10.2, 7.4],       # phòng cuối: tinh anh, rương cạnh miệng gió
 ]
 ## Quái thường trong hầm (quạt vào cột / tường là choáng). Con đầu đứng thẳng hàng giữa lối vào và cột: quạt một nhát là trúng cột.
 const FOES_B1 := [
@@ -1030,14 +1032,14 @@ func _build_gameplay() -> void:
 	_add(a, up)
 	up.set("target", up.get_path_to(rim_m))
 	up.set("target_land", up.get_path_to(land))
-	# rương nằm trên miệng gió như cái nắp: mở ra, nhận Ngọc xong thì cát mới phun
+	# rương đứng cạnh miệng gió: mở ra, nhận Ngọc xong thì cát mới phun
 	var chest := (load("res://entities/objects/chests/gold_chest.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-	chest.name = "Ruong_NapGio"
-	chest.position = Vector3(A_WELL.x, 0.08, A_WELL.y)
+	chest.name = "Ruong"
+	chest.position = Vector3(CHEST_A.x, ground(CHEST_A.x, CHEST_A.y), CHEST_A.y)
 	chest.set("amber", 10)
 	chest.set("heal", false)            # bình máu rơi cạnh miệng gió sẽ bị bỏ lại khi Foxy bay lên
 	_add(a, chest)
-	up.set("lid", up.get_path_to(chest))
+	up.set("chest", up.get_path_to(chest))
 
 	# --- khu 1
 	var k1 := _group(g, "Khu1")
@@ -1145,7 +1147,7 @@ func _build_gameplay() -> void:
 		_add(k3, lift)
 		lift.set("target_land", lift.get_path_to(land_m))
 
-	# --- khu 4: cầu thang đá ngay trên đỉnh vách → hầm dài có Bọ Khiên Gương → rương trên miệng gió → gờ trên
+	# --- khu 4: cầu thang đá ngay trên đỉnh vách → hầm dài có Bọ Khiên Gương → rương + trụ cát → gờ trên
 	var k4 := _group(g, "Khu4")
 	var ham := _group(g, "Ham_B1")
 	var down := StoneStairs.new()
@@ -1203,8 +1205,8 @@ func _build_gameplay() -> void:
 	lift4.set("target", lift4.get_path_to(out))
 	lift4.set("target_land", lift4.get_path_to(land4))
 	var box4 := (load("res://entities/objects/chests/gold_chest.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-	box4.name = "Ruong_NapGio"
-	box4.position = lift4.position + Vector3.UP * 0.08
+	box4.name = "Ruong"
+	box4.position = Vector3(CHEST_B1.x, ground(CHEST_B1.x, CHEST_B1.y), CHEST_B1.y)
 	box4.set("amber", 12)
 	box4.set("heal", false)
 	# rương bị phong ấn tới khi hạ tinh anh: mở ra là cát phun đưa Foxy lên, không khóa thì trận đánh bị cắt ngang
@@ -1218,7 +1220,7 @@ func _build_gameplay() -> void:
 	var src4: Array[NodePath] = [box4.get_path_to(clear4)]
 	box4.set("unlock_sources", src4)
 	box4.set("locked_hint", "Rương bị phong ấn, phải hạ Thú đội sọ trước")
-	lift4.set("lid", lift4.get_path_to(box4))
+	lift4.set("chest", lift4.get_path_to(box4))
 	_storm(k4, "DaiBao_2", STORM_2)
 
 	# --- điểm hồi sinh

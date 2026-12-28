@@ -143,8 +143,8 @@ mỗi bên một vùng bão với đường lát đá và hàng cờ gãy nối 
 22 × 14 m
 - **Cảnh:** cổng thành đổ, cát rơi từ trần, một vệt nắng rọi xuống.
 - **Checkpoint** cạnh chỗ rơi (~3 m): chạm đất là tự bật.
-- **Thấy:** một rương vàng nằm trên sàn đá khắc rãnh, như cái nắp đậy miệng gió; bụi rỉ ra quanh rương.
-- **Dùng** (27/12): mở rương → 10 Ngọc bay vào người → rương lún xuống, cát phun lên từ đúng chỗ đó và đẩy Foxy lên luôn.
+- **Thấy** (đổi 28/12): rương vàng ở giữa phòng, bên cạnh nó (phía đông) là sàn đá khắc rãnh xoáy trống không, chưa có chút cát nào.
+- **Dùng** (đổi 28/12): mở rương → 10 Ngọc bay vào người → trụ cát mọc lên trên sàn đá bên cạnh, rương ở lại. Camera đứng yên (góp ý: bỏ zoom). Người chơi tự bước vào trụ cát thì được đẩy lên, đứng cạnh rương không bị hút. Phòng cuối hầm khu 4 cũng vậy, rương phong ấn tới khi hạ Thú đội sọ.
 - **Bất ngờ:** Foxy bay vọt lên khỏi mặt đất **ở bên kia cơn bão**; camera nhìn lại dải bão và đoàn buôn phía xa.
 - **Quái:** không. **Làm sai:** không có cách làm sai; chưa mở rương thì cát chưa phun; đi xa rồi thì lốc đứng chờ.
 - **Đã hiểu khi:** đi thẳng tới rương trong 10 s.
@@ -182,7 +182,7 @@ Góp ý: đơn giản, ưu tiên giải đố, không lồng nhiều cơ quan; h
 - **Tinh anh (27/12, luật choáng thay 28/12 – xem dòng trên): Thú đội sọ** `DesertSkullBeast` – đầu đội sọ sừng cuộn, lưng giáp xương xếp lớp, sống lưng rỉ sáng hổ phách. **3 ô máu**, cỡ 0,78 (cao ~2,1 m, thấp hơn Foxy). **Luật:** giáp chặn mọi đòn; quạt chỉ đẩy trượt (giáp hé, lõi le lói – gợi ý bằng hình), một nhát ~6 m (`fan_push_scale` 1,2). Quạt đập nó vào **vật thể** (group `armor_breaker`; vách hang thì không, chỉ trượt + tung bụi) thì giáp bung tối đa 4,5 s, lộ **một lõi hổ phách lớn** giữa lưng (đập như tim, quanh lõi nứt sáng, sao quay quanh đầu) = điểm yếu, vũ khí nào đánh cũng ăn; đang bung thì không cộng dồn choáng. **Một nhát bất kỳ vào lõi mất trọn một ô**, nó khép giáp ngay, ghì đất chạy về giữa phòng, bắn một phát rồi mới quạt được tiếp – nên ô nào cũng đủ nhịp né → quạt vào cột → đánh lõi. Mất ô thứ ba thì hạ. Cú đập không trừ máu.
 - **Hai kiểu trúng đòn phải khác hẳn nhau:** trúng giáp = tiếng leng keng đục, tia lửa xám, số 0 xám kèm khiên, khựng ngắn; trúng lõi = tiếng nứt pha lê + cú thịch, lõi lóe trắng, mảnh hổ phách, số vàng cam to hiện hai bên lõi, khựng sâu hơn. Quái khác muốn dùng thì khai `hit_feel()` (&"block" / &"weak") cho `CombatFeelVfx`.
 - **Ghì đất (mọi quái, `ForestEnemy.is_braced()`):** đang choáng thì gió Quạt không đẩy đi được, vẫn mất máu; quái bẹp xuống, rung, tung bụi. Muốn quạt quái xuống hố / vào vật thì quạt lúc nó chưa choáng.
-- **Phòng cuối (28/12):** không theo chủ đề nào (người dùng chọn, sau khi xem ba kiểu hang ổ / sân đấu / phòng mộ): hai đuốc ở cửa, một cột gãy, hai tảng đá, một cụm bình gốm, tất cả sát mép. Rương dời sát mép đông (361,2; 101). Vòng trống giữa sân ~12 m (trước ~8 m), quanh chỗ con thú đứng 6 m không có vật nào.
+- **Phòng cuối (28/12):** không theo chủ đề nào (người dùng chọn, sau khi xem ba kiểu hang ổ / sân đấu / phòng mộ): hai đuốc ở cửa, một cột gãy, hai tảng đá, một cụm bình gốm, tất cả sát mép. Trụ cát sát mép đông (361,2; 101), rương đứng cạnh nó về phía nam (361,4; 104,8). Vòng trống giữa sân ~12 m (trước ~8 m), quanh chỗ con thú đứng 6 m không có vật nào.
 - **Đòn đánh: Gầm cát, dạng bắn (27/12, người dùng chọn; bỏ đòn húc)** – há miệng hút cát trên nền vào (0,2–0,9 s), ngả người ra sau, quăng đầu bắn một khối cát nén bay thẳng, bị giật lùi rồi gục đầu thở. Khối cát trúng Foxy thì **cuốn Foxy đi** tối đa 7,5 m: đập vào vật thì mất 14 máu + choáng 0,9 s, sau lưng trống thì chỉ mất 6. Lướt ngang / núp sau cột là thoát. **Quạt trúng khối cát thì cát bay ngược, hất chính nó** (mạnh hơn nhát quạt thường), sau lưng nó có vật là bung giáp. Đang vung quạt về phía khối cát thì tính là đỡ được; 0,22 s đầu khối cát chưa trúng ai để đứng gần vẫn kịp. Code: `skull_beast_shot.gd`, shader `desert_sand_ball` / `desert_sand_stream`.
 
 ### Khu 5. Miệng giếng – bài 6
@@ -297,7 +297,7 @@ Và trên điện thoại, đứng cạnh bão vẫn giữ 30 FPS.
   ![Khu 4 – hầm dài](2026-12-25-desert-remake/khu-4-ham-dai.jpg)
 - Khu 1 (đổi 27/12): vật cản đều là `SandCactus` – `Go_1|2` (`mound` = gò đá + xương rồng) trong chỗ đánh, chìm theo cát khi bãi sập; `XuongRong_1|2` ở hai bên cửa bão. Quái bị Quạt đẩy được văng quá mép bãi một chút cho chạm tới hai cây ngoài. Cây là vật cản đứng yên: Quạt đẩy quái đập vào thì mất máu + choáng theo luật đập tường chung, không chữ, cây không co giật (góp ý 26/12); Foxy chạm không sao. Đợt 1 trồi lên xong, gió từ bão hất một Bọ hung vào cây làm mẫu một lần, camera lùi ra cho thấy (`SandStormAmbush.spikes`). Đã bỏ: bản trại đoàn buôn (góp ý: tối đa 2 vật, dễ hiểu) và bản rào cọc gỗ (góp ý: tự nhiên, đơn giản hơn).
   ![Khu 1, khu 2, hầm sau khi sửa 27/12](2026-12-25-desert-remake/khu-1-2-ham.jpg)
-- Hầm: `Ruong_NapGio` + `SandVortex.lid`.
+- Hầm: `Ruong` + `SandVortex.chest` (hai phòng: `CHEST_A`, `CHEST_B1`).
   ![Đẩy quái xuống hố](2026-12-25-desert-remake/day-quai-xuong-ho.jpg)
   - Mất máu trong bão không làm Foxy khựng.
 - Khác với đặc tả khi đưa vào game: đứng gần tâm hố thì chìm nhanh hơn (khoảng 0,9 s); đi bộ vào bão được khoảng 5 m thì không tiến thêm được, lướt liên tục được khoảng 10 m.

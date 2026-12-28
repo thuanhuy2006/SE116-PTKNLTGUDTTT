@@ -174,12 +174,15 @@ func t_story() -> void:
 
 	check(await until(func() -> bool: return lv.respawn_position.x > 280.0, 1.0), "vừa chạm đất là checkpoint dưới hầm tự bật (cách %.1f m)" % f.global_position.distance_to(lv.get_node("Gameplay/Checkpoints/Checkpoint_A").global_position))
 
-	# rương nằm trên miệng gió: chưa mở thì chưa có cát phun
+	# rương đứng cạnh miệng gió: chưa mở thì chưa có chút cát nào
 	var up := lv.get_node("Gameplay/PhoNgam_A/Loc_LenKhu2") as Node3D
-	var chest := lv.get_node("Gameplay/PhoNgam_A/Ruong_NapGio") as Node3D
+	var chest := lv.get_node("Gameplay/PhoNgam_A/Ruong") as Node3D
 	var c := up.global_position
 	await secs(2.5)
-	check(not up.is_open and chest.global_position.distance_to(c) < 0.3, "chưa mở rương thì cát chưa phun")
+	check(not up.is_open and not up._vortex.visible and up._hint == null, "chưa mở rương thì chưa có trụ cát")
+	var beside := chest.global_position.distance_to(c)
+	check(beside > 3.0 and beside < 6.0, "rương đứng cạnh trụ cát, không nằm đè lên (cách %.1f m)" % beside)
+	check(c.x > 304.0, "trụ cát ở nửa đông phòng (x %.1f)" % c.x)
 	# phòng có thử thách: chưa xong thì không mọc, xong là mọc ngay
 	var src := Node.new()
 	src.set_script(load("res://tests/helpers/fake_source.gd"))
@@ -195,14 +198,23 @@ func t_story() -> void:
 	check(await until(func() -> bool: return other.is_open, 1.2), "xong thử thách → lốc tự mọc ngay")
 	other.queue_free()
 	src.queue_free()
-	check(await walk(c.x - 1.9, c.z, 5, 0.4), "đi bộ tới cạnh rương")
+	check(await walk(chest.global_position.x - 1.9, chest.global_position.z, 5, 0.4), "đi bộ tới cạnh rương")
 	f.face_direction(Vector3(1, 0, 0), true)
 	var g0 := _gems()
 	await fan()
 	check(await until(func() -> bool: return chest.is_open, 1.0), "vung một nhát là mở rương")
 	check(await until(func() -> bool: return _gems() >= g0 + 10, 4.0) and not up.is_open, "nhận đủ Ngọc rồi cát mới phun (+%d)" % (_gems() - g0))
-	check(await until(func() -> bool: return up.is_open, 3.0) and not chest.visible, "rương lún xuống, cát phun lên từ đúng chỗ đó")
-	check(await until(func() -> bool: return f.cinematic_lock, 2.5), "đứng cạnh thì được đẩy lên luôn, không phải bước vào")
+	check(await until(func() -> bool: return up.is_open and up._vortex.visible, 3.0) and chest.visible, "mở rương xong trụ cát mới mọc lên, rương vẫn ở đó")
+	var zoomed := false
+	while not up.is_on:
+		zoomed = zoomed or absf(f.get_camera_zoom() - 1.0) > 0.01
+		await physics_frame
+	check(not zoomed, "trụ cát mọc lên mà camera đứng yên, không lùi ra")
+	await secs(1.0)
+	check(not f.cinematic_lock and f.global_position.distance_to(chest.global_position) < 3.0, "đứng cạnh rương thì không bị hút đi")
+	steer(Vector2(c.x - f.global_position.x, c.z - f.global_position.z).normalized())
+	check(await until(func() -> bool: return f.cinematic_lock, 3.0), "bước vào trụ cát thì được đẩy lên")
+	steer(Vector2.ZERO)
 	var yaw: float = f.get_node("VisualRoot").rotation.y
 	var spun := 0.0
 	var ticks := 0
@@ -717,7 +729,7 @@ func t_debug() -> void:
 	await secs(0.6)
 	check(ug.underground and f.is_on_floor(), "F1 xuống phố ngầm: không khí tối bật")
 	put(296.0, 168.3)
-	lv.get_node("Gameplay/PhoNgam_A/Ruong_NapGio").open()
+	lv.get_node("Gameplay/PhoNgam_A/Ruong").open()
 	check(await until(func() -> bool: return lv.get_node("Gameplay/PhoNgam_A/Loc_LenKhu2").is_on, 8), "mở rương rồi cát phun như chơi thật")
 	warp.call("go", lv, pts[5])
 	await secs(0.6)
@@ -900,7 +912,7 @@ func t_nosave() -> void:
 	put(195.0, 138.6)
 	await secs(1.0)
 	check(lv.respawn_position.x > 190.0, "checkpoint vẫn dùng được trong lúc chơi")
-	lv.get_node("Gameplay/PhoNgam_A/Ruong_NapGio").open()
+	lv.get_node("Gameplay/PhoNgam_A/Ruong").open()
 	var foe = lv.get_node("Gameplay/Khu2/Quai").get_child(0)
 	foe.call("_die", Vector3.ZERO)
 	var gem = load("res://components/pickups/amber_pickup.gd").new()
@@ -920,21 +932,21 @@ func t_nosave() -> void:
 	other.add_child(thing)
 	sm.mark_cleared(thing)
 	check(sm.is_cleared(thing), "map khác vẫn lưu bình thường")
-	# màn có lưu, rương đã mở từ lượt trước (chưa mở rương lần này): nắp không được đậy miệng gió mãi
+	# màn có lưu, rương đã mở từ lượt trước (chưa mở rương lần này): không được bắt mở lại
 	var set_ := Node3D.new()
 	set_.name = other.name + "X"
 	set_.scene_file_path = OTHER
 	sm.set_value("progress_chests", "opened", [OTHER + "::/root/" + String(set_.name) + "/Ruong"])
 	var wind = load("res://components/desert/sand_vortex.gd").new()
 	wind.name = "Gio"
-	wind.lid = NodePath("../Ruong")
+	wind.chest = NodePath("../Ruong")
 	var box = load("res://entities/objects/chests/gold_chest.tscn").instantiate()
 	box.name = "Ruong"
 	set_.add_child(wind)
 	set_.add_child(box)
 	set_.position = Vector3(f.global_position.x + 6.0, f.global_position.y, f.global_position.z)
 	root.add_child(set_)
-	check(await until(func() -> bool: return set_.get_node_or_null("Ruong") == null and wind.is_open, 3.0), "rương đã mở từ lượt trước: không còn đậy miệng gió, cát phun lên")
+	check(await until(func() -> bool: return wind.is_open, 3.0), "rương đã mở từ lượt trước: trụ cát tự mọc lên")
 	set_.queue_free()
 	other.queue_free()
 
@@ -1117,11 +1129,9 @@ func t_khu4() -> void:
 		await secs(0.7)
 	# phòng 1: con đầu đứng thẳng hàng với cột, quạt từ lối vào là trúng cột
 	var first = mobs[0]
-	var at0: Vector3 = first.global_position
+	var at0: Vector3 = first.home                # chỗ đặt trong map; lúc này nó đã đi lang thang, mỗi lượt chạy một khác
 	var tries := 0
 	var slam1 := false
-	var pace: float = first.move_speed
-	first.move_speed = 0.0                       # chỗ đứng của bầy đổi theo đồng hồ thật: để nó bước thì lúc trúng lúc trượt cột hẹp
 	while tries < 3 and not slam1:
 		tries += 1
 		first.hp = first.max_hp
@@ -1129,7 +1139,6 @@ func t_khu4() -> void:
 		first._steady_t = 0.0
 		await hit.call(first, &"Fan", at0, Vector3(-1, 0, 0), 1.6)
 		slam1 = await until(func() -> bool: return first.state == ForestEnemy.State.STUN and first.hp < first.max_hp - 10.0, 0.4)
-	first.move_speed = pace
 	check(slam1, "phòng 1: quạt từ lối vào, con đầu văng trúng cột và choáng (nhát thứ %d)" % tries)
 	# đang choáng thì ghì đất: quạt vẫn ăn sát thương nhưng không đẩy; hết choáng lại đẩy được
 	await until(func() -> bool: return first._knock.length() < 0.2, 1.0)
@@ -1159,9 +1168,9 @@ func t_khu4() -> void:
 		if m != e:
 			m.set_physics_process(false)
 			m.global_position.y -= 60.0
-	var lid := ham.get_node("Ruong_NapGio") as Node3D
+	var lid := ham.get_node("Ruong") as Node3D
 	lid.call("open")
-	check(not lid.is_open and lid.is_locked, "chưa hạ tinh anh thì rương trên miệng gió còn phong ấn")
+	check(not lid.is_open and lid.is_locked, "chưa hạ tinh anh thì rương còn phong ấn")
 	# phòng cuối: luật của Thú đội sọ – vũ khí nào cũng bị giáp chặn, không gì đẩy được nó, quạt phản khối cát mới lộ điểm yếu, lộ rồi thì vũ khí nào cũng ăn
 	var mid := Vector3(352.6, 0.05, 100.6)
 	var blocked := true
@@ -1341,12 +1350,18 @@ func t_khu4() -> void:
 		through = await walk(w[0], w[1], 5, 0.8) and through
 	check(through, "phòng nghỉ → hành lang → phòng cuối")
 	var up := ham.get_node("Loc") as Node3D
-	var box := ham.get_node("Ruong_NapGio")
+	var box := ham.get_node("Ruong")
 	var g0 := _gems()
-	check(await walk(up.global_position.x - 1.9, up.global_position.z + 0.4, 4, 0.5), "tới rương cuối hầm")
+	check(not up._vortex.visible and up.global_position.distance_to(box.global_position) > 3.0, "chưa mở rương thì chưa có trụ cát, rương đứng bên cạnh")
+	check(await walk(box.global_position.x - 1.9, box.global_position.z, 4, 0.5), "tới rương cuối hầm")
 	f.face_direction(Vector3(1, 0, 0), true)
 	await fan()
 	check(await until(func() -> bool: return box.is_open and _gems() >= g0 + 12, 5.0), "mở rương thưởng, +%d Ngọc" % (_gems() - g0))
+	await until(func() -> bool: return up.is_on, 5.0)
+	await secs(0.6)
+	steer(Vector2(up.global_position.x - f.global_position.x, up.global_position.z - f.global_position.z).normalized())
+	await until(func() -> bool: return f.cinematic_lock, 3.0)
+	steer(Vector2.ZERO)
 	check(await until(func() -> bool: return f.global_position.x < 230.0, 7.0) and await until(func() -> bool: return f.is_on_floor() and not f.cinematic_lock, 4.0) and f.global_position.y > 11.5, "lốc đưa thẳng lên gờ trên (cao %.1f)" % f.global_position.y)
 	await secs(0.8)
 	check(lv.respawn_position.distance_to(f.global_position) < 6.0 and hp() == 100, "có điểm hồi sinh ngay chỗ lên")

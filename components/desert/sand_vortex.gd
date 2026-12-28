@@ -17,14 +17,13 @@ const STONE := preload("res://assets/models/desert/remake_kit/well_stone_materia
 const FLOOR := preload("res://assets/models/desert/remake_kit/vortex_floor_mesh.res")
 const GROW_TIME := 1.5
 const LOOT_WAIT := 2.5               # chờ nhặt đồ trong rương lâu nhất bấy nhiêu giây
-const SINK_TIME := 0.9
 
 ## Xong hết các nguồn này (`is_on`) thì lốc tự mọc; trống = mọc ngay khi Foxy xuống tới phòng
 @export var sources: Array[NodePath] = []
 ## Chờ bao lâu sau khi đủ điều kiện (giây)
 @export var delay := 0.8
-## Rương nằm trên miệng gió như cái nắp: mở rương, nhặt đồ xong thì rương lún xuống và cát phun lên ngay chỗ đó, đẩy Foxy lên
-@export var lid: NodePath
+## Rương đặt cạnh miệng gió: mở rương, nhặt đồ xong thì trụ cát mới mọc lên, trước đó chỉ có sàn đá
+@export var chest: NodePath
 @export var target: NodePath
 @export var target_land: NodePath
 ## Có sẵn từ đầu, khỏi chờ điều kiện (chân vách khu 3)
@@ -45,8 +44,7 @@ var _skirt: MultiMeshInstance3D
 var _grab := false
 var _hum := 0.0
 var _wait := 0.0
-var _lid: TreasureChest = null       # nắp còn nằm trên miệng gió
-var _draw := false                # vừa mở nắp: hút luôn Foxy đứng cạnh
+var _locked := false              # còn chờ người chơi mở rương
 var _calm := 0.0                  # lốc vừa thành: chờ người chơi tự bước vào, chưa cuốn
 
 
@@ -85,8 +83,9 @@ func _ready() -> void:
 		is_on = true
 		power = 1.0
 	else:
-		_build_hint()
-		_watch_lid.call_deferred()           # chờ rương đọc xong file lưu: nó có thể đã mở từ lượt trước
+		if chest.is_empty():                  # có rương thì trước khi mở không có chút cát nào
+			_build_hint()
+		_watch_chest.call_deferred()         # chờ rương đọc xong file lưu: nó có thể đã mở từ lượt trước
 	_apply()
 
 
@@ -141,22 +140,19 @@ func _apply() -> void:
 	(_skirt.material_override as ShaderMaterial).set_shader_parameter("alpha", 0.3 + 0.4 * power)
 
 
-func _watch_lid() -> void:
-	var chest := get_node_or_null(lid) as TreasureChest
-	if chest == null:
+func _watch_chest() -> void:
+	var box := get_node_or_null(chest) as TreasureChest
+	if box == null or box.is_open:       # đã mở từ lượt trước: cát phun như thường
 		return
-	if chest.is_open:                    # đã mở từ lần trước: không còn nắp, cát phun như thường
-		chest.queue_free()
-		return
-	_lid = chest
-	chest.opened.connect(func() -> void: _lid_opened(chest))
+	_locked = true
+	box.opened.connect(func() -> void: _chest_opened(box))
 
 
-func _lid_opened(chest: TreasureChest) -> void:
+func _chest_opened(box: TreasureChest) -> void:
 	await get_tree().create_timer(0.35).timeout
 	var loot: Array[Node] = []
 	for n in get_tree().get_nodes_in_group("amber_pickup"):
-		if (n as Node3D).global_position.distance_to(global_position) < 5.0:
+		if (n as Node3D).global_position.distance_to(box.global_position) < 5.0:
 			n.set("magnet", true)            # tự bay vào Foxy, khỏi phải đi nhặt
 			loot.append(n)
 	var t := 0.0
@@ -165,27 +161,12 @@ func _lid_opened(chest: TreasureChest) -> void:
 		t += get_process_delta_time()
 	if not is_inside_tree():
 		return
-	# sàn rung, cát trào quanh rương, rương lún xuống
-	var f := SandTravel.foxy_of(get_tree())
-	if f:
-		f.trigger_screen_shake(0.10, SINK_TIME)
-	Sfx.play_3d(&"hammer_shockwave", global_position, -5.0, 0.05, 0.8)
-	SandFx.puff(self, global_position + Vector3.UP * 0.1, 1.9, 22)
-	for c in chest.find_children("*", "CollisionShape3D", true, false):
-		(c as CollisionShape3D).set_deferred("disabled", true)
-	var base := chest.position
-	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
-		chest.position = base + Vector3(0.05 * sin(k * 47.0), -1.9 * k * k, 0.04 * sin(k * 61.0)) , 0.0, 1.0, SINK_TIME)
-	await tw.finished
-	chest.visible = false
-	_lid = null
-	_draw = true
+	_locked = false
 	_wait = delay
 
 
 func _ready_to_open(f: Foxy3D) -> bool:
-	if _lid != null:
+	if _locked:
 		return false
 	for p in sources:
 		var n := get_node_or_null(p)
@@ -198,20 +179,11 @@ func open() -> void:
 	if is_open:
 		return
 	is_open = true
-	_calm = 0.0 if _draw else GROW_TIME + 0.4
+	_calm = GROW_TIME + 0.4
 	if _hint:
 		SandFx.stop_column(_hint)
 		_hint = null
 	Sfx.play_3d(&"fan_tornado", global_position, 4.0, 0.02, 0.7)
-	var f := SandTravel.foxy_of(get_tree())
-	if f:
-		f.trigger_screen_shake(0.14, 1.0)
-		f.set_camera_zoom(1.22, 0.7)              # lùi ra cho thấy trọn cơn lốc vừa thành
-		var tw := create_tween()                  # theo node: rời màn giữa chừng thì tự hủy
-		tw.tween_interval(2.6)
-		tw.tween_callback(func() -> void:
-			if is_instance_valid(f) and not SandTravel.busy:
-				f.set_camera_zoom(1.0, 0.9))
 	opened.emit()
 
 
@@ -221,7 +193,7 @@ func _process(delta: float) -> void:
 	if f == null or f.global_position.distance_to(global_position) > 40.0:
 		return
 	if is_open and power < 1.0:
-		power = minf(power + delta / (GROW_TIME * (0.45 if _draw else 1.0)), 1.0)
+		power = minf(power + delta / GROW_TIME, 1.0)
 		_apply()
 	elif not is_open:
 		_wait = _wait + delta if _ready_to_open(f) else 0.0
@@ -250,8 +222,6 @@ func _physics_process(delta: float) -> void:
 	var r := d.length()
 	if r < catch_radius and (_calm <= 0.0 or f.velocity.length() > 2.0):
 		_carry(f)
-	elif _draw and r < 3.6:              # vừa mở nắp, Foxy đứng ngay cạnh: cát cuốn luôn vào rồi đẩy lên
-		f.move_and_collide(-d / r * minf(7.0, r / delta) * delta)
 	elif r < 1.9 and r > 0.1 and _calm <= 0.0:
 		var way := -d / r
 		f.move_and_collide((way * pull + Vector3(-d.z, 0, d.x) / r * 0.8) * delta)
@@ -259,7 +229,6 @@ func _physics_process(delta: float) -> void:
 
 func _carry(f: Foxy3D) -> void:
 	_grab = true
-	_draw = false
 	var rim := get_node_or_null(target) as Node3D
 	var land := get_node_or_null(target_land) as Node3D
 	if rim:
