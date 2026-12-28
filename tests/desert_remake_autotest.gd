@@ -573,8 +573,10 @@ func _into_storm() -> void:
 	st.thrown = 0
 	if f.global_position.x < 40.0:
 		await walk(41.0, 168.0, 6, 0.8)
+	var amb := lv.get_node("Gameplay/Khu1/GioLatCat")
+	var first := not amb.triggered as bool        # lần đầu: gió cuốn thẳng về giữa bãi, không qua mép bão
 	steer(Vector2(1, 0))
-	await until(func() -> bool: return st.blowing, 8)
+	await until(func() -> bool: return st.blowing or (first and amb.triggered), 8)
 	steer(Vector2.ZERO)
 	await until(func() -> bool: return not st.blowing, 5)
 
@@ -1426,7 +1428,16 @@ func t_guide() -> void:
 		steer(c[4])
 		check(await until(func() -> bool: return Vector2(f.global_position.x - stand.x, f.global_position.z - stand.z).length() < 0.3, 1.6), "%s: làn cát cuốn Foxy về giữa bãi" % c[0])
 		check(absf(f.global_position.y) < 1.3 and f.global_position.distance_to(lv.get_node("Gameplay/Khu1/Go_1").global_position) > 2.0, "  không chui vào gò đá")
-		check(await until(_guide_open, 9), "%s: hướng dẫn mở" % c[0])
+		# giữ phím hướng suốt: từ lúc bị hất tới lúc popup hiện không nhúc nhích được, quái trồi xong gần như cùng lúc Foxy đáp
+		var land_at := f.global_position as Vector3
+		var free := 0
+		var wait := 0.0
+		while not _guide_open() and wait < 3.0:
+			free += int(not f.cinematic_lock)
+			await physics_frame
+			wait += 1.0 / 60.0
+		check(_guide_open() and wait < 1.1, "%s: hướng dẫn mở %.2f s sau khi về tới nơi" % [c[0], wait])
+		check(free == 0 and f.global_position.distance_to(land_at) < 0.45, "  trong lúc chờ không di chuyển được")
 		if not _guide_open():
 			continue
 		steer(Vector2.ZERO)

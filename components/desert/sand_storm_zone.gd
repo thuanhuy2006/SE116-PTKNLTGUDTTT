@@ -39,6 +39,8 @@ extends Node3D
 
 ## Foxy vừa ra khỏi bão (bị thổi ra hay tự quay ra) sau khi ở trong `secs` giây
 signal left(secs: float)
+## Cơn gió bắt đầu thổi Foxy ra (đã ở trong bão `secs` giây). Người nghe có thể gọi `hand_over()` để tự đưa Foxy đi
+signal blow_started(secs: float)
 
 const VEIL := preload("res://assets/shaders/desert_storm_veil.gdshader")
 const GROUND := preload("res://assets/shaders/desert_storm_ground.gdshader")
@@ -438,6 +440,14 @@ func _start_blow(f: Foxy3D, back: Vector3) -> void:
 		f.suppress_hurt_state = true         # cát quất rát chứ không làm khựng
 		f.take_dot_damage(blow_damage)
 		f.suppress_hurt_state = false
+	blow_started.emit(_visit)
+
+
+## Nhường Foxy cho người khác đưa đi: bão thôi đẩy, coi như Foxy đã ra ngoài
+func hand_over() -> void:
+	blowing = false
+	inside = false
+	time_in = 0.0
 
 
 ## Cơn gió thổi Foxy lùi ra: mạnh nhanh trong 0,25 s, tới sát đích thì dịu

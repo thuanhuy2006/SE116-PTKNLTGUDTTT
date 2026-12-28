@@ -26,6 +26,8 @@ extends Node3D
 const LESSON_GAP := 0.45       # khe giữa thân con đầu và vật cản (m)
 const LESSON_HOLD := 7.0       # hướng dẫn xong, đứng rũ cát chờ tối đa
 const CARRY := 1.15            # gió cuốn Foxy về giữa bãi mất bấy nhiêu giây
+const FIRST_MOUND := 0.75       # con đầu trồi nhanh hơn: xong đúng lúc Foxy đáp xuống
+const LOCK_WAIT := 1.5         # đáp rồi mà hướng dẫn chưa mở được thì khóa điều khiển chờ tối đa bấy nhiêu giây
 const PAIR_HOLD := Vector2(1.3, 4.0)   # hai con sau trồi xong đứng rũ cát sát vật cản: tối thiểu / tối đa bấy nhiêu giây (Foxy ở xa thì chờ lâu hơn)
 const GUIDE_RANGE := 5.2       # tầm nhát Quạt tự hút tới – xa hơn thì chưa mở hướng dẫn
 
@@ -35,6 +37,7 @@ var _lesson_foe: ForestEnemy
 var _mark: Node3D
 var _arrow: Node3D
 var _slam := {}                # quái → cửa sổ đẩy ở khung trước (nhận ra nhát quạt mới)
+var _carrying := false
 var _held := false             # đang khóa điều khiển chờ con quái đầu trồi xong
 var _storm: SandStormZone
 var _arena: ArenaEncounter
@@ -50,6 +53,11 @@ func _ready() -> void:
 		_arena.set_deferred("monitoring", false)      # bước vào bãi không gọi quái – chỉ bão mới gọi
 	_arena.cleared.connect(func() -> void: triggered = true)
 	if _storm:
+		# bị thổi: cuốn thẳng từ trong bão về giữa bãi, một mạch
+		_storm.blow_started.connect(func(secs: float) -> void:
+			if secs >= min_time and not triggered and _arena and not _arena.done:
+				_storm.hand_over()
+				trigger())
 		_storm.left.connect(func(secs: float) -> void:
 			if secs >= min_time:
 				trigger())
@@ -64,10 +72,7 @@ func trigger() -> void:
 		_storm.fierce = true
 	_sweep()
 	_carry()
-	await get_tree().create_timer(0.45, false).timeout
-	if not is_inside_tree():
-		return
-	_arena.monitoring = true
+	_arena.set_deferred("monitoring", true)      # quái trồi lên ngay trong lúc Foxy còn đang bị cuốn
 	if not _arena.running and not _arena.suspended:
 		_arena.start()
 
@@ -89,12 +94,13 @@ func _sweep() -> void:
 		await get_tree().create_timer(0.13).timeout
 
 
-## Làn cát cuốn Foxy bay là là về giữa bãi, trượt một đoạn rồi dừng. Đứng yên tới khi con quái đầu trồi xong (~0,6 s) thì hướng dẫn mở
+## Làn cát cuốn Foxy bay là là về giữa bãi, trượt một đoạn rồi dừng. Khóa điều khiển từ đây tới đúng lúc hướng dẫn mở
 func _carry() -> void:
 	var f := SandTravel.foxy_of(get_tree())
 	if f == null or f.cinematic_lock or SandTravel.busy:
 		return
 	_held = true
+	_carrying = true
 	SandTravel.hold(f, true, CARRY + 1.2)
 	var from := f.global_position
 	var to := global_position + Vector3(land.x, 0, land.y)
@@ -106,7 +112,7 @@ func _carry() -> void:
 	f.face_direction(back, true)
 	Sfx.play(&"fan_tornado", -2.0, 0.0, 0.8)
 	f.trigger_screen_shake(0.16, 0.6)
-	var dur := CARRY * clampf(wind.length() / 14.0, 0.45, 1.0)
+	var dur := CARRY * clampf(wind.length() / 14.0, 0.5, 1.2)
 	var t := 0.0
 	var dust := 0.0
 	var landed := false
@@ -138,6 +144,7 @@ func _carry() -> void:
 	SandTravel.reset_look(f)
 	SandTravel.hold(f, false)
 	f.cinematic_lock = true
+	_carrying = false
 	var rock := get_node_or_null(lesson_rock) as Node3D
 	if rock:
 		f.face_direction(rock.global_position - to)
@@ -233,7 +240,7 @@ func _lesson(fe: ForestEnemy) -> void:
 		await rise(fe)
 		return
 	_lesson_foe = fe
-	await rise_from_sand(self, fe, global_position.y, mound_time, func() -> bool: return _arena.suspended)
+	await rise_from_sand(self, fe, global_position.y, FIRST_MOUND, func() -> bool: return _arena.suspended)
 	var hp0 := fe.hp if is_instance_valid(fe) else 0.0
 	var dm := get_node_or_null("/root/DialogueManager")
 	var can_guide: bool = dm != null and dm.call("is_active")
@@ -247,16 +254,23 @@ func _lesson(fe: ForestEnemy) -> void:
 		if not is_inside_tree() or not is_instance_valid(fe):
 			break
 		var dt := get_physics_process_delta_time()
+		if _carrying:
+			continue
 		t += dt
 		dust -= dt
 		if fe.hp < hp0:
 			hit = true
 			break
-		if t > 0.12:
-			_let_go()
-			if can_guide and not guided and _lesson_ready(f, fe, rock) and _open_guide(dm, f, fe, rock):
-				guided = true
-				t = 0.12
+		if t > 0.05:
+			if can_guide and not guided and _lesson_ready(f, fe, rock):
+				f.cinematic_lock = false        # mở khóa đúng khung hình hướng dẫn hiện ra
+				guided = _open_guide(dm, f, fe, rock)
+				if guided:
+					t = 0.05
+				else:
+					f.cinematic_lock = _held
+			if guided or not can_guide or t > LOCK_WAIT:
+				_let_go()
 		if dust <= 0.0:
 			dust = 1.2
 			SandFx.puff(self, fe.global_position, 1.1, 8)
