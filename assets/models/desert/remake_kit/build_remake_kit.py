@@ -87,7 +87,7 @@ class Kit:
         bpy.context.collection.objects.link(ob)
         me.materials.append(mat)
         for p in me.polygons:
-            p.use_smooth = name == "ancient_well_drift"
+            p.use_smooth = name in ("ancient_well_drift", "vortex_floor")
         bpy.ops.object.select_all(action="DESELECT")
         ob.select_set(True)
         bpy.context.view_layer.objects.active = ob
@@ -369,41 +369,120 @@ def worn(tone=1.0, base=0.0):
     return fn
 
 
-def vortex_floor(k, rng):
-    """Sàn đá tròn giữa phòng: rãnh khắc xoáy vào miệng gió tối ở tâm (chỗ lốc mọc lên), vòng đá lát mòn quanh mép."""
-    n = 14
-    for i in range(n):
-        if i in (4, 9):
-            continue
-        t = 2 * math.pi / n
-        arc(k, t * i + 0.010, t * (i + 1) - 0.010, 1.78, 2.35 + rng.uniform(-0.07, 0.10), -0.3, 0.085 + rng.uniform(-0.025, 0.02), worn(rng.uniform(0.84, 1.0), -0.1), rng, 0.04, 4, 0.018)
-    m = 48
+def _disc(k, rs, zs, fn, m=48):
+    """Đĩa tròn khép kín cả mặt dưới (mặt hở thì hướng mặt bị đoán sai, trong game nhìn xuyên qua)."""
+    rs, zs = list(rs) + [rs[-1] + 0.002, rs[0]], list(zs) + [-0.25, -0.25]
+    R = [[k.bm.verts.new((math.cos(2 * math.pi * i / m) * r, math.sin(2 * math.pi * i / m) * r, z)) for i in range(m)] for r, z in zip(rs, zs)]
+    fs = []
+    for A, B in zip(R, R[1:] + R[:1]):
+        for i in range(m):
+            fs.append(k.bm.faces.new([A[i], B[i], B[(i + 1) % m], A[(i + 1) % m]]))
+    for f in fs:
+        f.normal_update()
+    k.paint(fs, fn)
 
-    def disc(rs, zs, fn):
-        rings = [[k.bm.verts.new((math.cos(2 * math.pi * i / m) * r, math.sin(2 * math.pi * i / m) * r, z)) for i in range(m)] for r, z in zip(rs, zs)]
-        fs = []
-        for A, B in zip(rings, rings[1:]):
-            for i in range(m):
-                j = (i + 1) % m
-                fs.append(k.bm.faces.new([A[i], B[i], B[j], A[j]]))
-        for f in fs:
-            f.normal_update()
-        k.paint(fs, fn)
-    disc([0.60, 1.0, 1.45, 1.74, 1.76], [0.03, 0.035, 0.04, 0.045, -0.2], worn(0.92, -0.4))
-    disc([0.02, 0.30, 0.52, 0.60], [-0.030, -0.030, -0.022, 0.03], lambda co, f: mix((0.025, 0.018, 0.012), (0.20, 0.15, 0.10), (co.xy.length - 0.30) / 0.30))
-    for i in range(8):       # vành đá quanh miệng gió
-        t = 2 * math.pi / 8
-        arc(k, t * i + 0.03, t * (i + 1) - 0.03, 0.58, 0.80 + rng.uniform(-0.02, 0.03), -0.1, 0.13 + rng.uniform(-0.02, 0.02), worn(rng.uniform(0.86, 1.0), -0.1), rng, 0.035, 3, 0.012)
-    for q in range(3):
-        L, R = [], []
-        for s in range(27):
-            u = s / 26
-            a = q * 2 * math.pi / 3 + u * 3.2
-            r = 0.84 + 0.84 * (1 - u) ** 0.9
-            w = 0.075 * (1 - 0.35 * u)
-            L.append(k.bm.verts.new((math.cos(a) * (r - w), math.sin(a) * (r - w), 0.055)))
-            R.append(k.bm.verts.new((math.cos(a) * (r + w), math.sin(a) * (r + w), 0.055)))
-        k.paint([k.bm.faces.new([L[i], R[i], R[i + 1], L[i + 1]]) for i in range(26)], lambda co, f: (0.34, 0.27, 0.18))
+
+PAVE, PAVE_J, PAVE_D = (0.73, 0.715, 0.655), (0.56, 0.50, 0.40), (0.68, 0.57, 0.41)      # đá lát gần màu nền hầm, khe, cát bám
+
+
+def _dusty(tone=1.0):
+    """Đá dịu màu: không kẻ sáng ở mép, loang nhẹ, càng ra rìa càng lấm cát."""
+    def fn(co, f):
+        c = tuple(v * tone for v in PAVE)
+        c = mix(tuple(v * 0.80 for v in c), c, (f.normal.z - 0.1) / 0.8)
+        c = mix(c, tuple(v * 0.86 for v in c), max(0.0, noise.noise(co * 1.6)))
+        dust = 0.75 * max(0.0, min(1.0, (co.xy.length - 1.7) / 0.8 + 0.9 * noise.noise(co * 1.3 + Vector((9, 4, 0))) - 0.15))
+        return mix(c, PAVE_D, dust)
+    return fn
+
+
+def plate(k, poly, z0, z1, fn, bev=0.04, tilt=None, rng=None, wear=0.0):
+    """Tấm đá theo đường viền bất kỳ (ngược chiều kim đồng hồ), vát mép trên. tilt(x, y) = nâng thêm mặt trên."""
+    n=len(poly); ins=[]
+    for q in range(n):
+        a,b,c=Vector(poly[q-1]),Vector(poly[q]),Vector(poly[(q+1)%n])
+        d1=(b-a).normalized(); d2=(c-b).normalized()
+        n1=Vector((-d1.y,d1.x)); n2=Vector((-d2.y,d2.x)); m=(n1+n2)
+        m=m.normalized() if m.length>0.01 else n1
+        ins.append(b+m*bev/max(0.45,m.dot(n1)))
+    up=(lambda x,y:0.0) if tilt is None else tilt
+    j=(lambda:0.0) if rng is None else (lambda: rng.uniform(-wear,wear))
+    A=[k.bm.verts.new((x,y,z0)) for x,y in poly]
+    B=[k.bm.verts.new((x,y,z1-bev*0.7+up(x,y)+j())) for x,y in poly]
+    C=[k.bm.verts.new((p.x,p.y,z1+up(p.x,p.y)+j())) for p in ins]
+    fs=[]
+    for R0,R1 in ((A,B),(B,C)):
+        for q in range(n): fs.append(k.bm.faces.new([R0[q],R0[(q+1)%n],R1[(q+1)%n],R1[q]]))
+    top=k.bm.faces.new(C); r=bmesh.ops.triangulate(k.bm,faces=[top],quad_method="BEAUTY",ngon_method="BEAUTY")
+    fs+=r["faces"]
+    for f in fs: f.normal_update()
+    k.paint(fs,fn)
+
+
+def cut(poly,n,d):
+    """Giữ phần có tích vô hướng với n nhỏ hơn d."""
+    out=[]
+    for q in range(len(poly)):
+        a,b=poly[q-1],poly[q]; da,db=a.dot(n)-d,b.dot(n)-d
+        if (da<0)!=(db<0): out.append(a+(b-a)*(da/(da-db)))
+        if db<0: out.append(b)
+    return out
+
+def tidy(poly,m=0.05):
+    out=[]
+    for q in poly:
+        if not out or (q-out[-1]).length>m: out.append(q)
+    while len(out)>2 and (out[0]-out[-1]).length<m: out.pop()
+    return out
+
+def area(p): return 0.5*sum(p[q-1].x*p[q].y-p[q].x*p[q-1].y for q in range(len(p)))
+
+
+def vortex_floor(k, rng):
+    """Đá lát cũ: viên to nhỏ không đều, vài viên nứt đôi, sứt góc, mép ngoài vỡ và thiếu vài viên."""
+    P = 2 * math.pi
+    pol = lambda a, r: (math.cos(a) * r, math.sin(a) * r)
+    soft = _dusty
+    _disc(k,[0.60,1.2,1.70,1.86],[0.034,0.034,0.030,-0.06],lambda co, f: mix(PAVE_J, tuple(v * 0.6 for v in PAVE_J), 0.15 * max(0.0, noise.noise(co * 2.4))))
+    _disc(k, [0.02, 0.30, 0.50, 0.64], [0.030, 0.030, 0.036, 0.05], lambda co, f: mix((0.07, 0.05, 0.035), (0.22, 0.17, 0.12), (co.xy.length - 0.25) / 0.35))
+    for i in range(7):       # vành đá quanh miệng gió
+        arc(k, P / 7 * i + 0.018, P / 7 * (i + 1) - 0.018, 0.58, 0.87, -0.2, 0.105 + rng.uniform(-0.006, 0.006), soft(rng.uniform(0.86, 1.0)), rng, 0.055, 3, 0.006, round_=3)
+    pts=[]; ghost=[]
+    for r,n in ((1.20,8),(1.70,12),(2.16,15),(2.72,18)):
+        for q in range(n):
+            a=P*(q+rng.uniform(-0.22,0.22))/n+r
+            (ghost if r>2.5 else pts).append(Vector(pol(a,r+rng.uniform(-0.12,0.12) if r<2.5 else r+rng.uniform(-0.22,0.12))))
+    outer=[p for p in pts if p.length>1.95]
+    gone=[outer[q] for q in (2,6,7,12)]
+    for p in pts:
+        if p in gone: continue
+        poly=[Vector((p.x+0.80*math.cos(P*q/16),p.y+0.80*math.sin(P*q/16))) for q in range(16)]
+        for o in pts+ghost:
+            if o is not p and (o-p).length<1.6 and len(poly)>2:
+                n=(o-p).normalized(); poly=cut(poly,n,(o+p).dot(n)*0.5-0.012)
+        poly=tidy(cut(poly,-p.normalized(),-0.895))
+        if len(poly)<3 or area(poly)<0.05: continue
+        parts=[poly]
+        if rng.random()<0.30:                      # nứt đôi, có khi ba
+            for t in range(2 if rng.random()<0.3 else 1):
+                big=max(parts,key=area); parts.remove(big)
+                c=sum(big,Vector((0,0)))/len(big); a=rng.uniform(0,math.pi); n=Vector((math.cos(a),math.sin(a))); d=c.dot(n)+rng.uniform(-0.05,0.05)
+                parts+=[cut(big,n,d-0.011),cut(big,-n,-d-0.011)]
+        for poly in parts:
+            poly=tidy(poly)
+            if len(poly)<3 or area(poly)<0.02: continue
+            if rng.random()<(0.75 if p.length>1.95 else 0.25):      # sứt góc xa nhất
+                c=sum(poly,Vector((0,0)))/len(poly); v=max(poly,key=lambda q:q.length if p.length>1.95 else (q-c).length)
+                n=(v-c).normalized(); n=Vector((n.x+rng.uniform(-0.5,0.5),n.y+rng.uniform(-0.5,0.5))).normalized()
+                poly=tidy(cut(poly,n,v.dot(n)-rng.uniform(0.05,0.13)))
+                if len(poly)<3: continue
+            c=sum(poly,Vector((0,0)))/len(poly)
+            z=0.058+rng.uniform(-0.014,0.012)-0.012*max(0.0,c.length-1.9); tx,ty=rng.uniform(-0.035,0.035),rng.uniform(-0.035,0.035)
+            plate(k,[(q.x,q.y) for q in poly],-0.2,z,soft(rng.uniform(0.86,1.05)),0.035,tilt=lambda x,y,c=c,tx=tx,ty=ty:(x-c.x)*tx+(y-c.y)*ty)
+    for g in gone:                                 # vụn còn lại ở chỗ thiếu đá
+        for t in range(3):
+            c=g+Vector((rng.uniform(-0.2,0.2),rng.uniform(-0.2,0.2))); r=rng.uniform(0.05,0.10); a0=rng.uniform(0,P)
+            plate(k,[(c.x+r*rng.uniform(0.8,1.1)*math.cos(a0+P*q/5),c.y+r*rng.uniform(0.8,1.1)*math.sin(a0+P*q/5)) for q in range(5)],-0.1,rng.uniform(0.02,0.045),soft(0.95),0.02)
 
 
 # ---------------------------------------------------------------- cầu thang đá xuống hầm (khu 4): vuông, toàn đá – nhìn là khác hố cát

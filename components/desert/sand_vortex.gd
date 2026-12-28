@@ -2,7 +2,7 @@
 class_name SandVortex
 extends Node3D
 
-## Đường LÊN mặt đất ở phố ngầm (12/2026): sàn đá khắc rãnh xoáy, giữa có miệng gió. Xong thử thách của phòng (mọi `sources` bật
+## Đường LÊN mặt đất ở phố ngầm (12/2026): thềm đá lát cũ nứt vỡ, giữa có miệng gió. Xong thử thách của phòng (mọi `sources` bật
 ## `is_on`: đấu trường, công tắc, cơ quan…) là lốc TỰ cuộn lên, người chơi không phải làm thêm bước nào – chỉ việc bước vào.
 ## `sources` trống (phố ngầm đầu, không có thử thách): lốc cuộn lên ngay sau khi Foxy rơi xuống.
 ## `target` trống = lốc trên mặt đất (chân vách khu 3): đưa thẳng lên `target_land`, không chớp tối.

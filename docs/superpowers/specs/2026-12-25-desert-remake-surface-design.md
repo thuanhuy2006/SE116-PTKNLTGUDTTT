@@ -98,7 +98,7 @@ cột cát, đáp xuống đống cát, không có thông báo.
 
 ### C6. Lốc – đường lên mặt đất
 - "Hố lõm thì kéo xuống, lốc thì đưa lên."
-- **Lốc là phần thưởng, không phải câu đố.** Xong thử thách của phòng (hạ hết quái, hoặc giải xong cơ quan) là lốc tự cuộn lên từ sàn đá khắc rãnh xoáy; không thêm bước trung gian nào (góp ý 25/12). Phòng không có thử thách thì lốc tự mọc ngay sau khi Foxy rơi xuống.
+- **Lốc là phần thưởng, không phải câu đố.** Xong thử thách của phòng (hạ hết quái, hoặc giải xong cơ quan) là lốc tự cuộn lên từ thềm đá quanh miệng gió; không thêm bước trung gian nào (góp ý 25/12). Phòng không có thử thách thì lốc tự mọc ngay sau khi Foxy rơi xuống.
 - Bước vào là Foxy vọt thẳng lên, không xoay vòng; từ lúc bước vào tới lúc đứng trên mặt đất khoảng 1,3 s.
 
 # Phần 2 – Chuỗi bài học
@@ -143,7 +143,7 @@ mỗi bên một vùng bão với đường lát đá và hàng cờ gãy nối 
 22 × 14 m
 - **Cảnh:** cổng thành đổ, cát rơi từ trần, một vệt nắng rọi xuống.
 - **Checkpoint** cạnh chỗ rơi (~3 m): chạm đất là tự bật.
-- **Thấy** (đổi 28/12): rương vàng ở giữa phòng, bên cạnh nó (phía đông) là sàn đá khắc rãnh xoáy trống không, chưa có chút cát nào.
+- **Thấy** (đổi 28/12): rương vàng ở giữa phòng, bên cạnh nó (phía đông) là thềm đá lát cũ, nứt vỡ (đổi 28/12, bỏ hoa văn xoáy: đá trơn không đều, màu dịu gần nền hầm) với miệng gió tối ở giữa, trống không, chưa có chút cát nào.
 - **Dùng** (đổi 28/12): mở rương → 10 Ngọc bay vào người → trụ cát mọc lên trên sàn đá bên cạnh, rương ở lại. Camera đứng yên (góp ý: bỏ zoom). Người chơi tự bước vào trụ cát thì được đẩy lên, đứng cạnh rương không bị hút. Phòng cuối hầm khu 4 cũng vậy, rương phong ấn tới khi hạ Thú đội sọ.
 - **Bất ngờ:** Foxy bay vọt lên khỏi mặt đất **ở bên kia cơn bão**; camera nhìn lại dải bão và đoàn buôn phía xa.
 - **Quái:** không. **Làm sai:** không có cách làm sai; chưa mở rương thì cát chưa phun; đi xa rồi thì lốc đứng chờ.
