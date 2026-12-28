@@ -317,6 +317,13 @@ func on_player_attack_hit(target: Node, force_heavy: bool = false) -> void:
 	var hit_pos := _resolve_hit_position(entity)
 	var col := _weapon_spark_color(force_heavy)
 	var spark_scale := 1.25 if (force_heavy or foxy.current_weapon == Foxy3D.WEAPON_HAMMER) else 0.90
+	# quái có giáp / điểm yếu tự khai: &"block" = dội vũ khí (xám, không vòng sáng, khựng ngắn), &"weak" = khựng sâu hơn
+	var root := _enemy_root(entity)
+	var feel: StringName = root.call(&"hit_feel") if root != null and root.has_method(&"hit_feel") else &""
+	if feel == &"block":
+		spawn_hit_spark(hit_pos, Color(0.78, 0.82, 0.90), spark_scale * 0.6)
+		trigger_hitstop(0.035, 0.12, _find_enemy_visual(entity), false)
+		return
 	spawn_hit_spark(hit_pos, col, spark_scale)
 
 	# Chỉ kích hoạt khựng (hitstop) khi trúng quái/boss thực sự (nhóm "enemy")
@@ -378,6 +385,9 @@ func on_player_attack_hit(target: Node, force_heavy: bool = false) -> void:
 			ts = 0.05
 			shake_amp = 0.05
 
+	if feel == &"weak" and dur > 0.0:
+		dur += 0.03
+		shake_amp += 0.05
 	if dur > 0.0:
 		var enemy_vis := _find_enemy_visual(entity)
 		if trigger_hitstop(dur, ts, enemy_vis, false) and shake_amp > 0.0:
@@ -572,6 +582,10 @@ func spawn_enemy_hit_impact(target: Node, world_pos: Vector3, color: Color, scal
 	fx.hit_dir = dir
 	fx.has_ground = has_ground
 	fx.ground_y = ground_y
+	# quái không có máu (xương, đá…) tự khai màu mảnh văng; alpha 0 = không văng gì
+	var body := _enemy_root(entity)
+	if body != null and body.has_method(&"hit_spray_color"):
+		fx.spray = body.call(&"hit_spray_color")
 	host.add_child(fx)
 	fx.global_position = world_pos
 	fx.build()
@@ -1019,6 +1033,7 @@ class _EnemyHitImpact:
 	var hit_dir: Vector3 = Vector3.FORWARD
 	var has_ground: bool = false
 	var ground_y: float = 0.0
+	var spray := BLOOD_COLOR   # màu giọt văng
 
 	const BLOOD_COLOR := Color(0.50, 0.08, 0.78, 0.95)
 	const SPLAT_COLOR := Color(0.36, 0.05, 0.58, 0.85)
@@ -1063,7 +1078,8 @@ class _EnemyHitImpact:
 		_rings.append([_fx.take(FxBatch.RING_ADD), Color(1.0, 1.0, 1.0, 0.95), 0.0, 0.24, 3.0 * scale_mult])
 		_rings.append([_fx.take(FxBatch.RING_ADD), Color(tint, 0.85), 0.035, 0.32, 4.0 * scale_mult])
 		_build_streaks()
-		_build_blood()
+		if spray.a > 0.0:
+			_build_blood()
 		_built = true
 
 	func _exit_tree() -> void:
@@ -1170,7 +1186,8 @@ class _EnemyHitImpact:
 					global_position + hit_dir * 0.12), Color(0.62, 0.18, 0.92, 0.75 * (1.0 - mt)))
 
 		# Giọt máu bay theo trọng lực (theo thời gian game → khựng cùng hitstop)
-		var blood := BLOOD_COLOR
+		var blood := spray
+		var splat := SPLAT_COLOR if spray == BLOOD_COLOR else Color(spray.darkened(0.25), 0.7)
 		blood.a *= clampf((0.9 - _age) / 0.3, 0.0, 1.0)
 		for e: Array in _drops:
 			if int(e[0]) < 0:
@@ -1204,7 +1221,7 @@ class _EnemyHitImpact:
 			var spread := lerpf(0.4, 1.0, clampf(sa / 0.08, 0.0, 1.0)) * float(e[3])
 			var sx := float(e[5])
 			_fx.put(FxBatch.DISC, e[0], Transform3D((e[2] as Basis) * Basis.from_scale(Vector3(sx * spread, 1.0, (2.0 - sx) * spread)), e[1]),
-				Color(SPLAT_COLOR, SPLAT_COLOR.a * fade))
+				Color(splat, splat.a * fade))
 
 
 

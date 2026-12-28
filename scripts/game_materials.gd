@@ -40,7 +40,7 @@ const DROPS := {
 	"desert_scarab": 1, "desert_vulture": 1, "desert_sand_viper": 1, "desert_ash_adder": 1, "desert_sand_lizard": 1,
 	"desert_scorpion": 1, "desert_sandstone_golem": 2, "desert_sandstorm_wraith": 3, "desert_dune_cobra": 3,
 	"desert_glass_hopper": 1, "desert_sun_jelly": 1, "desert_mirror_mite": 1, "desert_dune_maw": 1,
-	"desert_beacon_eye": 1, "desert_twin_linker": 1,
+	"desert_beacon_eye": 1, "desert_twin_linker": 1, "desert_skull_beast": 3,
 	"desert_storm_wisp": 0, "tomb_minion": 0, "sandstone_golem_boss": 25, "pharaoh_mummy_boss": 0,
 	# Đầm lầy – Vảy đầm
 	"swamp_leech": 1, "swamp_poison_frog": 2, "swamp_mud_croc": 5, "swamp_mire_blob": 3, "swamp_lantern_keeper": 3,

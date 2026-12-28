@@ -10,3 +10,6 @@
 
 # Bộ đệm Python
 __pycache__/
+
+# Trang xem thử hoạt ảnh quái (nặng, bản cũ – không dùng trong game)
+assets/models/enemies/**/source/xem_hoat_anh.html

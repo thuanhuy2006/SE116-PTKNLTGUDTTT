@@ -121,7 +121,8 @@ static func _merge(src: Mesh) -> ArrayMesh:
 		var src_col: Variant = a[Mesh.ARRAY_COLOR]
 		var c := PackedColorArray()
 		c.resize(v.size())
-		if src_col == null or glow > 0.0:   # phần phát sáng không nhân bóng khe (vật liệu gốc cũng vậy)
+		var facet := m.resource_name.begins_with("Facet")   # tinh thể phát sáng có mặt cắt vẽ sẵn bằng màu đỉnh
+		if src_col == null or glow > 0.0 and not facet:   # phần phát sáng không nhân bóng khe (vật liệu gốc cũng vậy)
 			c.fill(flat)
 		else:
 			var sc: PackedColorArray = src_col
