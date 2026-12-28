@@ -28,12 +28,17 @@ const LESSON_HOLD := 7.0       # hướng dẫn xong, đứng rũ cát chờ t�
 const CARRY := 1.15            # gió cuốn Foxy về giữa bãi mất bấy nhiêu giây
 const FIRST_MOUND := 0.75       # con đầu trồi nhanh hơn: xong đúng lúc Foxy đáp xuống
 const LOCK_WAIT := 1.5         # đáp rồi mà hướng dẫn chưa mở được thì khóa điều khiển chờ tối đa bấy nhiêu giây
+const PAIR_NEAR := 3.4         # bài hai con: con đầu trồi cách Foxy, hai thân cách nhau bấy nhiêu mét
+const PAIR_GAP := 0.5
+const PAIR_WAIT := 12.0        # đợt 2 chờ Foxy về trong bãi tối đa bấy nhiêu giây
 const PAIR_HOLD := Vector2(1.3, 4.0)   # hai con sau trồi xong đứng rũ cát sát vật cản: tối thiểu / tối đa bấy nhiêu giây (Foxy ở xa thì chờ lâu hơn)
 const GUIDE_RANGE := 5.2       # tầm nhát Quạt tự hút tới – xa hơn thì chưa mở hướng dẫn
 
 var triggered := false
 var _lesson_done := false
 var _lesson_foe: ForestEnemy
+var _pair_done := false        # đã qua bài "quạt hai con vào nhau" (đợt 2)
+var _pair: Array[ForestEnemy] = []
 var _mark: Node3D
 var _arrow: Node3D
 var _slam := {}                # quái → cửa sổ đẩy ở khung trước (nhận ra nhát quạt mới)
@@ -178,6 +183,13 @@ func rise(fe: ForestEnemy) -> void:
 	if fe.get_parent() == _first_wave() and not rocks.is_empty():
 		await _rise_by_rock(fe)
 		return
+	if not _pair_done:
+		var two := _alive_with(fe)
+		if two.size() == 2:
+			if fe == two[0]:
+				await _pair_lesson(two[0], two[1])
+			return                     # con thứ hai do con thứ nhất lo
+		_pair_done = true
 	_keep_gap(fe)
 	await rise_from_sand(self, fe, global_position.y, mound_time, func() -> bool: return _arena.suspended)
 
@@ -241,45 +253,10 @@ func _lesson(fe: ForestEnemy) -> void:
 		return
 	_lesson_foe = fe
 	await rise_from_sand(self, fe, global_position.y, FIRST_MOUND, func() -> bool: return _arena.suspended)
-	var hp0 := fe.hp if is_instance_valid(fe) else 0.0
-	var dm := get_node_or_null("/root/DialogueManager")
-	var can_guide: bool = dm != null and dm.call("is_active")
-	var guided := false
-	var t := 0.0
-	var dust := 0.5
-	var hit := false
-	while is_inside_tree() and is_instance_valid(fe) and fe.active and not fe.is_dead() and t < LESSON_HOLD:
-		fe.set_physics_process(false)
-		await get_tree().physics_frame
-		if not is_inside_tree() or not is_instance_valid(fe):
-			break
-		var dt := get_physics_process_delta_time()
-		if _carrying:
-			continue
-		t += dt
-		dust -= dt
-		if fe.hp < hp0:
-			hit = true
-			break
-		if t > 0.05:
-			if can_guide and not guided and _lesson_ready(f, fe, rock):
-				f.cinematic_lock = false        # mở khóa đúng khung hình hướng dẫn hiện ra
-				guided = _open_guide(dm, f, fe, rock)
-				if guided:
-					t = 0.05
-				else:
-					f.cinematic_lock = _held
-			if guided or not can_guide or t > LOCK_WAIT:
-				_let_go()
-		if dust <= 0.0:
-			dust = 1.2
-			SandFx.puff(self, fe.global_position, 1.1, 8)
+	var hit := await _teach([fe] as Array[ForestEnemy], func(f: Foxy3D) -> bool: return _lesson_ready(f, fe, rock),
+			func(dm: Node, f: Foxy3D) -> bool: return _open_guide(dm, f, fe, rock))
 	if not is_inside_tree():
 		return
-	_let_go()
-	_drop_arrow()
-	if is_instance_valid(fe):
-		fe.set_physics_process(true)
 	if _arena.suspended:
 		_lesson_foe = null
 		return
@@ -295,6 +272,180 @@ func _lesson(fe: ForestEnemy) -> void:
 	if is_inside_tree() and (not is_instance_valid(fe) or fe.is_dead()):
 		await get_tree().create_timer(0.5, false).timeout
 		_lesson_done = true
+
+
+## Quái đứng im chờ dạy: mở được hướng dẫn thì mở (Foxy bị khóa tới đúng khung hình đó), rồi chờ tới khi một con bị đánh (true),
+## hoặc quá `LESSON_HOLD` giây / bị hạ / trận tạm dừng (false)
+func _teach(foes: Array[ForestEnemy], ready_now: Callable, open: Callable) -> bool:
+	var f := SandTravel.foxy_of(get_tree())
+	var hp0: Array[float] = []
+	for q in foes:
+		hp0.append(q.hp if is_instance_valid(q) else 0.0)
+	var dm := get_node_or_null("/root/DialogueManager")
+	var can_guide: bool = dm != null and dm.call("is_active")
+	var guided := false
+	var t := 0.0
+	var dust := 0.5
+	var hit := false
+	while t < LESSON_HOLD and not hit and _all_up(foes):
+		for q in foes:
+			q.set_physics_process(false)
+		await get_tree().physics_frame
+		if not is_inside_tree() or not is_instance_valid(f):
+			break
+		var dt := get_physics_process_delta_time()
+		if _carrying:
+			continue
+		t += dt
+		dust -= dt
+		for i in foes.size():
+			hit = hit or not is_instance_valid(foes[i]) or foes[i].hp < hp0[i]
+		if hit:
+			break
+		if t > 0.05:
+			if can_guide and not guided and ready_now.call(f):
+				f.cinematic_lock = false        # mở khóa đúng khung hình hướng dẫn hiện ra
+				guided = open.call(dm, f)
+				if guided:
+					t = 0.05
+				else:
+					f.cinematic_lock = _held
+			if guided or not can_guide or t > LOCK_WAIT:
+				_let_go()
+		if dust <= 0.0:
+			dust = 1.2
+			for q in foes:
+				if is_instance_valid(q):
+					SandFx.puff(self, q.global_position, 1.1, 8)
+	if is_inside_tree():
+		_let_go()
+		_drop_arrow()
+	for q in foes:
+		if is_instance_valid(q) and q.active:
+			q.set_physics_process(true)
+	return hit
+
+
+func _all_up(foes: Array[ForestEnemy]) -> bool:
+	return is_inside_tree() and foes.all(func(q: Variant) -> bool: return is_instance_valid(q) and q.active and not q.is_dead())
+
+
+func _alive_with(fe: ForestEnemy) -> Array[ForestEnemy]:
+	var out: Array[ForestEnemy] = []
+	for n in fe.get_parent().get_children():
+		var q := n as ForestEnemy
+		if q and not q.is_dead() and not q.is_queued_for_deletion():
+			out.append(q)
+	return out
+
+
+## Đợt 2 – hai con rắn trồi SÁT NHAU, thẳng hàng trước mặt Foxy. Foxy bị khóa trong lúc chúng trồi (~1,1 s), rồi hướng dẫn mở:
+## quạt con trước đập vào con sau, cả hai choáng.
+func _pair_lesson(a: ForestEnemy, b: ForestEnemy) -> void:
+	var f := SandTravel.foxy_of(get_tree())
+	var t := 0.0
+	var placed := false
+	while f != null and t < PAIR_WAIT and not placed:
+		if _free_in_field(f):
+			placed = _place_pair(a, b, f)
+		if not placed:
+			await get_tree().physics_frame
+			if not is_inside_tree() or not is_instance_valid(f) or _arena.suspended:
+				return
+			t += get_physics_process_delta_time()
+	if not placed:                     # Foxy bỏ đi xa: trồi lên như thường
+		_pair_done = true
+		rise(a)
+		rise(b)
+		return
+	_pair = [a, b]
+	for q in _pair:                    # rắn cát vốn nằm lẫn vào cát – ở đây phải thấy rõ
+		q.set("camo", false)
+		if q.has_method("_set_camo"):
+			q.call("_set_camo", 0)
+	_held = true
+	f.cinematic_lock = true
+	f.velocity = Vector3.ZERO
+	f.face_direction((a.global_position - f.global_position) * Vector3(1, 0, 1))
+	f.trigger_screen_shake(0.1, 0.5)
+	var stop := func() -> bool: return _arena.suspended
+	rise_from_sand(self, a, global_position.y, FIRST_MOUND, stop)
+	await rise_from_sand(self, b, global_position.y, FIRST_MOUND, stop)
+	if not is_inside_tree():
+		return
+	var hit := false
+	if not _arena.suspended:
+		hit = await _teach([a, b] as Array[ForestEnemy], func(fx: Foxy3D) -> bool: return _lesson_ready(fx, a, b),
+				func(dm: Node, fx: Foxy3D) -> bool: return _open_pair_guide(dm, fx, a, b))
+	if not is_inside_tree():
+		return
+	_let_go()
+	if hit and not _arena.suspended:
+		await _bump(a, b)
+	_pair = []
+	if is_inside_tree() and not _arena.suspended:
+		_pair_done = true
+
+
+## Foxy đang đứng trong bãi, rảnh tay
+func _free_in_field(f: Foxy3D) -> bool:
+	return _norm(f.global_position) < 1.1 and f.is_on_floor() and not f.cinematic_lock and not SandTravel.busy \
+			and (_storm == null or (not _storm.blowing and _storm.depth_in(f.global_position) <= 0.0))
+
+
+## Tìm hướng trống quanh Foxy đủ chỗ cho hai con nối đuôi nhau; ưu tiên ngang màn hình và về phía giữa bãi
+func _place_pair(a: ForestEnemy, b: ForestEnemy, f: Foxy3D) -> bool:
+	var from := f.global_position * Vector3(1, 0, 1)
+	var inward := (global_position - f.global_position) * Vector3(1, 0, 1)
+	var far := PAIR_NEAR + a.scaled_radius() + b.scaled_radius() + PAIR_GAP
+	var skip := ForestTerrain.query_exclude().duplicate()
+	skip.append_array([f.get_rid(), a.get_rid(), b.get_rid()])
+	var best := -INF
+	var dir := Vector3.ZERO
+	for i in 24:
+		var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24.0)
+		var score := absf(d.x) + d.dot(inward) * 0.25
+		if score <= best or _norm(from + d * far) > 0.94:
+			continue
+		var y := Vector3.UP * (global_position.y + 0.7)
+		var q := PhysicsRayQueryParameters3D.create(from + y, from + d * (far + 0.8) + y, 1)
+		q.exclude = skip
+		if not get_world_3d().direct_space_state.intersect_ray(q).is_empty() or _blocked(from + d * PAIR_NEAR + Vector3.UP * global_position.y) \
+				or _blocked(from + d * far + Vector3.UP * global_position.y):
+			continue
+		best = score
+		dir = d
+	if dir == Vector3.ZERO:
+		return false
+	a.global_position = from + dir * PAIR_NEAR + Vector3.UP * a.global_position.y
+	b.global_position = from + dir * far + Vector3.UP * b.global_position.y
+	for q in [a, b]:
+		q.home = q.global_position
+	return true
+
+
+## Nhát quạt của bài hai con: con nào bị đẩy về phía con kia thì dắt nó đập trúng, con kia đứng yên hứng – đứng góc nào quạt cũng được
+func _bump(a: ForestEnemy, b: ForestEnemy) -> void:
+	var t := 0.0
+	var foes := [a, b] as Array[ForestEnemy]
+	while t < 0.6 and _all_up(foes) and not _arena.suspended and not (a.is_braced() or b.is_braced()):
+		for i in 2:
+			var q := foes[i]
+			var k := q.get("_knock") as Vector3
+			var flat := Vector3(k.x, 0, k.z)
+			var to := ((foes[1 - i].global_position - q.global_position) * Vector3(1, 0, 1)).normalized()
+			if flat.length() > 4.0 and float(q.get("_slam_t")) > 0.0 and flat.normalized().dot(to) > -0.6:
+				q.set("_knock", to * flat.length() + Vector3.UP * k.y)
+				foes[1 - i].set("_knock", Vector3.ZERO)
+				foes[1 - i].set("_slam_t", 0.0)
+				break
+			if flat.length() > 4.0:
+				q.set("_knock", Vector3.ZERO)         # bị thổi ra xa bạn nó: ghì lại, chờ con kia bay tới
+				q.set("_slam_t", 0.0)
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+		t += get_physics_process_delta_time()
 
 
 ## Đặt con quái sát vật cản, ở phía `way` (nhìn từ vật cản)
@@ -328,11 +479,20 @@ func _lesson_ready(f: Foxy3D, fe: ForestEnemy, rock: Node3D) -> bool:
 
 func _open_guide(dm: Node, f: Foxy3D, fe: ForestEnemy, rock: Node3D) -> bool:
 	var to := (rock.global_position - fe.global_position) * Vector3(1, 0, 1)
+	return _open_at(dm, f, &"desert.guide_fan_wall", fe, fe.global_position + to * 0.3, to.length() * 0.5 + 1.75)
+
+
+func _open_pair_guide(dm: Node, f: Foxy3D, a: ForestEnemy, b: ForestEnemy) -> bool:
+	return _open_at(dm, f, &"desert.guide_fan_pair", a, (a.global_position + b.global_position) * 0.5, a.global_position.distance_to(b.global_position) * 0.5 + 1.4)
+
+
+## Mở hướng dẫn `id`, khoanh sáng quanh `at`, mũi tên trên cát từ Foxy tới con `fe` cần quạt
+func _open_at(dm: Node, f: Foxy3D, id: StringName, fe: ForestEnemy, at: Vector3, radius: float) -> bool:
 	if _mark == null:
 		_mark = Node3D.new()
 		add_child(_mark)
-	_mark.global_position = fe.global_position + to * 0.3
-	if not dm.call("guide_now", &"desert.guide_fan_wall", _mark, to.length() * 0.5 + 1.75):
+	_mark.global_position = at
+	if not dm.call("guide_now", id, _mark, radius):
 		return false
 	# đang cầm vũ khí khác thì đổi sang Quạt – bài này chỉ Quạt mới đẩy được
 	if f.current_weapon != Foxy3D.WEAPON_FAN:
@@ -518,7 +678,7 @@ func _physics_process(delta: float) -> void:
 	for w in _arena.get_children():
 		for n in w.get_children():
 			var fe := n as ForestEnemy
-			if fe == null or fe == _lesson_foe or not fe.active or fe.is_dead():
+			if fe == null or fe == _lesson_foe or fe in _pair or not fe.active or fe.is_dead():
 				continue
 			var slam := float(fe.get("_slam_t"))
 			if w == first and slam > float(_slam.get(fe, 0.0)):

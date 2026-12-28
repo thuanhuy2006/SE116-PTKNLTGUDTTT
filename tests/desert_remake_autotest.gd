@@ -1404,8 +1404,8 @@ func _click() -> void:
 func t_guide() -> void:
 	var dm := root.get_node("DialogueManager")
 	root.size = Vector2i(1152, 648)          # headless mặc định cửa sổ vuông → khung hình hẹp hơn thật
-	for k in ["pages", "touch"]:
-		var said := str(dm.lines["desert.guide_fan_wall"][k][0][1]).replace("{attack}", "chuột trái")
+	for k in ["pages", "touch", "pages2", "touch2"]:
+		var said := str(dm.lines["desert.guide_fan_pair" if k.ends_with("2") else "desert.guide_fan_wall"][k.trim_suffix("2")][0][1]).replace("{attack}", "chuột trái")
 		said = RegEx.create_from_string("\\[[^\\]]*\\]").sub(said, "", true)
 		check(said.split(" ", false).size() <= 8, "câu hướng dẫn tối đa 8 chữ: %s" % said)
 	# ở đâu lúc làn cát quét tới cũng bị cuốn về cùng một chỗ giữa bãi, con quái đầu trồi đúng một chỗ, không lặn đi đâu nữa
@@ -1477,3 +1477,28 @@ func t_guide() -> void:
 		check(by.size() == 2, "  mỗi con trồi sát một gò đá")
 		await secs(0.5)
 		check(not _guide_open() and not f.cinematic_lock, "  không hướng dẫn lại lần nữa, điều khiển bình thường")
+		# đợt 2: hai rắn trồi sát nhau, hướng dẫn quạt con này đập vào con kia
+		for e in _alive(arena):
+			e.call("_die", Vector3.ZERO)
+		if c[0] == "mép bão phía bắc, giữ phím trái":
+			put(4.0, 167.0)                 # đứng ngoài đường: chờ quay lại mới trồi
+			await secs(4.0)
+			check(_alive(arena).is_empty(), "  Foxy ở ngoài bãi: hai rắn chưa ra")
+			put(24.0, 170.0)
+		check(await until(_guide_open, 6), "  hai rắn trồi, hướng dẫn thứ hai mở")
+		var two := _alive(arena)
+		if not _guide_open() or two.size() != 2:
+			continue
+		check(two.all(func(e) -> bool: return e.visual.is_visible_in_tree()) and two[0].global_position.distance_to(two[1].global_position) < 2.2, "  thấy rõ cả hai con, sát nhau")
+		await secs(0.5)
+		if c[0] == "Esc":
+			var k2 := InputEventKey.new()
+			k2.keycode = KEY_ESCAPE
+			k2.physical_keycode = KEY_ESCAPE
+			await _press(k2)
+			await secs(0.3)
+			await tap("attack")
+		else:
+			await _click()
+		check(await until(func() -> bool: return two.all(func(e) -> bool: return e.is_braced()), 1.6), "  một nhát quạt: hai con đập vào nhau, cả hai choáng")
+		check(await until(func() -> bool: return amb._pair_done and amb._pair.is_empty(), 2.0) and not f.cinematic_lock, "  xong bài, hai rắn đánh như thường")
