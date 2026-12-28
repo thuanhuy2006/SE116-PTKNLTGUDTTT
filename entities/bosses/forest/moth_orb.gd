@@ -1,7 +1,7 @@
 class_name MothOrb
 extends Node3D
 
-## Quả cầu bóng tối – đòn tầm xa duy nhất của MothShade: đứng ở rìa sáng bắn vào Foxy đang trú trong đèn. Bay THẲNG và chậm, né ngang là qua.
+## Quả cầu bóng tối – đòn tầm xa duy nhất của MothShade: đứng ở ngọn đèn nó giữ bắn vào Foxy, ở tối hay sáng đều bắn. Bay THẲNG và chậm, né ngang là qua.
 ## Trúng: đòn nhẹ (không đẩy lùi) + mất một phần ánh sáng (`MothArena.foxy_struck`). Ánh đèn KHÔNG chặn được nó. Quạt thổi trả lại
 ## (group "enemy_projectile"): bay ngược về bóng đã bắn, trúng thì bóng tan.
 

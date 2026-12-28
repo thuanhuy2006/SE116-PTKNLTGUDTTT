@@ -1,7 +1,8 @@
 extends "res://tests/ui_autotest_base.gd"
 
 ## Kiểm tra tuân thủ HUD chuẩn (ADR 0005) trên toàn bộ các màn chơi được:
-## - Năm màn chơi chính (forest, forest_boss, desert, pyramid_boss_room, swamp) phải dùng
+## - Mười hai màn chơi chính (forest, forest_night, forest_night_2, forest_boss, desert, pyramid_boss_room,
+##   swamp, swamp_boss, mountain_region, mountain_caves, mountain_boss, endless_arena) phải dùng
 ##   HUD/GameHud + HudHost (có node_paths), tắt show_passive_hud trên Player, không sinh
 ##   CanvasLayer HUD trùng lặp (BossHealthHUD, PassiveHUD, PassiveStackHUD, PuzzleHUD, HUD cũ),
 ##   và màn boss phải nối controller/arena tới GameHud.
@@ -16,10 +17,17 @@ const BUILD_JUNGLE_GD := "res://tools/jungle_builder.gd"
 
 const PLAYABLE_MAPS := [
 	{"path": "res://levels/forest/forest.tscn", "boss_ctrl": ""},
-	{"path": "res://levels/forest/forest_boss.tscn", "boss_ctrl": "Gameplay/BossArena"},
+	{"path": "res://levels/forest/forest_night.tscn", "boss_ctrl": ""},
+	{"path": "res://levels/forest/forest_night_2.tscn", "boss_ctrl": ""},
+	{"path": "res://levels/forest/forest_boss.tscn", "boss_ctrl": "Gameplay/BossArena", "boss_hud_prop": "hud"},
 	{"path": "res://levels/desert/desert.tscn", "boss_ctrl": ""},
-	{"path": "res://levels/desert/pyramid_boss_room.tscn", "boss_ctrl": "PyramidBossRoomController"},
+	{"path": "res://levels/desert/pyramid_boss_room.tscn", "boss_ctrl": "PyramidBossRoomController", "boss_hud_prop": "hud"},
 	{"path": "res://levels/swamp/swamp.tscn", "boss_ctrl": ""},
+	{"path": "res://levels/swamp/swamp_boss.tscn", "boss_ctrl": "Gameplay/BossArena", "boss_hud_prop": "hud"},
+	{"path": "res://levels/mountain/mountain_region.tscn", "boss_ctrl": ""},
+	{"path": "res://levels/mountain/mountain_caves.tscn", "boss_ctrl": ""},
+	{"path": "res://levels/mountain/mountain_boss.tscn", "boss_ctrl": "BossController", "boss_hud_prop": "hud_path"},
+	{"path": "res://levels/endless/endless_arena.tscn", "boss_ctrl": ""},
 ]
 
 const FORBIDDEN_HUD_NODE_NAMES := [
@@ -47,9 +55,23 @@ func _run() -> void:
 	root.size = Vector2i(1152, 648)
 	await frames(2)
 
-	print("[1] Kiểm tra tuân thủ HUD trên 5 màn chơi được")
+	var sm := root.get_node_or_null("SaveManager")
+	var saved_checkpoint: Variant = null
+	var saved_cleared: Array = []
+	if sm != null and sm.has_method("get_value"):
+		saved_checkpoint = sm.call("get_value", "resume", "checkpoint", null)
+		saved_cleared = (sm.call("get_value", "progress_world", "cleared_nodes", []) as Array).duplicate()
+		sm.call("set_value", "resume", "checkpoint", null)
+		sm.call("set_value", "progress_world", "cleared_nodes", [])
+	var erm := root.get_node_or_null("EndlessRunManager")
+	var saved_erm_active: bool = false
+	if erm != null:
+		saved_erm_active = bool(erm.get("is_active"))
+		erm.set("is_active", false)
+
+	print("[1] Kiểm tra tuân thủ HUD trên %d màn chơi được" % PLAYABLE_MAPS.size())
 	for entry: Dictionary in PLAYABLE_MAPS:
-		await _check_playable_map(String(entry["path"]), String(entry["boss_ctrl"]))
+		await _check_playable_map(String(entry["path"]), String(entry["boss_ctrl"]), String(entry.get("boss_hud_prop", "hud")))
 
 	print("[2] Kiểm tra scene thử nghiệm tests/hud_host_test.tscn")
 	await _check_hud_host_test_scene()
@@ -57,10 +79,16 @@ func _run() -> void:
 	print("[3] Kiểm tra tĩnh các script builder")
 	_check_builders()
 
+	if sm != null and sm.has_method("set_value"):
+		sm.call("set_value", "resume", "checkpoint", saved_checkpoint)
+		sm.call("set_value", "progress_world", "cleared_nodes", saved_cleared)
+	if erm != null:
+		erm.set("is_active", saved_erm_active)
+
 	_report_and_quit()
 
 
-func _check_playable_map(scene_path: String, boss_ctrl_path: String) -> void:
+func _check_playable_map(scene_path: String, boss_ctrl_path: String, boss_hud_prop: String = "hud") -> void:
 	print("  -> %s" % scene_path)
 	var tscn_text := FileAccess.get_file_as_string(scene_path)
 	check(tscn_text != "", "%s: đọc được file scene" % scene_path)
@@ -113,12 +141,14 @@ func _check_playable_map(scene_path: String, boss_ctrl_path: String) -> void:
 		var boss_ctrl := level.get_node_or_null(boss_ctrl_path)
 		check(boss_ctrl != null, "%s: tìm thấy node boss controller %s" % [scene_path, boss_ctrl_path])
 		if boss_ctrl != null:
-			var hud_np: NodePath = boss_ctrl.get("hud")
+			var hud_np: NodePath = boss_ctrl.get(boss_hud_prop)
 			check(not hud_np.is_empty() and boss_ctrl.get_node_or_null(hud_np) == game_hud,
-				"%s: %s.hud trỏ đúng tới HUD/GameHud" % [scene_path, boss_ctrl_path])
+				"%s: %s.%s trỏ đúng tới HUD/GameHud" % [scene_path, boss_ctrl_path, boss_hud_prop])
 
 	root.remove_child(level)
 	level.free()
+	paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await frames(2)
 	var dn := root.get_node_or_null("/root/DayNight")
 	if dn != null:

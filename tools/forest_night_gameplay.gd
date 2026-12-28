@@ -11,31 +11,26 @@ extends RefCounted
 ##   - Nấm phát quang xanh viền lối mòn
 ## Tọa độ: mét thế giới như tools/forest_night_layout.gd. Vị trí lệch khỏi ô đi được thì in cảnh báo.
 
+const MOON_TREE := preload("res://components/firefly/moon_tree.gd")
+const ROOT_VEIL := preload("res://components/firefly/root_veil.gd")
+const PETAL_LANE := preload("res://components/firefly/petal_lane.gd")
 const SMITH := preload("res://entities/npc/smith/smith_npc.gd")
-const L := preload("res://tools/forest_night_layout.gd")
 
 ## Quái gắn với ánh sáng (map Rừng đêm)
 const S_SHADOW_SPIDER := "res://entities/enemies/forest/shadow_spider.gd"   # F2: phục kích từ sương, không vào ánh sáng
 const S_LIGHT_EATER := "res://entities/enemies/forest/light_eater.gd"       # F3: hút đom đóm từ xa rồi ôm chạy
 const S_LAMP_SNUFFER := "res://entities/enemies/forest/lamp_snuffer.gd"     # F4: dập đèn lồng
 
-## Sương theo khu: [tên, x0, z0, x1, z1] – khu 0, 1, 3 (Suối gãy – P2), 5, 8, 9, 11 không sương (nghỉ / đánh quái / đấu trường)
-const FOGS := [
-	["Fog_Z2", 44, 120, 80, 146],
-	["Fog_Z4", -2, 42, 64, 90],
-	["Fog_Z6", 104, 86, 182, 148],
-	["Fog_Z8", 140, 13, 219, 75],   # P5: sóng sương (FogWave), không phải sương thường trực
-	["Fog_Z10", -6, -14, 59, 14],   # P6: chỉ nhánh sương của đèn 2 – sân cổng và bãi đánh thoáng
-	["Fog_Z10b", 46, 8, 58.5, 32],   # đoạn đầu nhánh (hành lang giữa bãi đánh và sân Cổ thụ)
-]
+## NGUYÊN LIỆU HỌC CHIÊU (giá trong WeaponSkills.TREES: bão kiếm E 40, sóng chém Hold 50 Hổ phách). Gai cháy nhả viên tự bay về Foxy nên chắc chắn có:
+## 2 bụi gai (6) + rương Trại Thợ rèn đủ học BẤT KỲ chiêu nào trong hai; kể cả vơ sạch mọi thứ dọc đường cũng chưa tới 90 nên phải CHỌN một.
+## Gai Rừng nấm (3) + rương ở trạm nghỉ bù đủ cho chiêu còn lại, dù trước đó chọn chiêu nào. Đổi giá chiêu / số gai thì tính lại (test: reward_autotest).
+const CHEST_SKILL_1 := 45
+const CHEST_SKILL_2 := 36
+const BRAMBLE_AMBER := 3
 const FOG_COLOR := Color(0.3, 0.35, 0.47)
 
-## Lồng đom đóm (điểm nạp): [x, z] – lồng đầu tiên trao đàn đom đóm
-## Về checkpoint là MẤT đàn (phải mở lồng lại) → checkpoint đặt ngay cạnh lồng (CP4 – cửa Rừng nấm, CP5); bãi Suối gãy
-## (CP2, không sương) không có lồng – lồng nằm ngay đầu bên kia cầu cây đổ, cửa vào Thung lũng sương
-## Lồng đom đóm (điểm nạp): [x, z] – lồng đầu tiên trao đàn đom đóm
-const CAGES := [[82, 146], [34, 86], [98, 98], [164, 82], [126.5, 21.0], [68.5, 42.5]]
-
+## Bố cục đang dựng: nửa đầu (PART 1) hay nửa sau (PART 2) – sương, lồng, tuyến đường đều lấy từ đây
+var L: GDScript
 var b: ForestNightBuilder
 var gp: Node3D
 var warnings := 0
@@ -45,24 +40,30 @@ var _lamps: Array = []
 
 func _init(builder: ForestNightBuilder) -> void:
 	b = builder
+	L = b.L
 
 
 func build() -> void:
 	gp = b._gp
 	_firefly_core()
 	_checkpoints()
-	_zone1_2()
-	_zone3()
-	_zone4()
-	_zone5()
-	_zone6()
-	_zone7()
-	_zone8()
-	_zone9_10()
-	_zone11()
+	if L.PART == 1:
+		_zone1_2()
+		_zone3()
+		_zone4()
+		_zone5()
+		_zone6()
+		_rest()
+		_moth()
+	else:
+		var lh := b._group(gp, "Z7_LoiHoa")
+		_petal_lane(lh)   # Foxy bước ra ngay trên lối này
+		_lane_portal(lh, "Portal_NuaDau", "res://levels/forest/forest_night.tscn", "LaneBack")
+		_old_forest()
+		_zone9_10()
+		_zone11()
 	_path_glow()   # sau khi đặt đèn – nấm chừa chỗ quanh đèn / gai
 	_chests()
-	_debug_start()
 	if warnings > 0:
 		push_warning("ForestNightGameplay: %d vị trí không nằm trên ô đi được (xem cảnh báo ở trên)" % warnings)
 
@@ -143,6 +144,7 @@ func _bramble(parent: Node3D, n: String, x: float, z: float, w: float, tx: float
 	var br := ShadowBramble.new()
 	br.name = n
 	br.width = w
+	br.amber = BRAMBLE_AMBER
 	br.position = b._p(x, z) - b._offset(parent)
 	br.rotation.y = atan2(-tz, tx) + PI * 0.5   # trục X cục bộ vuông góc hướng đi
 	b._add(parent, br)
@@ -158,6 +160,23 @@ func _bramble(parent: Node3D, n: String, x: float, z: float, w: float, tx: float
 			warnings += 1
 			push_warning("ForestNightGameplay: %s – đoạn gai tại (%.1f, %.1f) không đèn nào phủ tới, gai sẽ không bao giờ tan" % [n, q.x, q.y])
 	return br
+
+
+## Rương học chiêu (rương bạc)
+func _skill_chest(parent: Node3D, n: String, x: float, z: float, yaw: float, amount: int, locked := false) -> Node3D:
+	_ok(x, z, "chest " + n)
+	var c: Node3D = load(ForestMainBuilder.S_CHEST).new()
+	c.name = n
+	c.position = b._p(x, z) - b._offset(parent)
+	c.rotation.y = yaw
+	c.set("chest_tier", "silver")
+	c.set("amber", amount)
+	c.set("start_locked", locked)
+	c.set("magnet", true)
+	c.set("locked_hint", "Rương của bác thợ rèn – nói chuyện với bác trước đã!")
+	b._add(parent, c)
+	b._note_at(b._p(x, z, 1.8), "Rương học chiêu (%d Hổ phách)" % amount)
+	return c
 
 
 ## Vùng popup gợi ý trên HUD (HintStone không có đá): vào vùng thì hiện, ra thì ẩn
@@ -211,9 +230,12 @@ func _firefly_core() -> void:
 	var g := b._group(gp, "Fireflies")
 	var swarm := FireflySwarm.new()
 	swarm.name = "FireflySwarm"
+	if L.PART == 2:      # sang nửa sau: đàn theo Foxy, đã nhận ánh trăng của Cây Trăng
+		swarm.start_with_swarm = true
+		swarm.moon_light = true
 	b._add(g, swarm)
 	var fogs := b._group(g, "Fog")
-	for f in FOGS:
+	for f in L.FOGS:
 		var fog: NightFog = NightFog.new() if f[0] != "Fog_Z8" else FogWave.new()
 		if fog is FogWave:
 			# hàng đi về ĐÔNG chạy ngược chiều sóng (mất ~3 s) nên chu kỳ dài hơn; hàng đi về TÂY thì ngắn dần
@@ -230,12 +252,12 @@ func _firefly_core() -> void:
 		fog.harmless = f[0] == "Fog_Z2"   # lối sương hướng dẫn đầu map: không cắn
 		b._add(fogs, fog)
 	var cages := b._group(g, "Cages")
-	for i in CAGES.size():
-		var p: Array = CAGES[i]
+	for i in L.CAGES.size():
+		var p: Array = L.CAGES[i]
 		_ok(p[0], p[1], "cage %d" % i)
 		var c := FireflyCage.new()
 		c.name = "Cage%02d" % (i + 1)
-		c.grants_swarm = i == 0
+		c.grants_swarm = i == 0 and L.PART == 1
 		c.position = b._p(p[0], p[1])
 		b._add(cages, c)
 
@@ -275,11 +297,11 @@ func _path_glow() -> void:
 	for k in GLOW_SHROOMS.size():
 		per_kind.append([])
 	var clumps := PackedVector3Array()
-	clumps = _route_clumps(L.MAIN_ROUTE, clumps, per_kind, rng)
-	clumps = _route_clumps(L.P6_BRANCH, clumps, per_kind, rng)
+	for route: Array in L.GLOW_ROUTES:
+		clumps = _route_clumps(route, clumps, per_kind, rng)
 	_push_from_cages(clumps, per_kind)
 	# viền bãi đánh P6: hắt sáng vào bãi (đêm tối, đàn đom đóm cạn giữa trận vẫn phải thấy quái)
-	for i in 14:
+	for i in (14 if L.PART == 2 else 0):
 		var a := TAU * (i + 0.5) / 14.0
 		var q := Vector2(28.5, 27) + Vector2(cos(a) * 17.0, sin(a) * 11.5)
 		while not _is_ground(q) and q.distance_to(Vector2(28.5, 27)) > 5.0:
@@ -298,7 +320,7 @@ func _path_glow() -> void:
 		var at: Vector2 = l[0]
 		var best := Vector2.INF
 		# ưu tiên phía sau đèn (bắc) cho khỏi che; trong hốc cây P5 thì phía tây = miệng hốc
-		var west := L.WAVE_SHELTERS.any(func(w: Array) -> bool: return Vector2(w[0], w[1]).distance_to(at) < 3.5)
+		var west: bool = L.PART == 2 and L.WAVE_SHELTERS.any(func(w: Array) -> bool: return Vector2(w[0], w[1]).distance_to(at) < 3.5)
 		for deg: float in ([180.0, 160.0, 200.0, 140.0] if west else [235.0, 305.0, 270.0, 200.0, 340.0, 180.0, 0.0, 135.0, 45.0, 90.0]):
 			var q := at + Vector2.from_angle(deg_to_rad(deg)) * LAMP_SHROOM_DIST
 			if _is_ground(q) and _is_ground(q + (q - at).normalized() * 0.5):
@@ -397,7 +419,7 @@ func _glow_layer(g: Node3D, n: String, mesh: Mesh, shader: String, clumps: Packe
 
 ## Cụm nấm THƯA, so le hai bên đường chính, trong sương `GLOW_STEP_FOG` m một cụm (P3 không có), ngoài sương `GLOW_STEP_OUT` m; nép sát mép lối
 ## (dò ngang tới chỗ hết đi được). Giữa bãi rộng không có mép gần: đặt cách tim đường 3 m (trong sương) / 4 m (ngoài).
-## Riêng đấu trường Hồ Trăng để trống.
+## Bãi trong `NO_GLOW` (sân đấu) để trống.
 func _route_clumps(route: Array, clumps: PackedVector3Array, per_kind: Array, rng: RandomNumberGenerator) -> PackedVector3Array:
 	var side := 1.0
 	var since := GLOW_STEP_OUT
@@ -413,18 +435,18 @@ func _route_clumps(route: Array, clumps: PackedVector3Array, per_kind: Array, rn
 			since += 0.5
 			var foggy := false
 			var step := GLOW_STEP_OUT
-			for f: Array in FOGS:
+			for f: Array in L.FOGS:
 				if m.x > f[1] and m.x < f[3] and m.y > f[2] and m.y < f[4]:
 					foggy = true
 					step = INF if f[0] in GLOW_NONE_IN else (GLOW_STEP_EASY if f[0] == "Fog_Z2" else GLOW_STEP_FOG)
-			if since < step or m.distance_to(Vector2(100, 22)) < 13.0:
+			if since < step or L.NO_GLOW.any(func(o: Array) -> bool: return m.distance_to(Vector2(o[0], o[1])) < o[2]):
 				continue
 			for s: float in [side, -side]:
 				var edge := 0.0
 				while edge < 6.0 and _is_ground(m + nrm * s * (edge + 0.5)):
 					edge += 0.5
 				var q := m + nrm * s * (maxf(edge - 0.4, 1.2) if edge < 5.0 else (3.0 if foggy else 4.0))
-				if FOGS.any(func(f: Array) -> bool: return f[0] in GLOW_NONE_IN and q.x > f[1] and q.x < f[3] and q.y > f[2] and q.y < f[4]):
+				if L.FOGS.any(func(f: Array) -> bool: return f[0] in GLOW_NONE_IN and q.x > f[1] and q.x < f[3] and q.y > f[2] and q.y < f[4]):
 					continue
 				if not _glow_free(q, clumps, 6.0 if foggy else 3.8):
 					continue
@@ -468,7 +490,7 @@ func _is_ground(q: Vector2) -> bool:
 func _push_from_cages(clumps: PackedVector3Array, per_kind: Array) -> void:
 	for i in clumps.size():
 		var at := Vector2(clumps[i].x, clumps[i].z)
-		for c: Array in CAGES:
+		for c: Array in L.CAGES:
 			var cg := Vector2(c[0], c[1])
 			if at.distance_to(cg) >= CAGE_SHROOM:
 				continue
@@ -502,7 +524,7 @@ func _glow_free(q: Vector2, clumps: PackedVector3Array, gap: float) -> bool:
 	for c in clumps:
 		if Vector2(c.x, c.z).distance_to(q) < gap:
 			return false
-	for c: Array in CAGES:
+	for c: Array in L.CAGES:
 		if Vector2(c[0], c[1]).distance_to(q) < 3.0:
 			return false
 	for l: Array in _lamps:
@@ -512,14 +534,17 @@ func _glow_free(q: Vector2, clumps: PackedVector3Array, gap: float) -> bool:
 
 
 func _checkpoints() -> void:
-	_checkpoint(1, 146, 157)
-	_checkpoint(2, 40, 112)
-	_checkpoint(3, 84, 96)
-	_checkpoint(4, 101, 93)   # cửa Rừng nấm, cạnh lồng Trại Thợ rèn – trong mê cung không còn lồng nào
-	_checkpoint(5, 155, 82)   # trạm nghỉ trước P5, cạnh lồng
+	if L.PART == 1:
+		_checkpoint(1, 146, 157)
+		_checkpoint(2, 40, 112)
+		_checkpoint(3, 84, 96)
+		_checkpoint(4, 101, 93)   # cửa Rừng nấm, cạnh lồng Trại Thợ rèn – trong mê cung không còn lồng nào
+		_checkpoint(5, 155, 82)   # trạm nghỉ trước sân Bướm đêm, cạnh lồng
+		return
+	_checkpoint(5, 162, 83)   # trạm nghỉ đầu nửa sau: cuối lối mòn cánh hoa, cạnh lồng
+	_checkpoint(8, 131, 21.0)   # trạm nghỉ sau Rừng già, cạnh lồng
 	_checkpoint(6, 80.5, 36.5)
-	_checkpoint(8, 131, 21.0)   # trạm nghỉ trước sân đấu Bướm đêm, cạnh lồng (số 8 vì CP7 đã gắn lời thoại + điểm lưu)
-	var cp := _checkpoint(7, 76, 23)
+	var cp := _checkpoint(7, 76, 23)   # gắn lời thoại forest.mother_tree
 	# checkpoint trước boss: lưu lại (thoát game giữa trận boss → vào lại ở đây)
 	cp.add_to_group(Level.RESUME_GROUP, true)
 
@@ -587,10 +612,10 @@ func _zone4() -> void:
 	_lamp(g, "Lamp_P3_B", 57.0, 63.8, 22.0)
 	_bramble(g, "Bramble_P3", 60, 64.6, 12.0, 1, 0)
 	_reveal(g, l2, 8, 59, func(r: Node3D) -> void:
-		b._chest(r, 8, 59, "Rương trong sương", 8))
+		b._chest(r, 8, 59, "Rương trong sương", 5))
 	_ok(41, 80, "amber Z4")
-	b._amber(g, 41, 80, "Hổ phách góc đông", 4)
-	b._amber(g, 5, 70, "Hổ phách góc tây", 4)
+	b._amber(g, 41, 80, "Hổ phách góc đông", 3)
+	b._amber(g, 5, 70, "Hổ phách góc tây", 3)
 	b._note(36, 66, "P3 · thung lũng rộng: đi từ đảo sáng này sang đảo sáng kia · 3 đèn trú, đèn cổng mở gai")
 	# F2 – nhện bóng tối phục kích giữa các đèn, ngoài vùng sáng
 	_enemy(g, S_SHADOW_SPIDER, 28, 75)
@@ -615,8 +640,12 @@ func _zone5() -> void:
 	sm.set("call_radius", 14.5)
 	sm.set("warm_forge", true)
 	sm.set("visual_scale", 1.35)
+	sm.set("reward_text", "Nhận được Bí kíp Hộ Vệ!  Mở rương cạnh bác để lấy Hổ phách")
 	sm.position = b._p(94, 87.5) - b._offset(g)
 	b._add(g, sm)
+	# phần thưởng của Thung lũng sương: bác trao Bí kíp → rương mở khóa → tự chọn học một chiêu (trại là chỗ an toàn: KHÔNG đặt quái)
+	var ch := _skill_chest(g, "Chest_HocChieu1", 98.6, 87.6, 0.0, CHEST_SKILL_1, true)
+	sm.set("gift_chest", sm.get_path_to(ch))
 
 
 # =====================================================================
@@ -636,13 +665,13 @@ func _zone6() -> void:
 	_lamp(g, "Lamp_P4_Cong", 148.9, 89.6, 16.0)
 	_bramble(g, "Bramble_P4", 149.5, 86.5, 12.0, 4, -7)
 	_ok(110.5, 129, "chest Z6 a")
-	b._chest(g, 110.5, 129, "Rương ngõ cụt", 8)
+	b._chest(g, 110.5, 129, "Rương ngõ cụt", 5)
 	# ngõ cụt giữa mê cung: hổ phách + một đèn nhỏ (24/12/2026 – ánh sáng còn 10 s: đi chậm mà rẽ nhầm vào đây là tới đèn 3 vừa tắt sáng)
 	var cut := _lamp(g, "Lamp_P4_Cut", 140.6, 119.6, 0.0)
 	cut.clear_radius = 3.8
 	_lamps[-1][2] = 1.5
 	_ok(142.8, 118.4, "amber Z6")
-	b._amber(g, 142.8, 118.4, "Hổ phách ngõ cụt", 4)
+	b._amber(g, 142.8, 118.4, "Hổ phách ngõ cụt", 3)
 	b._note(144, 124, "P4 · mê cung 4 nhánh, 4 ngã rẽ cụt · đèn 1 sáng sẵn, ong lẻ ngay ngoài · đèn mồi cạnh tổ ong · đèn cổng mở gai")
 	# F3 – ong hút sáng: con đầu lẻ ở khúc quanh cách mép sáng đèn 1 ~12 m: Foxy ra hẳn trong sương mới thấy nó lao tới → 2 con lẻ → tổ 4 con ở
 	# nhánh cuối. Trong sương không đặt quái trâu (Bọ giáp tốn ~14 nhát, đàn chỉ sống 12 s)
@@ -719,20 +748,29 @@ func _giant_mushrooms(parent: Node3D) -> void:
 
 
 # =====================================================================
-# 7 Trạm nghỉ (không sương, không quái): CP5, lồng; đứng đây thấy sóng lăn qua Rừng già
-# 8 Rừng già – P5 SÓNG SƯƠNG (FogWave): sương dày, zig-zag bốn hàng, mò từ hốc cây này sang hốc cây kia giữa hai đợt sóng. Mỗi chỗ
+# 7 Trạm nghỉ sau Rừng nấm (không sương, không quái): CP5 + lồng · cũng là trạm nghỉ trước Bướm đêm
+# =====================================================================
+
+func _rest() -> void:
+	var g := b._group(gp, "Z7_TramNghi")
+	# phần thưởng của Rừng nấm: đủ học nốt chiêu còn lại trước khi vào sân Bướm đêm
+	_skill_chest(g, "Chest_HocChieu2", 159.6, 76.4, 0.0, CHEST_SKILL_2)
+
+
+# =====================================================================
+# NỬA SAU – trạm nghỉ đầu map (không sương, không quái): CP5, lồng; đứng đây thấy sóng lăn qua Rừng già
+# Rừng già – P5 SÓNG SƯƠNG (FogWave): sương dày, zig-zag bốn hàng, mò từ hốc cây này sang hốc cây kia giữa hai đợt sóng. Mỗi chỗ
 # trú = hốc cây chữ C (chắn sóng, mở về tây) + một đèn 2 con: thắp lên thì cả vùng sáng chắn được sóng và là trạm nạp. Chưa
 # thắp thì đom đóm vẫn tàn trong hốc. Chu kỳ sóng theo hàng 13 / 10 / 13 / 8 s. Trong khu không có lồng.
 # =====================================================================
 
 const LAMP_SHELTER_RADIUS := 5.0
 
-func _zone7() -> void:
+func _old_forest() -> void:
 	var g := b._group(gp, "Z7_TramNghi")
 	_hint_zone(g, 162, 72, 7.0, "Sóng sương tới thì nấp vào hốc cây!")
-	b._note(158, 80, "Trạm nghỉ – không sương, không quái: CP5 + lồng, nhìn sóng lăn qua phía bắc")
 	var z := b._group(gp, "Z8_RungGia")
-	for i in L.WAVE_SHELTERS.size():
+	for i: int in L.WAVE_SHELTERS.size():
 		var r: Array = L.WAVE_SHELTERS[i]
 		_ok(r[0], r[1], "wave shelter %d" % (i + 1))
 		var s := WaveShelter.new()
@@ -751,25 +789,29 @@ func _zone7() -> void:
 
 
 # =====================================================================
-# 8 Hồ Trăng – miniboss Bướm đêm (MothArena): giữ 4 đèn quanh vành = 4 trạm nạp;
-# trạm nghỉ ngay phía đông (Z8_TramHo, không sương): CP8 + lồng
+# 8 Hồ Trăng – miniboss Bướm đêm (MothArena): giữ 4 đèn quanh vành = 4 trạm nạp; trạm nghỉ ngay phía nam (CP5 + lồng)
+# 9 Cây Trăng – cây khô ngay sau cổng gai Gate_Out; hạ bướm xong là cây nở hoa, gai héo, rễ rẽ ra lộ lối mòn cánh hoa đi sang nửa sau (hồ là phông nền sau cây)
 # =====================================================================
 
-func _zone8() -> void:
+func _moth() -> void:
 	var g := b._group(gp, "Z8_HoTrang")
+	var c := Vector2(L.MOTH[0], L.MOTH[1])
 	var ar := MothArena.new()
 	ar.name = "MothArena"
-	ar.position = b._p(100, 22) - b._offset(g)
+	ar.position = b._p(c.x, c.y) - b._offset(g)
 	b._add(g, ar)
 	var lp: Array[NodePath] = []
 	# đèn đầu tiên = đèn bị dập ở cảnh mở màn (bắc – nằm giữa khung hình khi Foxy vào sân)
-	for q: Array in [["N", 100, 12], ["E", 111, 22], ["S", 100, 33], ["W", 89, 22]]:
-		var l := _lamp(g, "Lamp_Moth_" + q[0], q[1], q[2], 0.0)
+	for q: Array in [["N", 0, -10], ["E", 11, 0], ["S", 0, 11], ["W", -11, 0]]:
+		var l := _lamp(g, "Lamp_Moth_" + q[0], c.x + q[1], c.y + q[2], 0.0)
 		l.no_save = true
+		l.violet_off = true      # tắt = tím mờ, sáng = vàng: liếc là biết đèn nào phải thắp lại
+		_lamps.pop_back()        # không đặt nấm cạnh đèn trong sân: quầng xanh làm đèn tắt trông như đang sáng
 		lp.append(NodePath("../" + String(l.name)))
 	ar.lamps = lp
 	var gates: Array[NodePath] = []
-	for q: Array in ForestNightLayout.MOTH_GATES:
+	var out: MothGate
+	for q: Array in L.MOTH_GATES:
 		var fit := _fit_gate(Vector2(q[1], q[2]), Vector2(q[3], q[4]).normalized())
 		var mg := MothGate.new()
 		mg.name = q[0]
@@ -778,10 +820,82 @@ func _zone8() -> void:
 		mg.width = fit[2]
 		mg.start_closed = q[5]
 		b._add(g, mg)
-		gates.append(NodePath("../" + String(mg.name)))
+		if mg.start_closed:
+			out = mg
+		else:
+			gates.append(NodePath("../" + String(mg.name)))
 	ar.gates = gates
-	b._note(100, 22, "MINIBOSS BƯỚM ĐÊM – giữ 4 đèn sáng, bướm tìm cách dập đèn")
-	b._note(130, 25, "Trạm nghỉ trước Bướm đêm – không sương, không quái: CP8 + lồng")
+	_moon_tree(ar, out)
+
+
+## Đi hết lối mòn thì sang nửa kia. `one_way` = màn vừa rời được giải phóng (điện thoại không giữ hai nửa cùng lúc), quay lại thì nạp mới – mọi thứ đã
+## làm đều nằm trong file lưu nên vẫn y nguyên
+func _lane_portal(g: Node3D, n: String, scene: String, target: String) -> RegionPortal:
+	var pt := RegionPortal.new()
+	pt.name = n
+	pt.plain = true
+	pt.one_way = true
+	pt.radius = L.LANE_END[2]
+	pt.position = b._p(L.LANE_END[0], L.LANE_END[1]) - b._offset(g)
+	pt.target_scene = scene
+	pt.target_portal = target
+	b._add(g, pt)
+	return pt
+
+
+func _petal_lane(g: Node3D) -> Node3D:
+	var lane: Node3D = PETAL_LANE.new()
+	lane.name = "PetalLane"
+	var pts := PackedVector3Array()
+	for q: Array in L.PETAL_LANE:
+		pts.append(b._p(q[0], q[1], 0.0))
+	lane.set("points", pts)
+	lane.top_level = true
+	b._add(g, lane)
+	return lane
+
+
+func _moon_tree(ar: Node3D, gate: MothGate) -> void:
+	var g := b._group(gp, "Z9_CayTrang")
+	var x: float = L.MOON_TREE[0]
+	var z: float = L.MOON_TREE[1]
+	var k: float = L.MOON_TREE[2]
+	var mt: Node3D = MOON_TREE.new()
+	mt.name = "MoonTree"
+	mt.position = b._p(x, z) - b._offset(g)
+	b._add(g, mt)
+	var tree: Node3D = (load(GnarledTreeBuilder.ANCIENT_SCENE) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	tree.name = "Tree"
+	tree.scale = Vector3.ONE * k
+	b._add(mt, tree)
+	# lối mòn cánh hoa: rễ chắn đầu lối, đi gần hết lối thì sang nửa sau (không chui hốc cây – hình ảnh đó dành cho Cổ thụ Mẹ)
+	var veil: Node3D = ROOT_VEIL.new()
+	veil.name = "RootVeil"
+	veil.position = b._p(L.ROOT_VEIL[0], L.ROOT_VEIL[1]) - b._offset(g)
+	veil.rotation.y = atan2(-float(L.ROOT_VEIL[2]), -float(L.ROOT_VEIL[3]))
+	veil.set("width", L.ROOT_VEIL[4])
+	b._add(g, veil)
+	var lane := _petal_lane(g)
+	lane.set("start_hidden", true)
+	lane.set("rise_from", b._p(x, z) + Vector3(-2.0, 8.5, 0))
+	var tunnel := _lane_portal(g, "Portal_NuaSau", "res://levels/forest/forest_night_2.tscn", "SpawnPoint")
+	tunnel.enabled = false
+	var back := Marker3D.new()      # từ nửa sau quay về thì đứng ở đây
+	back.name = "LaneBack"
+	back.position = b._p(L.LANE_BACK[0], L.LANE_BACK[1], 0.3) - b._offset(g)
+	back.rotation.y = deg_to_rad(L.LANE_BACK[2])
+	b._add(g, back)
+	mt.set("arena", mt.get_path_to(ar))
+	mt.set("portal", mt.get_path_to(tunnel))
+	mt.set("gate", mt.get_path_to(gate))
+	mt.set("veil", mt.get_path_to(veil))
+	mt.set("lane", mt.get_path_to(lane))
+	var lake := Rect2(b.waters["MoonLake"][0], Vector2.ZERO)
+	for q: Vector2 in b.waters["MoonLake"]:
+		lake = lake.expand(q)
+	mt.set("lake_at", lake.get_center() - Vector2(x, z))
+	mt.set("lake_size", lake.size)
+	mt.set("water_drop", ForestNightBuilder.WATER_DROP)
 
 
 # =====================================================================
@@ -840,7 +954,7 @@ func _zone9_10() -> void:
 	_enemy(g, S_SHADOW_SPIDER, 38.5, 11)
 	_enemy(g, S_SHADOW_SPIDER, 45.5, 6.5)
 	_ok(41.5, 12.2, "chest P6")
-	b._chest(g, 41.5, 12.2, "Rương trong sương", 10)
+	b._chest(g, 41.5, 12.2, "Rương trong sương", 6)
 	_p6_arena(g, l3)
 	b._note(70, 42, "P6 · mỗi đèn làm héo một khóa trên cổng; đủ 3 → cổng mở. Tây: bãi đánh · Bắc bãi đánh: nhánh sương")
 
@@ -914,25 +1028,13 @@ func _zone11() -> void:
 	b._add(g, tunnel)
 
 
-## Chỉ để test trong editor: bắt đầu ở khu bất kỳ (Inspector `start_at`) + danh sách khu của bảng F1
-func _debug_start() -> void:
-	var d := DebugStart.new()
-	d.name = "DebugStart"
-	var y: float = b._fine_y(34, 90) + 0.6
-	d.points = [
-		["1 Bìa rừng (xuất phát)", "Checkpoint01"], ["3 Suối gãy", "Checkpoint02"], ["4 Thung lũng sương (P3)", Vector3(34, y, 88.5)],
-		["5 Trại Thợ rèn", "Checkpoint03"], ["6 Rừng nấm (P4)", Vector3(101, y, 95)], ["7 Trạm nghỉ trước Rừng già (P5)", "Checkpoint05"],
-		["Trạm nghỉ trước Hồ Trăng (Bướm đêm)", "Checkpoint08"], ["10 Sân Cổng gai cổ (P6)", "Checkpoint06"], ["10 Bãi đánh P6", Vector3(54, y, 36.3)], ["10 Nhánh sương P6 (nhớ mở lồng trước)", Vector3(60, y, 35)],
-		["11 Cổ thụ Mẹ", "Checkpoint07"],
-	]
-	b._add(gp.get_parent(), d)
-
-
 func _chests() -> void:
 	var g := b._group(gp, "Chests")
+	if L.PART == 2:
+		_ok(151, 50, "chest Z8")
+		b._chest(g, 151, 50, "Rương rừng già", 6)
+		return
 	_ok(12, 132, "chest Z3")
-	b._chest(g, 12, 132, "Rương bên suối", 10)
+	b._chest(g, 12, 132, "Rương bên suối", 6)
 	_ok(164, 146, "chest Z6")
-	b._chest(g, 164, 146, "Rương rừng nấm", 10)
-	_ok(151, 50, "chest Z8")
-	b._chest(g, 151, 50, "Rương rừng già", 10)
+	b._chest(g, 164, 146, "Rương rừng nấm", 6)

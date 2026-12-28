@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessAugmentSelect
+extends EndlessModalBase
 
 ## Màn Chọn 1/3 Lõi Nâng Cấp (GĐ 1–3) HOẶC Chọn 1/3 Echo (GĐ 4–6).
 ## 3 thẻ dọc: hình, tên, tác dụng (loại Lõi báo bằng màu, không ghi chữ); dưới mỗi thẻ có nút Đổi lại dùng 1 lần.

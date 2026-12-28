@@ -178,7 +178,9 @@ func _run(level: Node, progress: Callable, keep_key: String, split := false) -> 
 		if r != region and region != "":
 			_other_regions.append(r)
 	_collect(level)
-	LoadingScreen.mark("shader: gom vật liệu")
+	var gm := get_tree().root.get_node_or_null("GameManager")
+	if gm != null:
+		gm.call("loading_mark", "shader: gom vật liệu")
 	var now: Array = _items
 	if split:
 		now = []
@@ -290,7 +292,8 @@ func _run(level: Node, progress: Callable, keep_key: String, split := false) -> 
 		prev_cam.make_current()
 	cam.free()
 	layer.free()   # ô 2D mồi đã vẽ – không để hiện trong lúc chơi (phần vẽ dần giữ node này)
-	LoadingScreen.mark("shader: vẽ vật liệu")
+	if gm != null:
+		gm.call("loading_mark", "shader: vẽ vật liệu")
 	if split:
 		# khung nhìn thật ở chỗ xuất phát (game đang dừng – bộ gộp cây chưa tự chọn ô): vật liệu trong khung hình biên dịch
 		var game_cam := vp.get_camera_3d()
@@ -320,7 +323,8 @@ func _run(level: Node, progress: Callable, keep_key: String, split := false) -> 
 			if calm >= calm_need and i >= 2:
 				break
 		tree.paused = was_paused
-		LoadingScreen.mark("shader: khung thật (%d)" % frames)
+		if gm != null:
+			gm.call("loading_mark", "shader: khung thật (%d)" % frames)
 		if progress.is_valid():
 			progress.call(1.0)
 	_remember(keep_key, level.scene_file_path)
@@ -422,7 +426,8 @@ func _background() -> void:
 	bg_stats = {"items": _later.size(), "done": 0, "ms": 0, "slow": 0}
 	_bg_inst = self
 	# đợi màn tải đóng hẳn – không chen vào lúc màn tải đang mờ đi (người chơi vẫn đang chờ)
-	while LoadingScreen.is_open():
+	var gm := get_tree().root.get_node_or_null("GameManager") if is_inside_tree() else null
+	while gm != null and bool(gm.call("is_loading_open")):
 		await _next_frame()
 		if not is_instance_valid(self):
 			return

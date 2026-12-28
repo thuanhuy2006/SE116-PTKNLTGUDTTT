@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <radialGradient id="thumb-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFE89E" stop-opacity="0.7" />
+      <stop offset="65%" stop-color="#E0B454" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#E0B454" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="thumb-rim-hi" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="45%" stop-color="#FFE084" />
+      <stop offset="100%" stop-color="#B07D2A" />
+    </linearGradient>
+    <radialGradient id="thumb-core-hi" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#FFCA57" />
+      <stop offset="100%" stop-color="#9A671F" />
+    </radialGradient>
+  </defs>
+
+  <circle cx="16" cy="16" r="15.5" fill="url(#thumb-glow)" />
+  <polygon points="16,2 30,16 16,30 2,16" fill="#1E130B" />
+  <polygon points="16,4.2 27.8,16 16,27.8 4.2,16" fill="url(#thumb-rim-hi)" />
+  <polygon points="16,8 24,16 16,24 8,16" fill="#32222A" stroke="#7A5622" stroke-width="1" />
+  <polygon points="16,10.2 21.8,16 16,21.8 10.2,16" fill="url(#thumb-core-hi)" />
+  <polygon points="16,11.2 19.5,15.5 16,14.8 12.5,15.5" fill="#FFFFFF" opacity="0.8" />
+</svg>

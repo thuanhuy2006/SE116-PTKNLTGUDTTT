@@ -116,5 +116,32 @@ func _run() -> void:
 		enemy.call("_set_state", 0)   # State.IDLE
 		await frames(3)
 		check("stun_stars_removed", enemy.get_node_or_null("StunStars") == null)
+	# ---- hồi quy: 5 lần hồi máu liên tiếp dùng lại nhãn Heal0 và hủy tween cũ (Claim 5)
+	var heal0: Label = fx.get_node("%HealLabels").get_child(0) as Label
+	fx.call("heal", 11, Vector2(200.0, 200.0))
+	fx.call("heal", 22, Vector2(220.0, 200.0))
+	fx.call("heal", 33, Vector2(240.0, 200.0))
+	fx.call("heal", 44, Vector2(260.0, 200.0))
+	await frames(30)
+	fx.call("heal", 55, Vector2(280.0, 200.0))
+	await frames(45)
+	check("rapid_heal_keeps_newest_visible", heal0.visible and heal0.text == "+55",
+		"visible=%s text=%s" % [str(heal0.visible), heal0.text])
+	await frames(30)
+	check("rapid_heal_hides_after_newest_done", not heal0.visible,
+		"visible=%s" % str(heal0.visible))
+	# ---- hồi quy: gọi lặp bounce_bag() / warn() hủy tween cũ (Claim 8)
+	fx.call("bounce_bag")
+	var prev_bag_tw: Tween = fx.get("_bag_tween") as Tween
+	fx.call("bounce_bag")
+	var next_bag_tw: Tween = fx.get("_bag_tween") as Tween
+	check("bounce_bag_kills_prev_tween", prev_bag_tw != null and not prev_bag_tw.is_valid()
+		and next_bag_tw != null and next_bag_tw.is_valid())
+	fx.call("warn", "A", 1.0)
+	var prev_warn_tw: Tween = fx.get("_warn_tween") as Tween
+	fx.call("warn", "B", 1.0)
+	var next_warn_tw: Tween = fx.get("_warn_tween") as Tween
+	check("warn_kills_prev_tween", prev_warn_tw != null and not prev_warn_tw.is_valid()
+		and next_warn_tw != null and next_warn_tw.is_valid())
 	print("DONE fails=%d" % _fails)
 	quit(1 if _fails > 0 else 0)

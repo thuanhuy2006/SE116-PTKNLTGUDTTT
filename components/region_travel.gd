@@ -19,7 +19,7 @@ static var busy := false
 var _from: Node
 var _target_scene := ""
 var _target_portal := ""
-var _ls: LoadingScreen
+var _gm: Node
 var _one_way := false
 var _restart := false
 
@@ -92,23 +92,27 @@ func _run() -> void:
 		old_player.set_physics_process(false)
 		old_player.velocity = Vector3.ZERO
 	var tree := get_tree()
-	_ls = LoadingScreen.open(self, FADE_OUT)
-	await _ls.wait_opened()
+	_gm = tree.root.get_node_or_null("GameManager")
+	if _gm != null:
+		_gm.call("open_loading", FADE_OUT, _target_scene)
+		await _gm.call("wait_loading_opened")
 	var state := _grab(old_player)
 	if old_player:
 		old_player.set_physics_process(true)
 	# nạp màn tới khi màn cũ còn trong cây nhưng tạm dừng (quái không đánh Foxy dưới màn tải)
 	var to: Node = null if _restart else kept_scene(_target_scene)
 	var packed: PackedScene = null
+	var load_share := float(_gm.get("LOADING_LOAD_SHARE")) if _gm != null else 0.3
 	if to == null:
 		var was_paused := tree.paused
 		tree.paused = true
-		packed = await _ls.load_packed(_target_scene, 0.0, LoadingScreen.LOAD_SHARE)
+		if _gm != null:
+			packed = await _gm.call("load_packed_with_loading", _target_scene, 0.0, load_share)
 		tree.paused = was_paused
 		if packed == null:
 			packed = load(_target_scene) as PackedScene
-	else:
-		_ls.report(LoadingScreen.LOAD_SHARE)
+	elif _gm != null:
+		_gm.call("report_loading", load_share)
 	tree.root.remove_child(_from)
 	if _one_way:
 		clear_kept()   # không quay lại được nữa → bỏ cả các màn phụ đang giữ (hang động của map Núi)
@@ -122,6 +126,9 @@ func _run() -> void:
 	if to == null:
 		to = packed.instantiate()
 		_chain[to.get_instance_id()] = true
+	# màn nạp mới qua cổng: đứng ở cổng, đừng để điểm lưu cũ của màn đó kéo Foxy đi (Level._apply_resume)
+	if not _restart:
+		to.set_meta(&"via_portal", true)
 	tree.root.add_child(to)
 	tree.current_scene = to
 	# đặt Foxy trước cổng đích, chép trạng thái
@@ -144,6 +151,8 @@ func _run() -> void:
 				pl.call("face_direction", -dest.global_basis.z, true)
 		pl.velocity = Vector3.ZERO
 		_apply(pl, state)
+		if _one_way and dest and "respawn_position" in to:      # màn vừa nạp mới: rơi xuống nước trước khi chạm checkpoint nào thì về chỗ vừa vào
+			to.set("respawn_position", pl.global_position)
 		pl.reset_physics_interpolation()
 		var piv := pl.get("camera_pivot") as Node3D
 		if piv != null:
@@ -155,7 +164,8 @@ func _run() -> void:
 		dest.call("on_arrived")
 	tree.call_group("hud", "add_amber", 0, AmberPickup.total)
 	await tree.process_frame   # Level._warmup (deferred trong _ready của màn mới) kịp giữ màn tải
-	_ls.release()
+	if _gm != null:
+		_gm.call("release_loading")
 	busy = false
 	queue_free()
 

@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessWeaponSelect
+extends EndlessModalBase
 
 ## Chọn Vũ khí đầu Giai đoạn 1–4: tối đa 4 thẻ (vừa 1152×648), mỗi thẻ chỉ có vũ khí tung đòn, tên, một câu cách đánh, chân dung Boss sẽ gặp.
 

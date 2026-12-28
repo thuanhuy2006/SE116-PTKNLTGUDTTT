@@ -46,10 +46,11 @@ func _initialize() -> void:
 
 
 func _load(fresh := true) -> void:
-	lvl = load("res://levels/forest/forest_night.tscn").instantiate()
-	for n in lvl.find_children("*", "", true, false):   # map mặc định chơi lại từ đầu mỗi lần mở (NightLock)
-		if "fresh_start" in n:
-			n.set("fresh_start", fresh)
+	lvl = load("res://levels/forest/forest_night_2.tscn").instantiate()
+	if fresh:
+		load("res://components/firefly/night_debug_start.gd").call("clean", lvl)
+	else:
+		lvl.get_node("DebugStart").set("start_at", 0)
 	root.add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Player")
@@ -87,7 +88,7 @@ func _paths() -> void:
 	var cy := CylinderShape3D.new()
 	cy.radius = 0.7
 	cy.height = 1.4
-	var L: Script = load("res://tools/forest_night_layout.gd")
+	var L: Script = load("res://tools/forest_night_2_layout.gd")
 	var routes := {
 		"đường chính tới sân": [[86, 41.5], [78, 39.8], [70, 37]],
 		"nhánh sương": L.get("P6_BRANCH"),
@@ -122,8 +123,6 @@ func _play() -> void:
 	var tn := node("TreeTunnel_ToBoss") as Node3D
 	var tree := node("Ancient_70_14") as Node3D
 	check(tn.global_position.distance_to(tree.global_position) < 4.0, "lối sang màn boss nằm trong hốc cây")
-	var gi := node("Gate_Out") as Node3D
-	check(gi.global_position.distance_to((node("Checkpoint06") as Node3D).global_position) < 16.0, "ra khỏi sân Bướm là gặp ngay điểm lưu")
 	var g := node("Gate_Ancient")
 	var l1 := node("Lamp_P6_1")
 	var l2 := node("Lamp_P6_2")
@@ -287,7 +286,7 @@ func _lash(th: Node) -> void:
 ## Nhánh sương không quái: từ lồng → đèn trú 1 → đèn trú 2 → đèn lớn 8 con; đếm số chuyến
 func _ferry() -> void:
 	var sw := get_first_node_in_group("firefly_swarm")
-	var route: Array = (load("res://tools/forest_night_layout.gd").get("P6_BRANCH") as Array).duplicate()
+	var route: Array = (load("res://tools/forest_night_2_layout.gd").get("P6_BRANCH") as Array).duplicate()
 	sw.call("obtain")
 	await put(68.5, 40.8, 5)
 	sw.call("obtain")

@@ -293,6 +293,19 @@ static func _detect_mobile() -> bool:
 	return OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("android") or OS.has_feature("ios")
 
 
+## Có bật điều khiển cảm ứng hay không (tham số URL `?touch=1/0`, dòng lệnh `touch` / `--touch`, hoặc thiết bị di động).
+static func is_touch_enabled() -> bool:
+	if OS.has_feature("web"):
+		var forced: Variant = JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('touch') || ''", true)
+		var flag := str(forced) if forced != null else ""
+		if flag != "":
+			return flag == "1"
+	var args := OS.get_cmdline_user_args()
+	if args.has("touch") or args.has("--touch") or OS.get_cmdline_args().has("--touch"):
+		return true
+	return is_mobile()
+
+
 ## Mức đồ họa lưu riêng cho điện thoại ("graphics_quality_mobile", 12/2026): bản điện thoại trước đây dùng chung khóa
 ## với máy tính nên có máy đã lưu mức Cao (~7 FPS) – khóa mới cho mọi điện thoại về mặc định Thấp một lần.
 static func _quality_key() -> String:

@@ -2245,9 +2245,7 @@ func _slam_mark(hit_dir: Vector3, main: bool) -> void:
 	if not ("_stars" in self):
 		StunStars.attach(self, alert_height() - 0.35).size = 1.7
 	if show_damage_numbers:
-		var dn := DAMAGE_NUMBERS.of(get_tree())
-		if dn:
-			dn.call("text", global_position + Vector3.UP * (scaled_height() + 1.25), "CHOÁNG!", Color(1.0, 0.82, 0.18), 27, true)
+		get_tree().call_group("hud", "pop_text", global_position + Vector3.UP * (scaled_height() + 1.25), "CHOÁNG!", Color(1.0, 0.82, 0.18), 27, true)
 	if not main:
 		return
 	Sfx.play_3d(&"stone_break", global_position, 0.0, 0.05, 0.72)
@@ -2326,9 +2324,7 @@ func _weak_point_fx() -> void:
 func float_text(text: String, col: Color, at: Vector3) -> void:
 	if not is_inside_tree():
 		return
-	var dn := DAMAGE_NUMBERS.of(get_tree())
-	if dn:
-		dn.call("text", at, text, col, 20)
+	get_tree().call_group("hud", "pop_text", at, text, col, 20)
 
 
 ## Quả cầu phát sáng nhấp nháy ở điểm yếu – chỉ hiện khi `weak_point_active()`
@@ -2879,21 +2875,18 @@ func _bar_pulse(c: Color) -> void:
 func _damage_number(dmg: float, absorbed: float, blocked: bool, weak: bool, bonus: bool) -> void:
 	if not show_damage_numbers or not is_inside_tree():
 		return
-	var dn := DAMAGE_NUMBERS.of(get_tree())
-	if dn == null:
-		return
 	var top := global_position + Vector3.UP * (scaled_height() + 0.35)
 	var id := get_instance_id() * 8
 	if absorbed >= 0.5:
-		dn.call("pop", top, absorbed, "", Color(1.0, 0.9, 0.5), 18, id + 1, "", _icon_texture(&"armor"))
+		get_tree().call_group("hud", "pop_damage", top, absorbed, "", Color(1.0, 0.9, 0.5), 18, id + 1, "", _icon_texture(&"armor"))
 	if dmg < 0.5:
 		return
 	if weak or bonus or DAMAGE_NUMBERS.crit:
-		dn.call("pop", top, dmg, "", Color(1.0, 0.86, 0.3), 26, id + 2, "!")
+		get_tree().call_group("hud", "pop_damage", top, dmg, "", Color(1.0, 0.86, 0.3), 26, id + 2, "!")
 	elif blocked:
-		dn.call("pop", top, dmg, "", Color(0.78, 0.82, 0.88), 17, id + 3, "", _icon_texture(&"armor"))
+		get_tree().call_group("hud", "pop_damage", top, dmg, "", Color(0.78, 0.82, 0.88), 17, id + 3, "", _icon_texture(&"armor"))
 	else:
-		dn.call("pop", top, dmg, "", Color(1.0, 0.97, 0.88), 21, id + 4)
+		get_tree().call_group("hud", "pop_damage", top, dmg, "", Color(1.0, 0.97, 0.88), 21, id + 4)
 
 
 ## Mỗi khung: giảm hẹn giờ trạng thái, số hồi máu, cập nhật thanh máu (hướng camera, lớp giáp / khiên, biểu tượng)
@@ -2930,9 +2923,7 @@ func _status_update(delta: float) -> void:
 	if _heal_acc >= 0.5 and _heal_show_t <= 0.0:
 		_heal_show_t = 0.8
 		if show_damage_numbers:
-			var dn := DAMAGE_NUMBERS.of(get_tree())
-			if dn:
-				dn.call("pop", global_position + Vector3.UP * (scaled_height() + 0.5), _heal_acc, "+", Color(0.45, 1.0, 0.42), 20)
+			get_tree().call_group("hud", "pop_damage", global_position + Vector3.UP * (scaled_height() + 0.5), _heal_acc, "+", Color(0.45, 1.0, 0.42), 20)
 		_heal_acc = 0.0
 	if _shield_src != null and not is_instance_valid(_shield_src):
 		break_shield()

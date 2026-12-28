@@ -115,7 +115,9 @@ func prepare(defer := false) -> void:
 	if _player == null or not _player.is_inside_tree():
 		return
 	rebuild_index()
-	LoadingScreen.mark("vật che: lập chỉ mục")
+	var gm := get_tree().root.get_node_or_null("GameManager")
+	if gm != null:
+		gm.call("loading_mark", "vật che: lập chỉ mục")
 	for s: MeshInstance3D in _spawned_samples():
 		if not s.mesh.has_meta(&"occ_tri"):
 			s.mesh.set_meta(&"occ_tri", s.mesh.generate_triangle_mesh())   # giữ trên mesh dùng chung: qua màn khác vẫn còn
@@ -138,7 +140,8 @@ func prepare(defer := false) -> void:
 				cost[k] = [c[0] + Time.get_ticks_usec() - t0, c[1] + 1, mi.mesh.get_faces().size() / 3 if c[1] == 0 else c[2]]
 	if prof:
 		get_tree().set_meta(&"occ_prof", cost)
-	LoadingScreen.mark("vật che: lưới tam giác")
+	if gm != null:
+		gm.call("loading_mark", "vật che: lưới tam giác")
 	_add_fade_warmup()
 
 
@@ -152,7 +155,8 @@ const TRI_RESCAN := 20
 
 
 func _build_tris_later() -> void:
-	while LoadingScreen.is_open():
+	var gm := get_tree().root.get_node_or_null("GameManager")
+	while gm != null and bool(gm.call("is_loading_open")):
 		await get_tree().process_frame
 		if not is_instance_valid(self) or not is_inside_tree():
 			return
@@ -214,7 +218,8 @@ const FADE_BUDGET_MS := 3.0
 ## Điện thoại: bản mờ của vật che dựng dần SAU khi màn tải đóng (Sa mạc ~1,2 s trên máy thử), rồi đưa vào phần shader đang
 ## vẽ dần (ShaderWarmup.enqueue). Vật che trước lúc đó vẫn mờ được – bản mờ dựng ngay khi cần như cũ.
 func _fade_warmup_later() -> void:
-	while LoadingScreen.is_open():
+	var gm := get_tree().root.get_node_or_null("GameManager")
+	while gm != null and bool(gm.call("is_loading_open")):
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return

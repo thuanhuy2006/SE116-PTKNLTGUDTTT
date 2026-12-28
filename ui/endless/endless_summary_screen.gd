@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessSummaryScreen
+extends EndlessModalBase
 
 ## Màn Tổng kết lượt chơi: tấm bản đồ cuộn. Trên đường đi là Boss đã hạ, Foxy đứng ở chặng đang tới; dưới là 3 con số chính
 ## và đội hình bằng hình (vũ khí + trang bị + sao + Thiên Phú, Echo, Lõi). Không ghi tên từng món.

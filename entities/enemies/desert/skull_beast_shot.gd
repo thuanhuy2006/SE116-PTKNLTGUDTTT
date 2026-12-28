@@ -129,9 +129,7 @@ func fan_deflect(from: Vector3) -> void:
 	fx.chips(global_position, WIND, 12, 0.14)
 	fx.puff(_ground(), 2.2, _dir * 2.5, 0.7, 0.5)
 	Sfx.play_3d(&"fan_wind_wave", global_position, 1.0, 0.05, 1.25)
-	var dn := preload("res://ui/hud/damage_numbers.gd").of(get_tree())
-	if dn:
-		dn.call("text", global_position + Vector3.UP * 0.6, "PHẢN!", WIND, 22)
+	get_tree().call_group("hud", "pop_text", global_position + Vector3.UP * 0.6, "PHẢN!", WIND, 22)
 
 
 func _ground() -> Vector3:

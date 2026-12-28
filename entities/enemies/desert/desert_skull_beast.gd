@@ -347,9 +347,7 @@ func sand_back(dir: Vector3) -> void:
 	Sfx.play_3d(&"bell_chime", global_position, -7.0, 0.04, 1.75)
 	_open_up()
 	if show_damage_numbers:
-		var dn := DAMAGE_NUMBERS.of(get_tree())
-		if dn:
-			dn.call("text", global_position + Vector3.UP * (scaled_height() + 1.25), "CHOÁNG!", Color(1.0, 0.82, 0.18), 27, true)
+		get_tree().call_group("hud", "pop_text", global_position + Vector3.UP * (scaled_height() + 1.25), "CHOÁNG!", Color(1.0, 0.82, 0.18), 27, true)
 
 
 ## Thân to: nháy trắng cả con thì chói và che mất cảnh giáp bung → chỉ nháy nhẹ, còn giáp thì gần như không
@@ -390,9 +388,8 @@ func _block_fx() -> void:
 	fx.chips(at, Color(0.50, 0.52, 0.56), 5, 0.11)
 	fx.ring(at, Vector3.UP + to, 0.75, Color(0.80, 0.88, 1.0, 0.9), 0.15)
 	Sfx.play_3d(&"weapon_block", global_position, -1.0, 0.06, 0.72)
-	var dn := DAMAGE_NUMBERS.of(get_tree()) if show_damage_numbers and is_inside_tree() else null
-	if dn:
-		dn.call("pop", global_position + Vector3.UP * (scaled_height() + 0.35), 0.0, "", Color(0.70, 0.74, 0.80), 18, get_instance_id() * 8 + 5, "", _icon_texture(&"armor"))
+	if show_damage_numbers and is_inside_tree():
+		get_tree().call_group("hud", "pop_damage", global_position + Vector3.UP * (scaled_height() + 0.35), 0.0, "", Color(0.70, 0.74, 0.80), 18, get_instance_id() * 8 + 5, "", _icon_texture(&"armor"))
 
 
 ## Bị quạt lúc choáng: bốn chân ghì xuống, bụi tạt theo gió
@@ -410,10 +407,9 @@ func _damage_number(dmg: float, absorbed: float, blocked: bool, weak: bool, bonu
 	fx.core_hit(1.2)
 	Sfx.play_3d(&"stone_break", global_position, 1.0, 0.06, 1.75)
 	Sfx.play_3d(&"hammer_slam", global_position, -4.0, 0.06, 1.4)
-	var dn := DAMAGE_NUMBERS.of(get_tree()) if show_damage_numbers and is_inside_tree() else null
-	if dn:
+	if show_damage_numbers and is_inside_tree():
 		var cam := get_viewport().get_camera_3d()
-		dn.call("pop", _core_pos() + (cam.global_basis.x if cam else Vector3.RIGHT) * 1.5 + Vector3.UP * 0.6, 1.0, "-", Color(1.0, 0.66, 0.12), 36, 0, "!")
+		get_tree().call_group("hud", "pop_damage", _core_pos() + (cam.global_basis.x if cam else Vector3.RIGHT) * 1.5 + Vector3.UP * 0.6, 1.0, "-", Color(1.0, 0.66, 0.12), 36, 0, "!")
 
 
 ## Lúc lộ lõi: một nhát bất kỳ (vũ khí nào cũng vậy) mất trọn một ô

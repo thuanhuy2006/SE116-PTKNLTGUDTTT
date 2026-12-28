@@ -84,10 +84,12 @@ var _den: Node3D
 var _river: Node3D
 var _den_far: Array[Node3D] = []   # vách / đước nửa bắc hang: không bao giờ che camera → gộp được
 var _rock_mat: StandardMaterial3D
+var _gm: Node = null
 
 
 func _ready() -> void:
 	_rng.seed = 7351
+	_gm = get_tree().root.get_node_or_null("GameManager")
 	add_to_group("swamp_drift")
 	speed = river_speed
 	_rock_mat = StandardMaterial3D.new()
@@ -116,8 +118,9 @@ func _process(delta: float) -> void:
 	if _collapse_t >= 0.0:
 		_update_collapse(delta)
 	# pha 1 không thấy sông (nằm dưới nền hang) – ẩn đi, nhưng chỉ sau khi màn tải đóng: lúc đó vật liệu của nó đã vẽ trước
-	if not _river_shown and _river.visible and not LoadingScreen.is_open():
-		_river.visible = false
+	if not _river_shown and _river.visible:
+		if not (is_instance_valid(_gm) and bool(_gm.call(&"is_loading_open"))):
+			_river.visible = false
 	if not _river_on or not _river.visible:
 		return
 	var half := drift_span * 0.5

@@ -17,15 +17,27 @@ func adv() -> void:
 
 func _run() -> void:
 	var sm := root.get_node("SaveManager")
+	sm.call("set_value", "resume", "checkpoint", null)
 	sm.call("set_value", "progress", "weapon_fan", null)
 	var dm := root.get_node("DialogueManager")
 	dm.dialogue_started.connect(func(id: String) -> void: started.append(id))
 	change_scene_to_file("res://levels/forest/forest.tscn")
 	for i in 60: await process_frame
 	for k in 30: await adv()
+	# Bỏ qua bước hướng dẫn (forest.guide_move) đang giữ tạm dừng trước khi qua Cổng Rễ
+	if bool(dm.call("is_guiding")):
+		for i in 25: await process_frame
+		var skip := InputEventAction.new()
+		skip.action = "ui_cancel"; skip.pressed = true
+		Input.parse_input_event(skip)
+		for i in 3: await process_frame
+		skip = skip.duplicate(); skip.pressed = false
+		Input.parse_input_event(skip)
+		for i in 2: await process_frame
 	var portal := current_scene.find_child("TreeTunnel_ToBoss", true, false)
 	print("portal ", portal, " dm active in forest=", dm.call("is_active"))
-	load("res://components/region_travel.gd").call("go", portal, "res://levels/forest/forest_boss.tscn", "SpawnPoint")
+	var region_travel: Script = load("res://components/region_travel.gd")
+	region_travel.call("go", portal, "res://levels/forest/forest_boss.tscn", "SpawnPoint")
 	for i in 200: await process_frame
 	var lvl := current_scene
 	print("now ", lvl.name, " dm active=", dm.call("is_active"), " map=", dm.get("map_key"))
@@ -45,6 +57,8 @@ func _run() -> void:
 			if box and box.call("is_open"):
 				await adv()
 	var ok: bool = started.has("forest.boss_down") and started.has("forest.sylph_gift") and started.has("forest.fan_gift")
+	region_travel.call("clear_kept")
+	for i in 3: await process_frame
 	print("CHECK region_travel_boss_story ", "PASS" if ok else "FAIL", "  ", started)
 	print("DONE fails=%d" % (0 if ok else 1))
 	quit(0 if ok else 1)

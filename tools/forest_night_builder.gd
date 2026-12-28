@@ -9,8 +9,9 @@ extends ForestMainBuilder
 ##   - cây thưa hơn (TREE_VIEW / TREE_KEEP), không tia nắng
 ## Chạy: tools/build_forest_night.gd (File → Run) hoặc dòng lệnh có driver đồ họa (xvfb). KHÔNG đụng forest.tscn.
 
-const V2_OUTPUT := "res://levels/forest/forest_night.tscn"
-const L := preload("res://tools/forest_night_layout.gd")
+## Bố cục đang dựng (tools/forest_night_layout.gd = nửa đầu, forest_night_2_layout.gd = nửa sau): đường ra, địa hình, trang trí đều lấy từ đây
+const LAYOUTS := [preload("res://tools/forest_night_layout.gd"), preload("res://tools/forest_night_2_layout.gd")]
+var L: GDScript
 
 ## Gốc lưới: ô (0, 0) bắt đầu ở mét (−V_OX, −V_OZ); lưới VW × VD ô
 const V_OX := 12
@@ -34,6 +35,8 @@ const VARIANT_DIR := "res://assets/models/jungle/tree_variants/"
 var _tree_cells := {}
 ## Ô cây sát lối đi (hàng cây thưa còn 50%) – chặn liền bằng hộp va chạm
 var _wall_cells: Array[Vector2i] = []
+## Ô của các cụm cây giữa bãi (L.CLUMPS)
+var _clump_cells := {}
 var _landmarks: Array[Vector3] = []
 var variant_count := {}
 var decor_count := 0
@@ -47,7 +50,13 @@ var waters := {}
 var _land: PackedVector2Array
 
 
-func build(output := V2_OUTPUT) -> Error:
+func _init(part := 1) -> void:
+	L = LAYOUTS[part - 1]
+
+
+func build(output := "") -> Error:
+	if output == "":
+		output = L.OUTPUT
 	# Không dựng ở chế độ headless: RenderingServer giả không giữ dữ liệu MultiMesh → cỏ, hoa, dương xỉ, nấm… lưu
 	# vào forest_night_decor.scn bị rỗng (mất hết decor). Chạy trong editor (File → Run) hoặc có driver đồ họa.
 	if DisplayServer.get_name() == "headless":
@@ -58,11 +67,18 @@ func build(output := V2_OUTPUT) -> Error:
 	# Tường cây mê cung Rừng trăng (đổi ô 2 m thành ô cây trước khi trồng cây)
 	_build_fine()
 	_root = Node3D.new()
-	_root.name = "ForestNight"
+	_root.name = L.ROOT_NAME
 	_root.set_script(load(S_LEVEL))
+	# đứng đầu cây scene: phải chạy trước mọi thứ đọc file lưu (khu bắt đầu để test – bảng khu nằm trong script)
+	var dbg := Node.new()
+	dbg.name = "DebugStart"
+	dbg.set_script(load("res://components/firefly/night_debug_start.gd"))
+	dbg.set("part", L.PART)
+	_add(_root, dbg)
 	var lock := Node.new()
 	lock.name = "NightLock"
 	lock.set_script(load("res://components/firefly/night_lock.gd"))
+	lock.set("first_part", L.PART == 1)
 	_add(_root, lock)
 	_build_environment()
 	_build_terrain()
@@ -93,6 +109,8 @@ func build(output := V2_OUTPUT) -> Error:
 	var spawn := Marker3D.new()
 	spawn.name = "SpawnPoint"
 	spawn.position = _p(L.SPAWN[0], L.SPAWN[1], 0.3)
+	if L.SPAWN.size() > 2:
+		spawn.rotation.y = deg_to_rad(L.SPAWN[2])
 	_add(_gp, spawn)
 	var player: Node3D = load(PLAYER_SCENE).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	player.name = "Player"
@@ -103,8 +121,10 @@ func build(output := V2_OUTPUT) -> Error:
 	_add(_root, player)
 	_root.set("player", player)
 	_root.set("spawn_point", spawn)
-	# hết máu trong map = chơi lại map từ đầu (Level.restart_on_death, restart_scene trống)
+	# hết máu → Menu; vào lại đứng ở checkpoint gần nhất, giữ tiến trình (xem Level)
 	_root.set("restart_on_death", true)
+	if L.PART == 2:
+		_root.set("arrival_checkpoint", NodePath("Gameplay/Checkpoint05"))
 	# HudHost.player gán SAU khi player được tạo - export kiểu Node sẽ pack thành NodePath.
 	host.set("player", player)
 
@@ -159,7 +179,10 @@ func _parse_v2() -> void:
 				_h[c] = r[1]
 	# 4) Cụm cây giữa bãi
 	for t in L.CLUMPS:
-		_paint_poly(_blob(t[0], t[1], t[2], t[2], int(t[0] * 7 + t[1])), K_TREE, -99)
+		var cl := _blob(t[0], t[1], t[2], t[2], int(t[0] * 7 + t[1]))
+		_paint_poly(cl, K_TREE, -99)
+		for c in _poly_cells(cl):
+			_clump_cells[c] = true
 	# 5) Nước (suối, sông, hồ)
 	for w in L.WATERS:
 		var pts := PackedVector2Array(_smooth(_v2(w[4]), false))
@@ -409,7 +432,6 @@ func _blob(cx: float, cz: float, rx: float, rz: float, seed: int) -> PackedVecto
 ## Khoảng cách đỉnh lưới mịn (m) và số đỉnh mỗi cạnh ô 2 m
 const FS := 0.5
 const FINE := 4
-const TERRAIN_DATA := "res://levels/forest/forest_night_terrain.res"
 const TERRAIN_MAT := "res://assets/materials/forest_terrain_mesh_material.tres"
 const K_VOID := 255
 
@@ -668,8 +690,8 @@ func _new_gridmap(n: String) -> GridMap:
 
 ## Địa hình liền khối (ForestTerrain + dữ liệu .res nhị phân) + bậc thang GridMap đặt lên trên
 func _build_terrain() -> void:
-	ResourceSaver.save(_tdata, TERRAIN_DATA, ResourceSaver.FLAG_CHANGE_PATH | ResourceSaver.FLAG_COMPRESS)
-	_tdata.take_over_path(TERRAIN_DATA)
+	ResourceSaver.save(_tdata, L.TERRAIN, ResourceSaver.FLAG_CHANGE_PATH | ResourceSaver.FLAG_COMPRESS)
+	_tdata.take_over_path(L.TERRAIN)
 	var t := ForestTerrain.new()
 	t.name = "Terrain"
 	t.collision = true
@@ -796,6 +818,7 @@ func _build_trees() -> void:
 	var cells: Array[Vector2i] = []
 	var seen := _visible_cells()
 	var dropped := 0
+	var bushes: Array[Vector2i] = []
 	for c: Vector2i in _kind:
 		if _kind[c] != K_TREE:
 			continue
@@ -806,9 +829,14 @@ func _build_trees() -> void:
 		# Xa lối đi (ngoài tầm chơi nhưng vẫn lọt camera ở mép map): cây to, thưa
 		var keep: float = TREE_KEEP_V2[mini(d, TREE_KEEP_V2.size() - 1)] if d <= TREE_VIEW_V2 else FAR_KEEP
 		if d <= 1:
-			_wall_cells.append(c)
-			if d == 0 or _cell_rand(c) < EDGE_KEEP:
+			var planted := d == 0 or _cell_rand(c) < EDGE_KEEP
+			if planted:
 				cells.append(c)
+			elif _clump_cells.has(c):
+				continue   # giữa bãi trống: không có cây thì không chặn (hộp vô hình giữa bãi – người chơi đi vào là đứng khựng)
+			elif _in_fill(c):
+				bushes.append(c)
+			_wall_cells.append(c)
 		elif _cell_rand(c) < keep:
 			cells.append(c)
 	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
@@ -839,9 +867,42 @@ func _build_trees() -> void:
 		_add(forest, t)
 		_tree_cells[c] = true
 		tree_count += 1
+	_fill_edges(forest, scene, bushes)
 	print("Cây: bỏ %d ô cây ngoài tầm nhìn, kiểu mới %s, %d ô chắn vô hình" % [dropped, variant_count, _wall_cells.size()])
 	_build_forest_wall()
 	_build_landmarks(forest)
+
+
+## Mép rừng trong L.FILL_EDGES: ô chặn nào không có cây thì trồng một bụi thấp – chỗ nào bị chặn cũng phải THẤY vật chắn (27/12/2026, góp ý P3: "va
+## chạm vô hình"). Bụi 250 tam giác, điện thoại gộp chung MultiMesh. Không ghi vào `_tree_cells` để đồ trang trí rải y như cũ.
+func _in_fill(c: Vector2i) -> bool:
+	var m := _center(c)
+	if not L.FILL_EDGES.any(func(r: Array) -> bool: return m.x >= r[0] and m.y >= r[1] and m.x <= r[2] and m.y <= r[3]):
+		return false
+	for path: String in L.HAND_EDITS:      # người dùng đã dời cây tới ô này, hoặc đã tự bỏ hộp chặn ở đây
+		var v: Variant = L.HAND_EDITS[path]
+		if path == "ForestWall@%d,%d" % [m.x, m.y] or (v is Vector3 and path.begins_with("Forest/") and _cell(v.x, v.z) == c):
+			return false
+	return true
+
+
+func _fill_edges(forest: Node3D, scene: PackedScene, bushes: Array[Vector2i]) -> void:
+	bushes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	var list: Array = []
+	for c in bushes:      # xê dịch nhẹ cho khỏi thẳng hàng (hộp ForestWall của ô vẫn kín)
+		var m := _center(c)
+		var r := _cell_rand(Vector2i(c.y, c.x))
+		list.append([m.x + (r - 0.5) * 0.6, m.y + (fposmod(r * 7.0, 1.0) - 0.5) * 0.6, 0, "Tree_%d_%d" % [c.x, c.y]])
+	for e: Array in L.EXTRA_TREES:
+		var c := _cell(e[0], e[1])
+		list.append([e[0], e[1], e[2], "Tree_%d_%d" % [c.x, c.y]])
+	for e: Array in list:
+		var t: Node3D = scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+		t.name = e[3]
+		t.position = Vector3(e[0], _fine_y(e[0], e[1]), e[1])
+		t.set("size", e[2])
+		_add(forest, t)
+		tree_count += 1
 
 
 ## Hộp va chạm vô hình (1,8 × 6 × 1,8 m) trên mọi ô cây sát lối đi (cả ô có cây lẫn ô bỏ trống) – không đi xuyên vào rừng được
@@ -998,7 +1059,6 @@ func _build_water() -> void:
 		fall.set("flow_speed", 1.3)
 
 
-const DECOR_OUT := "res://levels/forest/forest_night_decor.scn"
 ## Đồ nhỏ không đổ bóng cho nhẹ
 const DECOR_NO_SHADOW := ["grass/", "pebble", "mushroom/", "flora/fern", "flora/ivy", "flora/lily", "flora/dead_small", "_small"]
 const DECOR_CHUNK := 48.0
@@ -1120,16 +1180,19 @@ func _apply_hand_edits() -> void:
 			(n as ForestTree).size = L.HAND_EDITS[path]
 		else:
 			n.position = L.HAND_EDITS[path]
+			# cây ở sâu trong rừng được tắt va chạm; dời tay ra sát lối đi thì bật lại, không thì đi xuyên qua cây (từng lọt ra ngoài map ở bờ suối P3)
+			if n is ForestTree and _walk_dist(_cell(n.position.x, n.position.z), 1) <= 1:
+				n.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _in_fog_rect(p: Vector3) -> bool:
-	for f: Array in ForestNightGameplay.FOGS:
+	for f: Array in L.FOGS:
 		if p.x >= f[1] and p.x <= f[3] and p.z >= f[2] and p.z <= f[4]:
 			return true
 	return false
 
 
-## Đồ trang trí (tools/forest_v2_decor.gd) → scene riêng levels/forest/forest_night_decor.scn (nhị phân), instance "Decor":
+## Đồ trang trí (tools/forest_v2_decor.gd) → scene riêng L.DECOR (nhị phân), instance "Decor":
 ## đồ không va chạm gộp MultiMesh theo ô 32 m, đồ có va chạm (đá, gốc cây, khúc gỗ) giữ scene.
 ## Cần renderer khi dựng (MultiMesh chạy headless không lưu được dữ liệu) – chạy trong editor là được.
 func _build_decor() -> void:
@@ -1199,8 +1262,8 @@ func _build_decor() -> void:
 	var ps := PackedScene.new()
 	ps.pack(root)
 	root.free()
-	ResourceSaver.save(ps, DECOR_OUT, ResourceSaver.FLAG_COMPRESS)
-	ps.take_over_path(DECOR_OUT)
+	ResourceSaver.save(ps, L.DECOR, ResourceSaver.FLAG_COMPRESS)
+	ps.take_over_path(L.DECOR)
 	var inst: Node3D = ps.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	_add(_root, inst)
 	decor_count = items.size()
@@ -1381,17 +1444,12 @@ func _build_edge_walls() -> void:
 
 
 func _zone_notes() -> void:
-	_note(92, 146, "1 · BÌA RỪNG TRĂNG – không sương · nhận đàn đom đóm · 2 Thỏ")
-	_note(60, 126, "2 · LỐI SƯƠNG ĐẦU – P1: thắp 1 đèn mở cổng · 2 Ong")
-	_note(31, 112, "3 · SUỐI GÃY – P2: chặt cây khô (Kiếm) đổ làm cầu · rương túi tây nam")
-	_note(40, 60, "4 · THUNG LŨNG SƯƠNG – P3: đèn trạm A, đèn B · tổ sau")
-	_note(89, 84, "5 · TRẠI THỢ RÈN – nghỉ · checkpoint · Bí kíp")
-	_note(142, 100, "6 · RỪNG NẤM PHÁT QUANG – P4 (khung chờ) · 2 đội hình")
-	_note(160, 52, "7 · RỪNG GIÀ – P5 sương theo gió (khung chờ) · đội hình 3 vai")
-	_note(100, 14, "8 · HỒ TRĂNG – miniboss Bướm đêm (khung chờ)")
-	_note(88, 40, "9 · KHOẢNG NGHỈ – không sương · checkpoint")
-	_note(50, 14, "10 · MÊ LỘ SƯƠNG CỔ – P6 (khung chờ) · thắp 3 đèn mở cổng boss")
-	_note(12, 30, "11 · CỔ THỤ MẸ – hốc cây = đường hầm sang màn boss")
+	for n: Array in ([[92, 146, "1 · BÌA RỪNG TRĂNG"], [60, 126, "2 · LỐI SƯƠNG ĐẦU – P1"], [31, 112, "3 · SUỐI GÃY – P2"], [40, 60, "4 · THUNG LŨNG SƯƠNG – P3"],
+			[89, 84, "5 · TRẠI THỢ RÈN – nghỉ, Bí kíp, rương học chiêu"], [142, 100, "6 · RỪNG NẤM PHÁT QUANG – P4"], [158, 84, "7 · TRẠM NGHỈ – rương học chiêu thứ hai"],
+			[166, 40, "8 · HỒ TRĂNG – miniboss Bướm đêm"], [166, 24, "9 · CÂY TRĂNG – lối mòn cánh hoa sang nửa sau (forest_night_2.tscn)"]] if L.PART == 1 else
+			[[158, 84, "7 · TRẠM NGHỈ – cuối lối mòn cánh hoa (Foxy đi vào từ phía đông)"], [160, 52, "RỪNG GIÀ – P5 sóng sương"], [130, 30, "TRẠM NGHỈ – không sương"],
+			[100, 22, "BÃI TRỐNG (sân Bướm đêm cũ) – để dành nội dung mới"], [88, 40, "10 · SÂN CỔNG GAI CỔ – P6"], [80, 18, "11 · CỔ THỤ MẸ – hốc cây = đường hầm sang màn boss"]]):
+		_note(n[0], n[1], n[2])
 
 
 # =====================================================================

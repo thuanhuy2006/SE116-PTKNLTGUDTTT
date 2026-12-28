@@ -207,7 +207,8 @@ func _make_skill(n: String, step: String) -> Tile:
 	t.frame = FRAME_GOLD
 	t.custom_minimum_size = Vector2(SKILL_SIZE, SKILL_SIZE)
 	_skills.add_child(t)
-	var caps: Array = TutorialOverlay.key_caps(step)
+	var dm := get_node_or_null("/root/DialogueManager")
+	var caps: Array = dm.call("key_caps", step) if dm != null and dm.has_method("key_caps") else []
 	t.key = String(caps[0]) if not caps.is_empty() else ""
 	return t
 

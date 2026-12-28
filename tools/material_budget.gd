@@ -8,6 +8,7 @@ extends SceneTree
 
 const MAPS := [
 	["Rừng rậm", ["res://levels/forest/forest.tscn", "res://levels/forest/forest_boss.tscn"]],
+	["Rừng đêm", ["res://levels/forest/forest_night.tscn", "res://levels/forest/forest_night_2.tscn", "res://levels/forest/forest_boss.tscn"]],
 	["Sa mạc", ["res://levels/desert/desert.tscn", "res://levels/desert/pyramid_boss_room.tscn"]],
 	["Đầm lầy", ["res://levels/swamp/swamp.tscn", "res://levels/swamp/swamp_boss.tscn"]],
 	["Núi đá", ["res://levels/mountain/mountain_region.tscn", "res://levels/mountain/mountain_caves.tscn", "res://levels/mountain/mountain_boss.tscn"]],
@@ -98,6 +99,10 @@ func _walk(n: Node, root: Node, tot: Dictionary, hidden: bool) -> void:
 			_add(tot, zone, _map_kind(root), int(n.get("reward_amber")), "thưởng boss " + path)
 		elif sp.ends_with("boss_vault_chest_reward.gd"):
 			_add(tot, zone, _map_kind(root), int(n.get("material_amount")), "rương kho báu boss " + path)
+		elif sp.ends_with("shadow_bramble.gd"):
+			_add(tot, zone, "amber", int(n.get("amber")), "gai cháy " + path)
+		elif sp.ends_with("moth_arena.gd"):
+			_add(tot, zone, "amber", int(n.get("reward_amber")), "thưởng Bướm đêm " + path)
 		elif sp.ends_with("mountain_boss_controller.gd"):
 			_add(tot, zone, "fire_stone", int(n.get("reward_material")), "thưởng boss " + path)
 	for c in n.get_children():

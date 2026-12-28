@@ -133,7 +133,7 @@ static func go(lv: Node, point: Array) -> bool:
 
 
 ## Đưa Foxy tới checkpoint (tên) hoặc toạ độ. Trận đang đánh dở được trả về như lúc chưa vào.
-static func warp_to(lv: Node, where: Variant) -> bool:
+static func warp_to(lv: Node, where: Variant, with_swarm := true) -> bool:
 	var p := lv.get("player") as Node3D
 	if p == null:
 		return false
@@ -155,6 +155,6 @@ static func warp_to(lv: Node, where: Variant) -> bool:
 		p.set("_air_top_y", to.y)
 	lv.set("respawn_position", to)
 	var sw := tree.get_first_node_in_group("firefly_swarm")
-	if sw:
+	if sw and with_swarm:
 		sw.call("obtain")
 	return true

@@ -30,6 +30,7 @@ func _run() -> void:
 	var saved: Array = (sm.call("get_value", "progress_world", "cleared_nodes", []) as Array).duplicate()
 	sm.call("set_value", "progress_world", "cleared_nodes", [])
 	lvl = load("res://levels/forest/forest_night.tscn").instantiate()
+	load("res://components/firefly/night_debug_start.gd").call("clean", lvl)      # test: luôn bắt đầu từ đầu
 	root.add_child(lvl)
 	current_scene = lvl
 	p = lvl.get_node("Player")
@@ -187,7 +188,7 @@ func _visible_fog() -> void:
 	await frames(150)
 	check(sw.get("has_swarm") and sw.get("count") == 8, "hồi sinh mất đàn: chỉ lại gần lồng đã mở là đầy lại (%d)" % sw.get("count"))
 	# từ lồng gần nhất tới mép mỗi vùng sương trên đường chính còn mấy con
-	var cages: Array = load("res://tools/forest_night_gameplay.gd").CAGES
+	var cages: Array = load("res://tools/forest_night_layout.gd").CAGES
 	var was := false
 	for i in R.size() - 1:
 		var a := Vector2(R[i][0], R[i][1])

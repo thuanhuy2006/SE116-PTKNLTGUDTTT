@@ -33,7 +33,8 @@ const TIER_COLLIDER_SIZES := {
 ## sa thạch, Đầm lầy Vảy đầm); `material_kind` khác "auto" thì dùng loại đó
 @export var amber := 10
 @export_enum("auto", "amber", "sand_gem", "swamp_scale") var material_kind := "auto"
-## Nguyên liệu văng ra rồi tự bay về Foxy (rương trong bão, cạnh hố: khỏi phải đứng lại nhặt)
+## Viên rơi ra tự bay về Foxy (rương học chiêu – thiếu một viên là không đủ mở chiêu; rương trong bão, cạnh hố – khỏi
+## phải đứng lại nhặt)
 @export var magnet := false
 ## Thêm một bình máu khi mở
 @export var heal := false
@@ -429,7 +430,8 @@ func _sync_seal_visual() -> void:
 		_seal.visible = is_locked
 
 
-func unlock() -> void:
+## `silent`: mở khóa mà không báo (vào lại màn, khóa đã được giải từ lượt trước)
+func unlock(silent := false) -> void:
 	if not is_locked:
 		return
 	is_locked = false
@@ -461,7 +463,7 @@ func unlock() -> void:
 			_seal = null
 			_seal_rings.clear()
 			_seal_mats.clear()
-	if is_inside_tree():
+	if is_inside_tree() and not silent:
 		get_tree().call_group("hud", "flash_message", "Phong ấn %s đã vỡ — có thể mở rương!" % (label_text if label_text != "" else "kho báu"), 2.2)
 
 

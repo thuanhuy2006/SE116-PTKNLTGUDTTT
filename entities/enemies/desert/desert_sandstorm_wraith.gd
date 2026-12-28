@@ -544,9 +544,7 @@ class SandTornado:
 		if deflected:
 			return
 		deflected = true
-		var dn = load("res://ui/hud/damage_numbers.gd").of(get_tree())
-		if dn:
-			dn.call("text", global_position + Vector3.UP * 2.6, "TAN LỐC!", Color(0.7, 0.95, 1.0), 20)
+		get_tree().call_group("hud", "pop_text", global_position + Vector3.UP * 2.6, "TAN LỐC!", Color(0.7, 0.95, 1.0), 20)
 		_vanish()
 
 	func _vanish() -> void:

@@ -40,7 +40,9 @@ static func preload_set(kind: StringName) -> PackedScene:
 	var path := DIR % kind
 	if not ResourceLoader.exists(path) or ResourceLoader.has_cached(path):
 		return null
-	if LoadingScreen.can_load_in_background(Engine.get_main_loop() as SceneTree):
+	var ml := Engine.get_main_loop() as SceneTree
+	var gm := ml.root.get_node_or_null("GameManager") if ml != null else null
+	if gm != null and bool(gm.call("can_load_in_background")):
 		ResourceLoader.load_threaded_request(path)
 		return null
 	return load(path)

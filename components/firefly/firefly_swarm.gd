@@ -22,11 +22,25 @@ const SAVE_SECTION := "forest_night"
 const SAVE_KEY := "has_swarm"
 const POOL_COLOR := Color(1.0, 0.78, 0.4, 0.3)
 const CHILL := Color(0.66, 0.86, 1.0)
-const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 const FOXY_LIFT := preload("res://components/firefly/foxy_lift.gd")
+## ÁNH TRĂNG (nhận từ Cây Trăng, 27/12/2026): trắng bạc ánh hồng + cánh hoa bay cùng đom đóm – nhìn là biết ánh sáng đã KHÁC, không lẫn với màu vàng của
+## đèn / lồng. Trước đó chỉ rộng thêm 0,8 m, lâu thêm 3 s, vẫn màu vàng: rời đèn 3 giây là bằng hệt lúc chưa nhận, không ai thấy mình mạnh lên
+const MOON_POOL := Color(0.86, 0.82, 1.0, 0.36)
+const MOON_LIGHT := Color(0.93, 0.9, 1.0)
+const MOON_DOT := Color(1.0, 0.95, 0.98)
+const PETAL := preload("res://assets/models/forest_night/moon_tree/petal.png")
+const PETAL_SHADER := preload("res://assets/shaders/moon_orbit.gdshader")
+const PETALS := 10
 
 @export var max_count := 8
 @export var start_with_swarm := false
+## Đã nhận ánh trăng (Cây Trăng nở hoa sau trận Bướm đêm): vùng sáng rộng hơn và lâu tàn hơn – nửa sau của map bật sẵn
+@export var moon_light := false
+## Nhỉnh hơn một ngọn đèn (`FireflyLamp.clear_radius` 5 m)
+@export var moon_radius := 5.2
+@export var moon_seconds := 13.0
+## Còn trên chừng này phần thời gian thì vùng sáng giữ nguyên độ rộng, dưới đó mới co (ánh sáng thường co ngay từ giây đầu)
+@export var moon_hold := 0.5
 ## Ngoài ánh đèn / lồng: bao nhiêu giây thì một con đom đóm tàn (đầy đàn 8 con = 10 s)
 @export var burn_interval := 1.25
 ## Trong vùng sáng đèn đã thắp: bao nhiêu giây thì hồi một con (0 con → đầy đàn ≈ 3,6 s)
@@ -57,6 +71,11 @@ var _player: Node3D
 var _dots: Array[MeshInstance3D] = []
 var _phase: Array[Vector3] = []
 var _light: OmniLight3D
+var _petal_mm: MultiMeshInstance3D
+var _petal_mat: ShaderMaterial
+## 0 = màu đom đóm, 1 = màu ánh trăng · bừng sáng lúc vừa nhận (1 → 0)
+var _moon := 0.0
+var _gain := 0.0
 var _t := 0.0
 var _flash := 0.0
 var _burn_t := 0.0
@@ -115,6 +134,8 @@ func _ready() -> void:
 	_dot_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	_dot_mat.albedo_color = Color(1.0, 0.9, 0.45)
 	_dot_mat.albedo_texture = _dot_tex()
+	if moon_light:
+		keep_moon()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.32, 0.32)
 	var rng := RandomNumberGenerator.new()
@@ -148,6 +169,8 @@ func _ready() -> void:
 	_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pool.position.y = 0.06
 	add_child(_pool)
+	_build_petals()
+	_tint_dots()
 	# mất tỉnh táo khi ở trong sương không có ánh sáng
 	var cl := CanvasLayer.new()
 	cl.layer = 0   # trên cảnh 3D, dưới HUD – vẫn đọc được thanh máu
@@ -218,7 +241,8 @@ func seconds_left() -> float:
 func radius() -> float:
 	if not is_lit():
 		return 0.0
-	var r := lerpf(radius_min, radius_full, level()) * (1.0 - 0.35 * _dip) * (1.0 - 0.5 * weak)
+	var k := smoothstep(0.0, moon_hold, level()) if moon_light else level()
+	var r := lerpf(radius_min, radius_full, k) * (1.0 - 0.35 * _dip) * (1.0 - 0.5 * weak)
 	var left := seconds_left()
 	if _burning and left < low_time:
 		r *= 1.0 - (0.06 + 0.16 * (1.0 - left / low_time)) * absf(sin(_t * 9.0))
@@ -232,7 +256,8 @@ func fog_clear_points() -> Array[Vector4]:
 		# không có ánh sáng: chỉ một khe mờ quanh Foxy để còn thấy mình (không thấy đường); dời về bắc vì camera nhìn chéo – không thì
 		# sương che mất đầu Foxy
 		return [Vector4(_player.global_position.x, _player.global_position.z - 0.9, 2.0, 0.92)]
-	return [Vector4(_player.global_position.x, _player.global_position.z, radius(), 0.95)]
+	# phần nguyên của w = 1: ánh trăng – sương quanh đó ánh bạc thay vì vàng (night_fog_v2)
+	return [Vector4(_player.global_position.x, _player.global_position.z, radius(), 0.95 + (1.0 if moon_light else 0.0))]
 
 
 ## Mất một phần ánh sáng (sóng sương 0,5 · phấn / bóng bướm 0,25 của lượng ĐẦY): vùng sáng thụt lại thấy rõ, đom đóm văng về `to`
@@ -310,6 +335,35 @@ func obtain() -> void:
 		has_swarm = true
 		SaveManager.set_value(SAVE_SECTION, SAVE_KEY, true)
 	refill_full()
+
+
+## Đã có ánh trăng từ trước (nửa sau, hoặc vào lại nửa đầu khi Cây Trăng đã nở): áp ngay, không hiệu ứng
+func keep_moon() -> void:
+	moon_light = true
+	radius_full = moon_radius
+	burn_interval = moon_seconds / max_count
+	_moon = 1.0
+	_tint_dots()
+
+
+## Cây Trăng nở hoa: đàn đầy lại, vùng sáng đổi màu và NỞ RA trong `sec` giây rồi giữ luôn. Không nở quá rồi co lại (ấn tượng cuối thành "nhỏ đi"),
+## không dùng `_flash` (chớp đỏ = tín hiệu bị cướp ánh sáng)
+func receive_moon(sec := 1.6) -> void:
+	if moon_light:
+		return
+	obtain()
+	var from := radius_full
+	keep_moon()
+	radius_full = from
+	_moon = 0.0
+	_gain = 1.0
+	_flash = 0.0
+	var tw := create_tween().set_parallel()
+	tw.tween_property(self, "radius_full", moon_radius, sec).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "_moon", 1.0, sec * 0.7)
+	tw.tween_property(self, "_gain", 0.0, sec * 1.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(_v: float) -> void: _tint_dots(), 0.0, 1.0, sec * 0.7)
+	tw.chain().tween_callback(_tint_dots)
 
 
 ## Mất đàn (về checkpoint): không còn ánh sáng tới khi mở lồng đom đóm mới
@@ -451,11 +505,53 @@ func _animate(_delta: float) -> void:
 			s *= lerpf(1.0, 0.25 + 0.75 * absf(sin(_t * 17.0 + ph.x * 5.0)), weak)
 		d.scale = Vector3.ONE * s
 	_light.omni_range = r * 2.2
-	_light.light_energy = (1.0 + 2.0 * level()) * (1.0 - 0.45 * weak) if lit else 0.0
-	_light.light_color = Color(1.0, 0.84, 0.5).lerp(Color(1.0, 0.3, 0.25), _flash)
+	_light.light_energy = (1.0 + 2.0 * level()) * (1.0 - 0.45 * weak) * (1.0 + 1.2 * _gain) if lit else 0.0
+	_light.light_color = Color(1.0, 0.84, 0.5).lerp(MOON_LIGHT, _moon).lerp(Color(1.0, 0.3, 0.25), _flash)
 	_pool.visible = lit
 	_pool.scale = Vector3(r, 1.0, r) * 1.45
-	(_pool.material_override as StandardMaterial3D).albedo_color = POOL_COLOR.lerp(Color(1.0, 0.3, 0.25, 0.4), _flash)
+	(_pool.material_override as StandardMaterial3D).albedo_color = POOL_COLOR.lerp(MOON_POOL, _moon) \
+			.lerp(Color(1.0, 0.97, 1.0, 0.75), _gain).lerp(Color(1.0, 0.3, 0.25, 0.4), _flash)
+	_petal_mm.visible = lit and _moon > 0.0
+	if _petal_mm.visible:
+		_petal_mat.set_shader_parameter("amount", level() * _moon)
+
+
+func _tint_dots() -> void:
+	_dot_mat.albedo_color = Color(1.0, 0.9, 0.45).lerp(MOON_DOT, _moon)
+
+
+## Cánh hoa bay quanh đàn (1 lượt vẽ); ánh sáng cạn dần thì tắt từng cánh
+func _build_petals() -> void:
+	_petal_mat = _petal_material()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.34, 0.34)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = q
+	mm.instance_count = PETALS
+	mm.custom_aabb = AABB(Vector3(-2.6, 0, -2.6), Vector3(5.2, 2.6, 5.2))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	for i in PETALS:
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
+		mm.set_instance_custom_data(i, Color(rng.randf(), (i + rng.randf() * 0.5) / PETALS, rng.randf(), 0.08 + 0.42 * i / (PETALS - 1.0)))
+	_petal_mm = MultiMeshInstance3D.new()
+	_petal_mm.name = "MoonPetals"
+	_petal_mm.multimesh = mm
+	_petal_mm.material_override = _petal_mat
+	_petal_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_petal_mm.visible = false
+	_petal_mm.add_to_group("xray_ignore")
+	_petal_mm.add_to_group("no_highlight")
+	add_child(_petal_mm)
+
+
+static func _petal_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = PETAL_SHADER
+	m.set_shader_parameter("tex", PETAL)
+	return m
 
 
 ## Một con đom đóm rời đàn: bay từ `from` tới `to` rồi tắt
@@ -499,9 +595,7 @@ func _seep() -> void:
 	_seep_show += dark_tick
 	if _seep_show < 1.2:
 		return
-	var dn := DAMAGE_NUMBERS.of(get_tree())
-	if dn:
-		dn.call("pop", _player.global_position + Vector3.UP * 2.2, float(_seep_sum), "-", CHILL, 17, 77001)
+	get_tree().call_group("hud", "pop_damage", _player.global_position + Vector3.UP * 2.2, float(_seep_sum), "-", CHILL, 17, 77001)
 	_seep_sum = 0
 	_seep_show = 0.0
 
@@ -567,7 +661,7 @@ static func mist_material() -> StandardMaterial3D:
 
 ## Vật liệu hạt (instancing) – ShaderWarmup vẽ trước
 static func warm_instanced_materials() -> Array[Material]:
-	return [mist_material()]
+	return [mist_material(), _petal_material()]
 
 
 ## Vệt sáng tròn mềm đều, không viền (quầng dưới chân Foxy, hơi sương)

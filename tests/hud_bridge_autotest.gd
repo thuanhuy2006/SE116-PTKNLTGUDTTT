@@ -188,28 +188,24 @@ func _run() -> void:
 	root.add_child(psource)
 	await frames(2)
 	var cluster3: Node = hud3.get_node_or_null("%PlayerCluster")
-	var weap3: Object = cluster3.get("weapon_gauge") if cluster3 != null else null
-	var ult3: Object = cluster3.get("ultimate_meter") if cluster3 != null else null
-	check(weap3 != null and ult3 != null,
-		"resolve weapon_gauge + ultimate_meter qua %PlayerCluster (duck-typed)")
-	if weap3 != null and ult3 != null:
-		check(weap3.get("value") == 4.0 and weap3.get("max_value") == 20.0,
-			"bind đẩy giá trị khởi tạo 4/20 sang weapon_gauge — đúng TRƯỚC lần đổi đầu (thực tế %s/%s)"
-			% [weap3.get("value"), weap3.get("max_value")])
-		check(ult3.get("value") == 0.0 and ult3.get("max_value") == 100.0
-			and (ult3.get_node("Value") as Label).text == "0 / 100",
-			"bind không đụng ultimate_meter — giữ nguyên '0 / 100' (thực tế %s/%s)"
-			% [ult3.get("value"), ult3.get("max_value")])
-		psource.call("set_stacks", 9) # phát passive_changed(9, 20) → host → set_weapon_resource
+	check(cluster3 != null, "resolve %PlayerCluster")
+	if cluster3 != null:
+		check(float(cluster3.get("weapon_current")) == 4.0 and float(cluster3.get("weapon_max")) == 20.0,
+			"bind đẩy giá trị khởi tạo 4/20 sang PlayerCluster — đúng TRƯỚC lần đổi đầu (thực tế %s/%s)"
+			% [cluster3.get("weapon_current"), cluster3.get("weapon_max")])
+		check(float(cluster3.get("ultimate_current")) == 0.0 and float(cluster3.get("ultimate_max")) == 100.0,
+			"bind không đụng nộ — giữ nguyên 0/100 (thực tế %s/%s)"
+			% [cluster3.get("ultimate_current"), cluster3.get("ultimate_max")])
+		psource.call("set_stacks", 9) # phát passive_changed(9, 20) -> host -> set_weapon_resource
 		await frames(2)
-		check(weap3.get("value") == 9.0 and weap3.get("max_value") == 20.0,
-			"passive_changed(9, 20) → weapon_gauge đọc 9/20 (thực tế %s/%s)"
-			% [weap3.get("value"), weap3.get("max_value")])
-		check(ult3.get("value") == 0.0 and ult3.get("max_value") == 100.0,
-			"passive_changed không đụng ultimate_meter — vẫn 0/100 (thực tế %s/%s)"
-			% [ult3.get("value"), ult3.get("max_value")])
+		check(float(cluster3.get("weapon_current")) == 9.0 and float(cluster3.get("weapon_max")) == 20.0,
+			"passive_changed(9, 20) -> PlayerCluster đọc 9/20 (thực tế %s/%s)"
+			% [cluster3.get("weapon_current"), cluster3.get("weapon_max")])
+		check(float(cluster3.get("ultimate_current")) == 0.0 and float(cluster3.get("ultimate_max")) == 100.0,
+			"passive_changed không đụng nộ — vẫn 0/100 (thực tế %s/%s)"
+			% [cluster3.get("ultimate_current"), cluster3.get("ultimate_max")])
 
-	print("[8] player THƯỜNG không khai báo passive_changed → bind bỏ qua nguồn, không lỗi")
+	print("[8] player THƯỜNG không khai báo passive_changed -> bind bỏ qua nguồn, không lỗi")
 	var hud4 := packed.instantiate() as Control
 	var host4: Node = host_script.new()
 	host4.set("hud", hud4)
@@ -221,44 +217,32 @@ func _run() -> void:
 	await frames(2)
 	check(is_instance_valid(host4), "bind với player thường không lỗi")
 	var cluster4: Node = hud4.get_node_or_null("%PlayerCluster")
-	var weap4: Object = cluster4.get("weapon_gauge") if cluster4 != null else null
-	var ult4: Object = cluster4.get("ultimate_meter") if cluster4 != null else null
-	check(weap4 != null and ult4 != null, "player thường: resolve weapon_gauge + ultimate_meter")
-	if weap4 != null and ult4 != null:
-		check(weap4.get("value") == 20.0 and weap4.get("max_value") == 20.0,
-			"player thường: weapon_gauge KHÔNG bị đụng — giữ preview 20/20 (thực tế %s/%s)"
-			% [weap4.get("value"), weap4.get("max_value")])
-		check(ult4.get("value") == 0.0 and ult4.get("max_value") == 100.0,
-			"player thường: ultimate_meter KHÔNG bị đụng — giữ preview 0/100 (thực tế %s/%s)"
-			% [ult4.get("value"), ult4.get("max_value")])
-	print("[9] call_group add_amber: counter cập nhật tổng, flash chỉ khi amount > 0")
+	check(cluster4 != null, "player thường: resolve %PlayerCluster")
+	if cluster4 != null:
+		check(float(cluster4.get("weapon_current")) == 20.0 and float(cluster4.get("weapon_max")) == 20.0,
+			"player thường: weapon_current KHÔNG bị đụng — giữ preview 20/20 (thực tế %s/%s)"
+			% [cluster4.get("weapon_current"), cluster4.get("weapon_max")])
+		check(float(cluster4.get("ultimate_current")) == 0.0 and float(cluster4.get("ultimate_max")) == 100.0,
+			"player thường: ultimate_current KHÔNG bị đụng — giữ preview 0/100 (thực tế %s/%s)"
+			% [cluster4.get("ultimate_current"), cluster4.get("ultimate_max")])
+	print("[9] call_group add_amber: Amber counter đã gỡ, chỉ đẩy thẻ nhặt đồ khi amount > 0")
 	var amber := hud.get_node_or_null("%Amber") as Label
-	check(amber != null, "bề mặt chữ %Amber resolve")
-	if amber == null:
-		_report_and_quit()
-		return
-	check(not amber.visible and amber.text == "Hổ phách rừng: 0",
-		"bind đẩy tổng hiện hành (nhãn hổ phách đã ẩn khỏi HUD từ 12/2026)")
+	check(amber == null, "bề mặt %Amber đã được gỡ khỏi GameHud (Ticket 06)")
 	call_group("hud", "add_amber", 3, 17)
-	check(not amber.visible and amber.text == "Hổ phách rừng: 17",
-		"add_amber(3, 17) → counter (ẩn) vẫn cập nhật tổng 17 (thực tế \"%s\")" % amber.text)
-	# 12/2026: nhặt đồ không còn flash ở banner – đi vào HudFeedback (icon bay vào túi + dòng "+N" cạnh túi)
 	await frames(2)
 	var fx: Variant = host.get("_fx")
-	check(fx is HudFeedback and is_instance_valid(fx), "host tạo HudFeedback lúc bind")
+	check(fx is HudFeedback and is_instance_valid(fx), "host tạo HudFeedback từ scene lúc bind")
 	if fx is HudFeedback:
 		var feed: Dictionary = (fx as HudFeedback).get("_feed")
 		check(feed.has("amber") and int(feed["amber"]["amount"]) == 3
 			and (feed["amber"]["label"] as Label).text == "+3 Hổ phách rừng · 17",
-			"add_amber(3, 17) → dòng nhặt đồ '+3 Hổ phách rừng · 17' cạnh túi đồ")
+			"add_amber(3, 17) -> dòng nhặt đồ '+3 Hổ phách rừng · 17' cạnh túi đồ")
 	check(not banner.text.begins_with("+3"), "add_amber KHÔNG còn flash banner (thực tế \"%s\")" % banner.text)
 	call_group("hud", "add_amber", 0, 17)
-	check(not amber.visible and amber.text == "Hổ phách rừng: 17",
-		"add_amber(0, 17) → counter (ẩn) VẪN cập nhật tổng 17 (resync region-travel)")
 	await frames(2)
 	if fx is HudFeedback:
 		var feed2: Dictionary = (fx as HudFeedback).get("_feed")
-		check(int(feed2["amber"]["amount"]) == 3, "add_amber(0, 17) → KHÔNG cộng thêm vào dòng nhặt đồ")
+		check(int(feed2["amber"]["amount"]) == 3, "add_amber(0, 17) -> KHÔNG cộng thêm vào dòng nhặt đồ")
 
 	print("[10] boss shield: call_group set_boss_shield → gauge boss đổi/khôi phục màu")
 	var boss_bar := hud.get_node("BossBar") as Control

@@ -69,6 +69,7 @@ func load_map() -> void:
 		lvl.queue_free()
 		await frames(3)
 	lvl = load("res://levels/forest/forest_night.tscn").instantiate()
+	load("res://components/firefly/night_debug_start.gd").call("clean", lvl)      # test: luôn bắt đầu từ đầu
 	root.add_child(lvl)
 	current_scene = lvl
 	for e in get_nodes_in_group("enemy"):
@@ -117,7 +118,7 @@ func _run() -> void:
 			parts.append(a)
 	RenderingServer.render_loop_enabled = dir == ""
 	if parts.is_empty():
-		parts = ["rules", "shade", "beat", "turn", "fair", "lose", "bot", "debug"]
+		parts = ["edge", "rules", "shade", "beat", "turn", "fair", "lose", "bot", "debug"]
 	for q in parts:
 		print("== ", q)
 		await load_map()
@@ -134,9 +135,9 @@ func _run() -> void:
 
 
 func enter() -> void:
-	put(Vector3(128, 1.4, 25))
+	put(Vector3(169, 1.4, 72))
 	await frames(10)
-	key(Vector3(-1, 0, -0.03))
+	key(Vector3(0, 0, -1))
 	await until(func() -> bool: return ar.fighting, 6.0)
 	key(Vector3.ZERO)
 
@@ -146,7 +147,7 @@ func t_rules() -> void:
 	check(ar.lit_count() == 4, "vào map: 4 đèn quanh sân đã sáng")
 	await enter()
 	check(ar.fighting, "đi bộ từ trạm nghỉ vào sân → trận bắt đầu")
-	check(not lvl.find_child("Gate_In", true, false).is_open and not lvl.find_child("Gate_Out", true, false).is_open, "hai cửa đóng")
+	check(not lvl.find_child("Gate_In", true, false).is_open, "cửa vào đóng")
 	check(await until(func() -> bool: return not lamp("N").is_on, 6.0), "mở màn: bướm dập đèn bắc")
 	var bar: Node3D = boss.get_node("HpBar")
 	check(bar.visible and bar.global_position.y > boss.global_position.y + 2.0, "thanh máu miniboss ở trên đầu bướm")
@@ -154,11 +155,11 @@ func t_rules() -> void:
 	var bb: Control = hud.get("_boss_bar") if hud else null
 	check(bb != null and not bb.visible, "HUD không hiện thanh máu boss")
 	h.set("immune", true)
-	put(Vector3(108, 1.3, 23))
-	key(Vector3(1, 0, 0.0))
+	put(Vector3(169, 1.3, 58))
+	key(Vector3(0, 0, 1))
 	await frames(100)
 	key(Vector3.ZERO)
-	check(p.global_position.x < lvl.find_child("Gate_In", true, false).global_position.x - 0.4, "cửa vào chặn (x=%.1f)" % p.global_position.x)
+	check(p.global_position.z < lvl.find_child("Gate_In", true, false).global_position.z - 0.4 and p.global_position.z > 61.0, "cửa vào chặn (z=%.1f)" % p.global_position.z)
 	check(ar.shades.size() == 1 and ar.shades[0].lamp == lamp("N"), "dập xong bướm bỏ bóng lại giữ đèn đó (%d)" % ar.shades.size())
 	# phần bóng ở pha 1 có bài riêng (t_shade) – ở đây dọn đi để thử luật đèn
 	ar.shades[0].recall()
@@ -212,8 +213,8 @@ func t_rules() -> void:
 		h.set("_invuln", 0.0)
 		h.call("heal_full")
 		ar.call("_clear_dust")
-		put(Vector3(100, 1.3, 22))
-		boss.global_position = Vector3(100, ar.global_position.y, 17)
+		put(Vector3(166, 1.3, 49))
+		boss.global_position = Vector3(166, ar.global_position.y, 44)
 		boss.set("_fans_left", 1)
 		boss.set("_chain", false)
 		boss.set("_facing", 0.0)
@@ -235,7 +236,7 @@ func t_rules() -> void:
 		key(Vector3.ZERO)
 		check((int(h.hp) == int(h.max_hp)) == q[1], "quạt phấn, Foxy %s → máu %d" % [q[0], h.hp])
 	# phấn đọng
-	put(Vector3(100, 1.3, 22))
+	put(Vector3(166, 1.3, 49))
 	sw.count = 8
 	sw.set("_burn_t", -99.0)
 	h.set("immune", true)
@@ -274,11 +275,11 @@ func t_rules() -> void:
 	check(is_equal_approx(boss.hp, boss.max_hp * 0.5), "đòn cực mạnh vẫn dừng ở mốc 50%%")
 	check(await until(func() -> bool: return ar.shade_phase, 4.0), "vào pha sương")
 	await frames(130)
-	check(float(ar.get("_fog").get("_fade")) > 0.95 and ar.get("_fog").thickness_at(Vector3(100, 1, 22)) > 0.9, "sương phủ kín sân")
+	check(float(ar.get("_fog").get("_fade")) > 0.95 and ar.get("_fog").thickness_at(Vector3(166, 1, 49)) > 0.9, "sương phủ kín sân")
 	check(ar.lit_count() == 1, "dập còn đúng 1 đèn (còn %d)" % ar.lit_count())
 	check(ar.shades.size() == 3 and not boss.visible, "3 đèn tắt = 3 bóng ôm đèn; bướm thật biến mất")
 	# --- mắt khổng lồ + sóng lớn
-	put(Vector3(100, 1.3, 22))
+	put(Vector3(166, 1.3, 49))
 	sw.call("obtain")
 	check(await until(func() -> bool: return get_first_node_in_group("moth_phantom") != null, 8.0), "bướm trắng bạc hiện ra trong sương")
 	await frames(60)
@@ -309,8 +310,8 @@ func t_rules() -> void:
 	await frames(40)
 	await shot("8a_held")
 	await frames(140)
-	check(not d0.is_on and d0.progress <= 0.0 and guard.mode == S.Mode.CLING, "bóng còn ôm → đứng cạnh 3 giây cũng không thắp được")
-	check(int(h.hp) == int(h.max_hp) and guard.global_position.distance_to(at) < 0.1, "bóng không đánh, không rời đèn")
+	check(not d0.is_on and d0.progress <= 0.0 and guard.is_solid(), "bóng còn ôm → đứng cạnh 3 giây cũng không thắp được")
+	check(guard.global_position.distance_to(at) < 0.1, "bóng không rời đèn")
 	h.set("immune", true)
 	key(Vector3(0, 0, -0.3))
 	await attack_tap()
@@ -352,12 +353,12 @@ func t_rules() -> void:
 		await physics_frame
 	check(most <= 1, "không bao giờ có 2 sóng lớn cùng lúc")
 	check(seen.size() == 2, "sáng đèn thứ 2 → bướm đáp trả ngay 2 sóng (%d)" % seen.size())
-	# --- đứng trong đèn: đèn không tắt, bóng gần nhất tới rìa sáng bắn vào
+	# --- đứng trong đèn: đèn không tắt, bóng gần nhất bắn vào từ chỗ nó
 	put(d0.global_position + Vector3(1.5, 0.2, 1.0))
 	ar.set("_phantom_t", 60.0)
 	(ar.get("_volley") as Array).clear()
-	check(await until(func() -> bool: return ar.shades.any(func(x: Node) -> bool: return x.mode == S.Mode.CHARGE), 9.0), "trong sương: đứng trong đèn → bóng ra rìa sáng gom cầu")
-	check(ar.shades.filter(func(x: Node) -> bool: return x.mode == S.Mode.CLING).size() == ar.shades.size() - 1, "chỉ một bóng ra, các bóng khác vẫn giữ đèn")
+	check(await until(func() -> bool: return ar.shades.any(func(x: Node) -> bool: return x.mode == S.Mode.CHARGE), 9.0), "trong sương: đứng trong đèn → bóng vẫn gom cầu bắn vào")
+	check(ar.shades.filter(func(x: Node) -> bool: return x.mode == S.Mode.CLING).size() == ar.shades.size() - 1, "trong sương mỗi lúc chỉ một bóng bắn")
 	await frames(30)
 	await shot("8b_siege_fog")
 	await frames(60 * 6)
@@ -409,6 +410,11 @@ func t_rules() -> void:
 	check(ar.shades.is_empty(), "hết bóng")
 	check(await until(func() -> bool: return is_equal_approx(boss.hp, boss.max_hp * 0.07), 2.0), "mất ngay 25%% máu (còn %.0f / %.0f)" % [boss.hp, boss.max_hp])
 	await shot("8b_struck")
+	# chém trúng lúc vòng sáng dưới đất còn đang lan: chỉ thân bướm nháy trắng, không phủ trắng tấm phẳng của vòng sáng
+	var rings: Array = boss.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.mesh is PlaneMesh)
+	(p.find_children("*", "CombatFeelVfx", true, false)[0] as Node).call("flash_enemy_white", boss, 0.12)
+	check(not rings.is_empty() and rings.all(func(m: MeshInstance3D) -> bool: return m.material_overlay == null), "vòng sáng không bị phủ trắng (%d vòng)" % rings.size())
+	await shot("8c_flash")
 	check(await until(func() -> bool: return float(ar.get("_fog").get("_fade")) < 0.01, 2.0), "sương tan sạch, tắt vẽ")
 	check(boss.mode == M.Mode.DAZED and boss.get("_daze_len") == 6.0, "choáng 6 giây")
 	boss.set("mode", M.Mode.DAZED)
@@ -420,111 +426,148 @@ func t_rules() -> void:
 	boss.take_hit(9999.0, Vector3.FORWARD)
 	await frames(60)
 	await shot("9_win")
-	check(not lvl.find_child("Gate_Out", true, false).is_open, "vừa hạ xong: cổng chưa mở (đợi camera)")
-	await until(func() -> bool: return lvl.find_child("Gate_Out", true, false).is_open, 5.0)
-	check(ar.done and lvl.find_child("Gate_Out", true, false).is_open and lvl.find_child("Gate_In", true, false).is_open, "hạ bướm → hai cửa mở")
+	await until(func() -> bool: return lvl.find_child("Gate_In", true, false).is_open, 5.0)
+	check(ar.done and lvl.find_child("Gate_In", true, false).is_open, "hạ bướm → cửa vào mở")
 	check(ar.lit_count() == 4 and not bool(lvl.get("death_handled_externally")), "4 đèn sáng lại, chết về sau theo luật thường")
 	check(root.get_node("SaveManager").call("is_cleared", ar), "đã lưu: vào lại không phải đánh nữa")
 	h.set("immune", false)
 
 
+## Trong sân không có nước; mép sân và cổng gai sang bãi Cây Trăng giữ được Foxy cho tới khi thắng
+func t_edge() -> void:
+	ar.set_physics_process(false)      # chỉ thử mép sân, không vào trận
+	var water := INF
+	for k in root.find_children("WaterKill_*", "", true, false):
+		for cs: CollisionShape3D in k.find_children("*", "CollisionShape3D", true, false):
+			var pts: Array = []
+			if cs.shape is ConvexPolygonShape3D:
+				pts = Array((cs.shape as ConvexPolygonShape3D).points)
+			else:
+				pts = [Vector3.ZERO]
+			for q: Vector3 in pts:
+				var g := cs.global_transform * q
+				water = minf(water, Vector2(g.x - ar.global_position.x, g.z - ar.global_position.z).length())
+	check(water > 25.0, "mặt nước gần nhất cách tâm sân %.1f m" % water)
+	var gate := root.find_child("Gate_Out", true, false)
+	check(gate != null and not gate.get("is_open"), "cổng gai sang bãi cây đang đóng")
+	var worst := 99.0
+	var far := 99.0
+	for x: float in [153.0, 157.0, 160.0, 161.0, 162.0, 164.0, 166.0, 168.0, 170.0, 170.8, 171.4, 172.0, 173.0, 175.0, 179.0]:
+		put(Vector3(x, 1.3, 45.0))
+		key(Vector3(0, 0, -1))
+		await frames(20)
+		Input.action_press("jump")
+		await frames(12)
+		Input.action_press("dash")
+		await frames(4)
+		Input.action_release("dash")
+		Input.action_release("jump")
+		await frames(80)
+		worst = minf(worst, p.global_position.y)
+		far = minf(far, p.global_position.z)
+		if not p.is_on_floor():
+			worst = -9.0
+	key(Vector3.ZERO)
+	check(worst > 0.3 and far > 35.0, "nhảy + lướt về phía bắc ở 15 chỗ: không rơi, không lọt qua cổng gai (thấp nhất y=%.2f, xa nhất z=%.1f)" % [worst, far])
+
+
 ## Chỉ để xem hình: đòn quạt phấn từng nhịp + cặp mắt trong sương (cần cửa sổ, --shots)
-## Cái bóng ở pha 1: tuột khỏi bướm, giữ đèn, ra rìa sáng bắn, bị phá thì bướm khựng
+## Cái bóng: đèn nào tắt đèn đó có một bóng, đứng yên tại đèn mà bắn theo nhịp riêng, bị phá thì bướm khựng
 func t_shade() -> void:
 	var h := p.get_node("Health")
 	await enter()
-	put(Vector3(100, 1.3, 18))
+	put(Vector3(166, 1.3, 49))
 	await until(func() -> bool: return not lamp("N").is_on, 6.0)
 	var s: Node3D = ar.shades[0]
+	var at := lamp("N").global_position
 	check(s.mode == S.Mode.PEEL and s.global_position.distance_to(boss.global_position) < 2.0, "bóng tuột ra từ chỗ bướm")
 	await frames(20)
 	await shot("s1_peel")
 	check(await until(func() -> bool: return s.mode == S.Mode.CLING, 2.0), "quấn lấy đèn")
-	boss.process_mode = Node.PROCESS_MODE_DISABLED
-	boss.set("mode", M.Mode.HOVER)
-	put(Vector3(100, 1.3, 22))
-	await frames(80)
-	await until(func() -> bool: return s.mode == S.Mode.CLING, 8.0)
-	sw.call("obtain")
-	put(lamp("N").global_position + Vector3(0, 0.2, 5.0))
-	await frames(30)
-	# --- Foxy ngoài tối: đứng yên
-	var at: Vector3 = s.global_position
-	put(Vector3(100, 1.3, 22))
-	await frames(120)
-	check(s.mode == S.Mode.CLING and s.global_position.distance_to(at) < 0.1, "Foxy ở ngoài tối: bóng chỉ giữ đèn")
-	if dir != "":
-		await frames(120)
-		put(Vector3(100, 1.3, 17))
-		await frames(40)
-		await shot("s2_cling")
-	# --- Foxy trong đèn: ra rìa sáng bắn
-	put(lamp("E").global_position + Vector3(-1.0, 0.2, 0.5))
+	# --- bắn ngay, dù Foxy ở ngoài tối; không chờ bướm
+	p.set("cinematic_lock", false)
 	h.set("immune", false)
 	h.call("heal_full")
 	var t0 := Engine.get_physics_frames()
-	check(await until(func() -> bool: return s.mode == S.Mode.GO, 3.0), "Foxy trú trong đèn → bóng rời đèn")
-	check(lamp("N").held_by == null, "đèn nó giữ bỏ trống")
-	check(await until(func() -> bool: return s.mode == S.Mode.CHARGE, 5.0), "tới rìa sáng, gom quả cầu")
+	check(await until(func() -> bool: return get_first_node_in_group("enemy_projectile") != null, 6.0), "bắn phát đầu")
 	var t1 := (Engine.get_physics_frames() - t0) / 60.0
-	check(t1 >= 1.9, "gom cầu sau ≥ 2 giây (%.1f)" % t1)
-	var gap: float = flat(s.global_position - lamp("E").global_position).length()
-	check(gap > lamp("E").shelter_radius() and gap < lamp("E").shelter_radius() + 1.6, "đứng ngoài rìa sáng (%.1f m)" % gap)
+	print("       phát đầu sau khi quấn xong đèn %.1f s (bướm đang: %s)" % [t1, M.Mode.keys()[boss.mode]])
+	boss.process_mode = Node.PROCESS_MODE_DISABLED
+	boss.set("mode", M.Mode.APPROACH)
+	ar.call("_clear_dust")
+	h.call("heal_full")
+	h.set("_invuln", 0.0)
+	check(await until(func() -> bool: return s.mode == S.Mode.CHARGE, 5.0), "vài giây sau bắn tiếp, không chờ bướm xong đòn")
+	check(lamp("N").held_by == s and s.global_position.distance_to(at) < 0.4, "đứng yên tại đèn, lúc bắn đèn vẫn bị giữ")
 	await frames(45)
-	await shot("s3_charge")
+	await shot("s2_charge")
 	check(await until(func() -> bool: return get_first_node_in_group("enemy_projectile") != null, 1.0), "phóng quả cầu")
 	await frames(18)
-	await shot("s4_orb")
-	check(await until(func() -> bool: return int(h.hp) < int(h.max_hp), 2.0) and int(h.hp) == int(h.max_hp) - 8, "đứng yên → trúng, −8 máu (%d)" % h.hp)
+	await shot("s3_orb")
+	check(await until(func() -> bool: return int(h.hp) < int(h.max_hp), 2.5) and int(h.hp) == int(h.max_hp) - 8, "đứng yên → trúng, −8 máu (%d)" % h.hp)
 	check(p.velocity.length() < 1.0 and String(p.fsm.current_state.name).to_lower() != "hurt", "đòn nhẹ: không bị đẩy lùi")
 	await until(func() -> bool: return s.mode == S.Mode.CHARGE, 5.0)
 	await until(func() -> bool: return get_first_node_in_group("enemy_projectile") != null, 2.0)
 	var hp0 := int(h.hp)
 	h.set("_invuln", 0.0)
-	var side := flat(s.global_position - p.global_position).normalized().cross(Vector3.UP)
-	key(side)
+	key(flat(s.global_position - p.global_position).normalized().cross(Vector3.UP))
 	await frames(30)
 	key(Vector3.ZERO)
-	await frames(50)
+	await frames(60)
 	check(int(h.hp) == hp0, "bước ngang là né được")
-	# --- quạt trả đạn
+	# --- trú trong vùng sáng của đèn khác cũng bị bắn
 	put(lamp("E").global_position + Vector3(-1.0, 0.2, 0.5))
+	h.set("_invuln", 0.0)
+	check(await until(func() -> bool: return int(h.hp) < hp0, 8.0), "trú trong đèn khác vẫn bị bắn")
+	# --- chém lúc đang gom: mất quả cầu
+	h.set("immune", true)
+	await until(func() -> bool: return s.mode == S.Mode.CHARGE, 6.0)
+	await frames(20)
+	s.take_hit(1.0, Vector3.FORWARD)
+	await frames(60)
+	check(s.mode == S.Mode.GONE and get_first_node_in_group("enemy_projectile") == null and lamp("N").held_by == null, "chém lúc đang gom: tan, mất luôn quả cầu, đèn được thả")
+	# --- bỏ đi không thắp → tụ lại
+	check(await until(func() -> bool: return s.mode == S.Mode.CLING, 10.0), "bỏ đi không thắp: 8 giây sau bóng tụ lại")
+	# --- quạt trả đạn
 	await until(func() -> bool: return get_first_node_in_group("enemy_projectile") != null, 8.0)
 	get_first_node_in_group("enemy_projectile").call("fan_deflect", p.global_position)
 	boss.process_mode = Node.PROCESS_MODE_INHERIT
 	boss.set("mode", M.Mode.HOVER)
-	check(await until(func() -> bool: return s.mode == S.Mode.GONE, 2.0), "quạt trả quả cầu → bóng tan")
+	check(await until(func() -> bool: return s.mode == S.Mode.GONE, 3.0), "quạt trả quả cầu → bóng tan")
 	await frames(14)
 	await shot("s5_ink")
 	check(await until(func() -> bool: return boss.mode == M.Mode.FLINCH, 1.5), "vệt đen chảy về → bướm khựng")
 	await frames(16)
 	await shot("s6_flinch")
 	check(boss.is_in_group("enemy"), "lúc khựng chém được")
-	h.set("immune", true)
 	check(await until(func() -> bool: return boss.mode != M.Mode.FLINCH, 2.5), "khựng ngắn rồi bay tiếp")
 	put(lamp("N").global_position + Vector3(0, 0.2, 1.6))
 	sw.call("obtain")
 	check(await until(func() -> bool: return lamp("N").is_on, 4.0), "bóng tan → thắp lại được")
-	# --- dập đèn kế: bóng mới ở đèn mới, chỉ có một
-	put(Vector3(100, 1.3, 22))
-	check(await until(func() -> bool:
-		sw.set("count", 8)
-		return ar.lit_count() < 4, 25.0), "bướm dập đèn khác")
-	await frames(5)
-	check(ar.shades.size() == 1 and not ar.shades[0].lamp.is_on, "bóng ở đèn vừa dập, luôn chỉ có một")
-	# --- dụ bóng ra rồi chạy về thắp
-	s = ar.shades[0]
-	boss.process_mode = Node.PROCESS_MODE_DISABLED
-	boss.set("mode", M.Mode.HOVER)
-	var l0: Node3D = s.lamp
-	var other: Node3D = ar.get("_lamps").filter(func(x: Node) -> bool: return x.is_on)[0]
-	put(other.global_position + Vector3(0, 0.2, 1.5))
-	await until(func() -> bool: return s.mode == S.Mode.SIEGE, 8.0)
-	sw.call("obtain")
-	put(l0.global_position + Vector3(0, 0.2, 1.6))
-	check(await until(func() -> bool: return l0.is_on, 3.0), "dụ nó ra rồi thắp đèn nó bỏ trống")
 	await frames(3)
-	check(ar.shades.is_empty(), "đèn của nó sáng → bóng cháy")
+	check(ar.shades.is_empty(), "đèn sáng → hết bóng của đèn đó")
+	# --- để mặc bướm dập: bao nhiêu đèn tắt là bấy nhiêu bóng, bóng cũ không đi đâu cả
+	put(Vector3(166, 1.3, 49))
+	var ok := true
+	var stay := {}
+	var most := 0
+	for i in 60 * 40:
+		sw.set("count", 8)
+		await physics_frame
+		var dark: Array = ar.get("_lamps").filter(func(x: Node) -> bool: return not x.is_on)
+		var live: Array = ar.shades.filter(func(x: Variant) -> bool: return is_instance_valid(x) and not x.is_queued_for_deletion())
+		ok = ok and dark.size() == live.size() and dark.all(func(l: Node) -> bool: return live.any(func(x: Node) -> bool: return x.lamp == l))
+		for x in live:
+			if x.is_solid():
+				ok = ok and x.global_position.distance_to(x.lamp.global_position) < 0.5
+				stay[x.lamp] = x if not stay.has(x.lamp) else stay[x.lamp]
+				ok = ok and stay[x.lamp] == x
+		most = maxi(most, live.size())
+		if most >= 3:
+			break
+	check(ok and most == 3, "số đèn tắt = số bóng ở mọi lúc, bóng nào ở nguyên đèn đó (tới %d bóng)" % most)
+	await frames(60)
+	await shot("s7_three")
 	h.set("immune", false)
 
 
@@ -537,9 +580,9 @@ func t_beat() -> void:
 	var telegraph := func(foxy: Vector3) -> void:
 		ar.call("_clear_dust")
 		put(foxy)
-		boss.global_position = Vector3(100, ar.global_position.y, 20)
+		boss.global_position = Vector3(166, ar.global_position.y, 47)
 		boss.set("_alt", 0.4)
-		boss.set("hp", 790.0)
+		boss.set("hp", 690.0)
 		boss.set("_fans_left", 1)
 		boss.set("_chain", false)
 		boss.set("_chased", false)
@@ -549,14 +592,14 @@ func t_beat() -> void:
 		x.recall()
 	ar.shades.clear()
 	# --- chém liên tục lúc gồng
-	await telegraph.call(Vector3(100, 1.3, 24))
+	await telegraph.call(Vector3(166, 1.3, 51))
 	var n := 0
 	while boss.mode == M.Mode.TELEGRAPH and n < 180:
 		if n % 8 == 4:
 			boss.take_hit(5.0, Vector3.FORWARD)
 		n += 1
 		await physics_frame
-	check(boss.mode == M.Mode.FAN and n <= 66 and boss.hp < 770.0, "chém liên tục: vẫn mất máu, gồng đúng nhịp (%.2f s)" % (n / 60.0))
+	check(boss.mode == M.Mode.FAN and n <= 66 and boss.hp < 670.0, "chém liên tục: vẫn mất máu, gồng đúng nhịp (%.2f s)" % (n / 60.0))
 	check(await until(func() -> bool: return not ar.get_children().filter(func(x: Node) -> bool: return x.has_method("running")).is_empty(), 1.0), "và vẫn quạt ra sóng")
 	# --- ở gần: đứng thở đủ
 	await until(func() -> bool: return boss.mode == M.Mode.RECOVER, 2.0)
@@ -566,19 +609,20 @@ func t_beat() -> void:
 		await physics_frame
 	check(n >= 78 and boss.mode == M.Mode.HOVER, "Foxy ở gần: bướm đứng thở (%.2f s)" % (n / 60.0))
 	# --- chạy xa: đuổi theo quạt tiếp, nhưng chỉ một lần
-	await telegraph.call(Vector3(100, 1.3, 24))
+	await telegraph.call(Vector3(166, 1.3, 51))
 	await until(func() -> bool: return boss.mode == M.Mode.FAN, 2.0)
-	put(Vector3(100, 1.3, 33))
+	put(Vector3(166, 1.3, 60))
 	await until(func() -> bool: return boss.mode == M.Mode.RECOVER, 2.0)
 	check(await until(func() -> bool: return boss.mode == M.Mode.APPROACH, 0.6), "Foxy chạy xa: khỏi nghỉ, đuổi theo ngay")
 	await until(func() -> bool: return boss.mode == M.Mode.FAN, 5.0)
-	put(Vector3(100, 1.3, 12))
+	put(Vector3(166, 1.3, 39))
 	await until(func() -> bool: return boss.mode == M.Mode.RECOVER, 2.0)
 	check(not await until(func() -> bool: return boss.mode == M.Mode.APPROACH, 1.0), "chỉ đuổi thêm một lần")
 	# --- phá bóng lúc gồng: quạt xong mới khựng
 	ar.call("shed_shadow", lamp("N"))
 	await frames(60)
-	await telegraph.call(Vector3(100, 1.3, 24))
+	ar.shades[0].set("_cool", 60.0)
+	await telegraph.call(Vector3(166, 1.3, 51))
 	await frames(5)
 	ar.shades[0].take_hit(5.0, Vector3.FORWARD)
 	await frames(45)
@@ -586,7 +630,7 @@ func t_beat() -> void:
 	check(await until(func() -> bool: return boss.mode == M.Mode.FAN, 1.0) and await until(func() -> bool: return boss.mode == M.Mode.FLINCH, 1.0), "quạt xong rồi mới khựng")
 	# --- ánh sáng thì ngắt được
 	await until(func() -> bool: return boss.mode == M.Mode.HOVER, 3.0)
-	await telegraph.call(Vector3(100, 1.3, 24))
+	await telegraph.call(Vector3(166, 1.3, 51))
 	await frames(20)
 	boss.global_position = lamp("N").global_position + Vector3(2.5, 0, 3)
 	lamp("N").call("_finish_light")
@@ -607,8 +651,8 @@ func t_turn() -> void:
 	h.set("immune", false)
 	h.call("heal_full")
 	h.set("_invuln", 0.0)
-	put(Vector3(107, 1.3, 24))      # đứng gần đèn đông: đèn này phải là ngọn còn lại
-	boss.global_position = Vector3(105, ar.global_position.y, 25)
+	put(Vector3(173, 1.3, 51))      # đứng gần đèn đông: đèn này phải là ngọn còn lại
+	boss.global_position = Vector3(171, ar.global_position.y, 52)
 	boss.set("_alt", 0.1)
 	boss.call("_go", M.Mode.RECOVER)
 	await frames(10)
@@ -654,7 +698,7 @@ func t_turn() -> void:
 	p.set("camera_focus_enabled", false)
 	ar.call("reset_fight")
 	await frames(20)
-	put(Vector3(107, 1.3, 23))
+	put(Vector3(173, 1.3, 50))
 	await until(func() -> bool: return ar.fighting, 3.0)
 	await frames(120)
 	h.set("immune", true)
@@ -676,7 +720,7 @@ func t_fair() -> void:
 	await until(func() -> bool: return not lamp("N").is_on, 6.0)
 	p.get_node("Health").set("immune", true)
 	await frames(60)
-	put(Vector3(100, 1.3, 22))
+	put(Vector3(166, 1.3, 49))
 	for l in ar.get("_lamps"):
 		l.call("force_lit")
 	for x in ar.shades.duplicate():
@@ -699,7 +743,7 @@ func t_fair() -> void:
 	var pm: int = boss.mode
 	for i in 60 * 40:
 		sw.set("count", 8)
-		boss.set("hp", 790.0)
+		boss.set("hp", 690.0)
 		var n: int = ar.lit_count()
 		if n < lits:
 			if pm == M.Mode.COVER and lits - n == 1:
@@ -735,8 +779,8 @@ func t_look() -> void:
 	for x in ar.shades.duplicate():
 		x.call("burn")
 	ar.shades.clear()
-	put(Vector3(100, 1.3, 25))
-	boss.global_position = Vector3(100, ar.global_position.y, 20)
+	put(Vector3(166, 1.3, 52))
+	boss.global_position = Vector3(166, ar.global_position.y, 47)
 	boss.set("_facing", 0.0)
 	boss.set("_alt", 0.4)
 	boss.set("_fans_left", 1)
@@ -777,7 +821,7 @@ func t_look() -> void:
 	await until(func() -> bool: return get_first_node_in_group("enemy_projectile") != null, 2.0)
 	await frames(20)
 	await shot("f8c")
-	put(Vector3(100, 1.3, 22))
+	put(Vector3(166, 1.3, 49))
 	sw.call("obtain")
 	await until(func() -> bool:
 		sw.set("count", 8)
@@ -795,34 +839,15 @@ func t_look() -> void:
 func t_gates() -> void:
 	p.get_node("Health").set("immune", true)
 	var gi: Node3D = lvl.find_child("Gate_In", true, false)
-	var go: Node3D = lvl.find_child("Gate_Out", true, false)
-	put(gi.global_position + Vector3(3.5, 0.3, 1))
+	put(gi.global_position + Vector3(1, 0.3, 3.5))
 	await frames(60)
 	await shot("g1_in_open")
-	put(go.global_position + Vector3(2.5, 0.3, -4.5))
-	await frames(40)
-	await shot("g2_out_closed")
 	await enter()
-	put(gi.global_position + Vector3(-3.5, 0.3, 0.5))
+	put(gi.global_position + Vector3(0.5, 0.3, -3.5))
 	await frames(70)
 	await shot("g3_in_closed")
 	await until(func() -> bool: return boss.mode == M.Mode.HOVER, 6.0)
-	put(Vector3(106, 1.3, 16))
-	p.set("camera_focus_enabled", true)
-	boss.set("stage", 1)
-	boss.set("mode", M.Mode.DAZED)
-	boss.set("_alt", 0.0)
-	await frames(2)
-	boss.set("hp", 1.0)
-	boss.take_hit(9999.0, Vector3.FORWARD)
-	var n := 0
-	for i in 60 * 8:
-		await physics_frame
-		if go.is_open and n < 4 and i % 22 == 0:
-			n += 1
-			await shot("g%d_open" % (3 + n))
-	check(go.is_open and n == 4, "thắng → camera tới cổng, cổng mở trong khung hình")
-	put(Vector3(100, 1.3, 26))
+	put(Vector3(166, 1.3, 53))
 	await frames(60)
 	await shot("g8_arena")
 
@@ -843,7 +868,7 @@ func t_lose() -> void:
 	await frames(120)
 	var amb: float = env.ambient_light_energy
 	var sun_e: float = sun.light_energy
-	put(Vector3(100, 1.3, 24))
+	put(Vector3(166, 1.3, 51))
 	var lv := [amb]
 	await shot("d4")
 	for n in ["W", "N", "E"]:
@@ -860,7 +885,7 @@ func t_lose() -> void:
 		lamp("E").call("force_lit")
 		await frames(100)
 		boss.process_mode = Node.PROCESS_MODE_INHERIT
-		boss.global_position = Vector3(100, ar.global_position.y, 18)
+		boss.global_position = Vector3(166, ar.global_position.y, 45)
 		boss.set("_facing", 0.0)
 		boss.set("_alt", 0.4)
 		boss.set("_fans_left", 1)
@@ -889,7 +914,7 @@ func t_lose() -> void:
 		x.call("snuff")
 	sw.count = 2
 	h.set("immune", false)
-	put(Vector3(100, 1.3, 22))
+	put(Vector3(166, 1.3, 49))
 	var t0 := Engine.get_physics_frames()
 	check(await until(func() -> bool: return sw.count == 0, 3.5), "hết ánh sáng giữa sân tối")
 	check(await until(func() -> bool: return sw.mind > 0.5, 6.0) and boss.mode == M.Mode.LOOM, "mất tỉnh táo dần")
@@ -899,12 +924,12 @@ func t_lose() -> void:
 	await frames(30)
 	await shot("a_execute")
 	check(await until(func() -> bool: return int(h.hp) <= 0, 4.0), "kết liễu")
-	check(await until(func() -> bool: return int(h.hp) == int(h.max_hp) and p.global_position.x > 120.0, 12.0), "hồi sinh ở trạm nghỉ, đầy máu (%s)" % p.global_position)
+	check(await until(func() -> bool: return int(h.hp) == int(h.max_hp) and p.global_position.z > 74.0, 12.0), "hồi sinh ở trạm nghỉ, đầy máu (%s)" % p.global_position)
 	await frames(90)
 	check(absf(env.ambient_light_energy - amb) < 0.01 and absf(sun.light_energy - sun_e) < 0.01 and ar.get("_fog").level == 0.0, "sân sáng lại như cũ, sương tan")
 	check(current_scene == lvl and not ar.fighting and ar.lit_count() == 4, "không về Menu, sân về như lúc đầu")
 	check(sw.count >= 6, "có sẵn đom đóm để vào lại (%d)" % sw.count)
-	check(lvl.find_child("Gate_In", true, false).is_open and not lvl.find_child("Gate_Out", true, false).is_open, "cửa vào mở, cửa ra vẫn đóng")
+	check(lvl.find_child("Gate_In", true, false).is_open, "cửa vào mở lại")
 	var fsm = p.get("fsm")
 	check(String(fsm.current_state.name).to_lower() != "dead", "Foxy đứng dậy (%s)" % fsm.current_state.name)
 	await enter()
@@ -935,7 +960,8 @@ func t_bot() -> void:
 	var rest := 0.0          # hide: còn nán lại trong đèn bấy nhiêu giây
 	var was_in := false
 	var sieges := 0
-	var was_siege := false
+	var was_siege := 0
+	var guards := 0
 	var dash_cd := 0
 	# phản xạ (giây) và tỉ lệ né hụt – gần với người chơi thật hơn một con bot hoàn hảo
 	var react := 0.12
@@ -948,9 +974,11 @@ func t_bot() -> void:
 			rest = 4.0
 		was_in = inn
 		rest -= 1.0 / 60.0
-		var sg: bool = ar.fighting and ar.call("besieging")
-		sieges += int(sg and not was_siege)
+		var sg: int = ar.shades.filter(func(x: Variant) -> bool: return is_instance_valid(x) and x.mode == S.Mode.CHARGE).size()
+		sieges += maxi(0, sg - was_siege)
 		was_siege = sg
+		if ar.fighting and not ar.shade_phase:
+			guards += ar.shades.filter(func(x: Variant) -> bool: return is_instance_valid(x) and x.is_solid()).size()
 		for x in get_nodes_in_group("enemy_projectile"):
 			seen_orb[x.get_instance_id()] = true
 		if ar.shade_phase:
@@ -1060,7 +1088,8 @@ func t_bot() -> void:
 	Input.action_release("attack")
 	check(ar.done, "bot thắng trận bằng Kiếm: %.0f s, mất %d máu, gục %d lần" % [t / 60.0, lost, deaths])
 	print("       pha 1 %.0f s · pha sương %.0f s · kết %.0f s" % [(t - fog_f - end_f) / 60.0, fog_f / 60.0, end_f / 60.0])
-	print("       lượt theo trạng thái: ôm đèn %d · quạt %d · lóa %d · gầm %d · bóng ra vây %d, bắn %d · khựng vì mất bóng %d" % [log.get(M.Mode.COVER, 0), log.get(M.Mode.FAN, 0), log.get(M.Mode.DAZED, 0), log.get(M.Mode.ROAR, 0), sieges, seen_orb.size(), log.get(M.Mode.FLINCH, 0)])
+	print("       pha 1: trung bình %.1f bóng cùng lúc" % (guards / maxf(float(t - fog_f - end_f), 1.0)))
+	print("       lượt theo trạng thái: ôm đèn %d · quạt %d · lóa %d · gầm %d · bóng gom cầu %d, bắn %d · khựng vì mất bóng %d" % [log.get(M.Mode.COVER, 0), log.get(M.Mode.FAN, 0), log.get(M.Mode.DAZED, 0), log.get(M.Mode.ROAR, 0), sieges, seen_orb.size(), log.get(M.Mode.FLINCH, 0)])
 
 
 func t_debug() -> void:
@@ -1070,7 +1099,7 @@ func t_debug() -> void:
 	set_meta(&"debug_warp", true)
 	check(warp.call("wanted", self) == OS.has_feature("editor"), "chỉ bật khi OS.has_feature(\"editor\")")
 	var list: Array = warp.call("targets", lvl)
-	check(list.size() == 11, "có %d khu để chọn" % list.size())
+	check(list.size() == 9, "có %d khu để chọn" % list.size())
 	for q: Array in list:
 		var ok: bool = warp.call("warp_to", lvl, q[1])
 		await frames(45)
@@ -1086,7 +1115,7 @@ func t_debug() -> void:
 	d.set("start_at", 7)
 	d.call("_go", lvl)
 	await frames(30)
-	check(p.global_position.distance_to(lvl.get_node("Gameplay/Checkpoint08").global_position) < 4.0, "start_at = Trạm nghỉ trước Hồ Trăng")
+	check(p.global_position.distance_to(lvl.get_node("Gameplay/Checkpoint05").global_position) < 4.0, "start_at = trạm nghỉ trước Bướm đêm")
 	var bar: Node = warp.new()
 	lvl.add_child(bar)
 	bar.call("toggle")

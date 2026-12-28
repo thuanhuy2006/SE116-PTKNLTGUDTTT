@@ -202,6 +202,8 @@ func _settle() -> void:
 	home = Vector3(global_position.x, home.y, global_position.z)
 	_lost_t = 0.0
 	fleeing = false
+	if is_in_group("light_thief"):
+		remove_from_group("light_thief")
 	_set_state(State.PATROL)
 
 
@@ -391,7 +393,11 @@ func _start_flee() -> void:
 		s.drain_rest = 4.0   # ong khác chờ một nhịp mới được hút tiếp
 	_set_state(State.CHASE)
 	_drop_thread()
-	get_tree().call_group("hud", "show_hint", "Ong cướp hết ánh sáng – đuổi theo, hạ nó để lấy lại!")
+	add_to_group("light_thief")
+	# chờ đom đóm bay hẳn sang nó, nó vừa quay lưng bỏ chạy – lúc đó người chơi mới thấy trọn chuyện gì vừa xảy ra
+	get_tree().create_timer(0.45, false).timeout.connect(func() -> void:
+		if is_inside_tree() and fleeing and stolen > 0 and state != State.DEAD:
+			get_tree().call_group("hud", "show_hint", "Ong cướp hết ánh sáng – đuổi theo, hạ nó để lấy lại!"))
 
 
 ## Dò 16 hướng: thoáng + xa Foxy + giữ hướng đang bay, tránh ánh đèn → chạy theo lối đi chứ không húc vách
@@ -436,6 +442,8 @@ func _swallow() -> void:
 	if state == State.CHASE:
 		_settle()
 	fleeing = false
+	if is_in_group("light_thief"):
+		remove_from_group("light_thief")
 
 
 ## Bị hạ: từng con đom đóm bay về đàn

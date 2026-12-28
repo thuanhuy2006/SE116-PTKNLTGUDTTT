@@ -107,7 +107,7 @@ func _all_toward(dirs: Array[Vector3], want: Vector3) -> bool:
 
 
 ## Súng: kéo nút chém = bắn theo hướng kéo, kể cả khi joystick đẩy hướng khác; chạm không kéo = tự nhắm như cũ
-func _gun_aim_checks(p: Node, atk: Control, ctl: Control, stick_pos: Vector2) -> void:
+func _gun_aim_checks(p: Node, atk: Control, host: Node, stick_pos: Vector2) -> void:
 	p.call("switch_weapon", &"Gun")
 	await frames(20)
 	var c := center_of(atk)
@@ -183,7 +183,7 @@ func _gun_aim_checks(p: Node, atk: Control, ctl: Control, stick_pos: Vector2) ->
 	await frames(60)
 	p.call("switch_weapon", &"Sword")
 	await frames(20)
-	check("aim_arrow_cleared", atk.get("_aim") == Vector2.ZERO and int(ctl.call("active_touches")) == 0)
+	check("aim_arrow_cleared", atk.get("_aim") == Vector2.ZERO and int(host.call("active_touches")) == 0)
 
 
 class LookSpy extends Node:
@@ -213,7 +213,112 @@ func _canvas_drag(canvas: Control, from_pos: Vector2, to_pos: Vector2) -> void:
 	await frames(1)
 
 
+func _strip_gd_comments(raw: String) -> String:
+	var out := PackedStringArray()
+	for line in raw.split("\n"):
+		var idx := line.find("#")
+		out.append(line.substr(0, idx) if idx != -1 else line)
+	return "\n".join(out)
+
+
+## Kiểm tra hợp đồng thụ động và scene của Ticket 10 trước khi nạp màn chơi
+func _check_ticket10_contract() -> void:
+	const BTN_SCENE := "res://ui/touch/touch_button.tscn"
+	const STICK_SCENE := "res://ui/touch/touch_stick.tscn"
+	const CTL_SCENE := "res://ui/touch/touch_controls.tscn"
+	const CTL_GD := "res://ui/touch/touch_controls.gd"
+	const LOCK_PATH := "res://assets/ui/icon-lock.svg"
+	const DISC_SHADER_PATH := "res://ui/touch/touch_button_disc.gdshader"
+	const STICK_SHADER_PATH := "res://ui/touch/touch_stick.gdshader"
+	const BODY_FONT_PATH := "res://assets/fonts/be_vietnam_pro_medium.ttf"
+
+	var btn_packed: PackedScene = load(BTN_SCENE) as PackedScene if ResourceLoader.exists(BTN_SCENE) else null
+	check("t10_touch_button_scene_exists", btn_packed != null)
+	if btn_packed != null:
+		var b1 := btn_packed.instantiate() as Control
+		var b2 := btn_packed.instantiate() as Control
+		root.add_child(b1)
+		root.add_child(b2)
+		var disc := b1.get_node_or_null("%Disc") as ColorRect
+		var disc2 := b2.get_node_or_null("%Disc") as ColorRect
+		var icon_n := b1.get_node_or_null("%Icon") as TextureRect
+		var lock_n := b1.get_node_or_null("%LockIcon") as TextureRect
+		var lbl_n := b1.get_node_or_null("%Label") as Label
+		var mat1 := disc.material as ShaderMaterial if disc != null else null
+		var mat2 := disc2.material as ShaderMaterial if disc2 != null else null
+		check("t10_btn_authored_nodes", disc != null and icon_n != null and lock_n != null and lbl_n != null)
+		check("t10_btn_disc_shader", mat1 != null and mat1.shader != null and mat1.shader.resource_path == DISC_SHADER_PATH)
+		check("t10_btn_material_unique", mat1 != null and mat2 != null and mat1 != mat2)
+		check("t10_btn_lock_svg", lock_n != null and lock_n.texture != null and lock_n.texture.resource_path == LOCK_PATH)
+		var lbl_font := lbl_n.get_theme_font("font") if lbl_n != null else null
+		check("t10_btn_label_font", lbl_font != null and lbl_font.resource_path == BODY_FONT_PATH)
+		b1.call("set_locked", true)
+		check("t10_btn_lock_shows", lock_n != null and lock_n.visible and lock_n.texture != null and lock_n.texture.resource_path == LOCK_PATH)
+		b1.call("set_locked", false)
+		check("t10_btn_lock_hides", lock_n != null and not lock_n.visible)
+		b1.free()
+		b2.free()
+
+	var stick_packed: PackedScene = load(STICK_SCENE) as PackedScene if ResourceLoader.exists(STICK_SCENE) else null
+	check("t10_touch_stick_scene_exists", stick_packed != null)
+	if stick_packed != null:
+		var st := stick_packed.instantiate() as Control
+		root.add_child(st)
+		var surf := st.get_node_or_null("%Surface") as ColorRect
+		var smat := surf.material as ShaderMaterial if surf != null else null
+		check("t10_stick_surface_shader", smat != null and smat.shader != null and smat.shader.resource_path == STICK_SHADER_PATH)
+		st.call("set_knob", Vector2(0.5, -0.5))
+		st.call("set_active", true)
+		if smat != null:
+			var kp: Vector2 = smat.get_shader_parameter(&"knob_pos")
+			var ak: float = float(smat.get_shader_parameter(&"active_k"))
+			check("t10_stick_uniforms_pushed", kp.distance_to(Vector2(0.5, -0.5)) < 0.01 and ak > 0.9, "kp=%s ak=%.2f" % [kp, ak])
+		else:
+			check("t10_stick_uniforms_pushed", false, "no material")
+		st.free()
+
+	var ctl_text := FileAccess.get_file_as_string(CTL_SCENE)
+	check("t10_ctl_scene_no_connections_or_editable",
+		ctl_text != "" and not ctl_text.contains("[connection]")
+		and not ctl_text.contains("editable = true") and not ctl_text.contains("[editable path="))
+
+	var ctl_packed: PackedScene = load(CTL_SCENE) as PackedScene
+	if ctl_packed != null:
+		var c := ctl_packed.instantiate() as Control
+		root.add_child(c)
+		var dn_n := c.get_node_or_null("Combat/DayNight") as Control
+		var dn_fill: Color = dn_n.get("fill") if dn_n != null else Color.WHITE
+		var dn_style: int = int(dn_n.get("style")) if dn_n != null else -1
+		check("t10_ctl_phase_preview_visible", bool(c.get("phase_visible")) and dn_n != null and dn_n.visible)
+		check("t10_ctl_day_night_smoked_glass", dn_n != null and dn_fill.r < 0.35 and dn_style == 2,
+			"fill=%s style=%d" % [dn_fill, dn_style])
+		c.set("skill_locked", true)
+		var sk_n := c.get_node_or_null("Combat/Skill") as Control
+		var sk_lock := sk_n.get_node_or_null("%LockIcon") as TextureRect if sk_n != null else null
+		check("t10_ctl_forwards_skill_locked",
+			sk_n != null and bool(sk_n.get("locked")) and sk_lock != null and sk_lock.visible)
+		c.set("stick_preview_active", true)
+		var st_n := c.get_node_or_null("%Stick") as Control
+		check("t10_ctl_forwards_stick_active", st_n != null and bool(st_n.get("preview_active")))
+		dn_n.visible = false
+		c.set("edit_mode", true)
+		var all_vis := true
+		for b: Node in c.call("buttons"):
+			if not (b as Control).visible:
+				all_vis = false
+		check("t10_ctl_edit_mode_shows_all", all_vis)
+		c.free()
+
+	var ctl_src := _strip_gd_comments(FileAccess.get_file_as_string(CTL_GD))
+	var bad_ctl: Array[String] = []
+	for tok: String in ["\"time_switch\"", "\"attack\"", "signal ", "_input", "DayNight"]:
+		if ctl_src.contains(tok):
+			bad_ctl.append(tok)
+	check("t10_ctl_script_passive_no_domain_ids", bad_ctl.is_empty(), str(bad_ctl))
+
+
 func _run() -> void:
+	_check_ticket10_contract()
 	var sm := root.get_node_or_null("SaveManager")
 	if sm:
 		sm.call("clear")
@@ -326,7 +431,7 @@ func _run() -> void:
 	check("long_press_charges", long["hold"] and long["knockup"], str(long))
 	await frames(90)
 
-	await _gun_aim_checks(p, atk, ctl, start)
+	await _gun_aim_checks(p, atk, host, start)
 
 	# ---- mất tín hiệu nhấc ngón (trình duyệt nuốt) → lần chạm sau cùng số ngón vẫn ăn
 	touch(2, center_of(atk), true)
@@ -341,7 +446,7 @@ func _run() -> void:
 	# chuột trái giả không được kẹt ở trạng thái giữ – kẹt thì `attack` không bao giờ "vừa bấm" nữa, Foxy cứ tụ lực
 	# (như trên điện thoại: chuột vẫn gán cho `attack` – máy tính không màn cảm ứng thì TouchHost đã gỡ)
 	host.call("_restore_mouse_actions")
-	ctl.set("mouse_as_touch", false)
+	host.set("mouse_as_touch", false)
 	for round_i in 2:
 		p.set("cinematic_lock", true)
 		await frames(4)
@@ -359,7 +464,7 @@ func _run() -> void:
 		check("tap_slashes_after_resume_%d" % round_i, after["slash"] and not after["hold"], str(after))
 		await frames(30)
 	host.call("_strip_mouse_actions")
-	ctl.set("mouse_as_touch", true)
+	host.set("mouse_as_touch", true)
 
 	# ---- đổi vũ khí
 	await tap(ctl.call("button", &"weapon_hammer") as Control)
@@ -509,7 +614,7 @@ func _run() -> void:
 
 	# ---- chạm giữa màn (không trúng nút, ngoài vùng joystick) không bị nuốt, không chém
 	var looks: Array[Vector2] = []
-	ctl.connect("look_dragged", func(rel: Vector2) -> void: looks.append(rel))
+	host.connect("look_dragged", func(rel: Vector2) -> void: looks.append(rel))
 	touch(4, Vector2(vp.x * 0.55, vp.y * 0.3), true)
 	await frames(2)
 	check("empty_touch_no_attack", not Input.is_action_pressed("attack") and p.get("touch_attack_held") == false)

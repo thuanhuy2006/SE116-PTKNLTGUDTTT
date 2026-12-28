@@ -9,7 +9,7 @@ extends ForestEnemy
 ##     đất (`MothDustWave`). 1 nhát, qua mỗi mốc máu thêm 1 nhát (tối đa 3), xong thì đứng thở `fan_recover` giây.
 ##   - LÓA: Foxy thắp sáng một ngọn đèn ngay gần nó → mất ngay `flash_cost` máu tối đa, rơi `flash_daze` giây, nhận ×`daze_mult`. Đây là
 ##     cách DUY NHẤT làm nó choáng ở pha 1. Đang gồng quạt phấn mà bị lóa thì mất đòn.
-##   - BỎ BÓNG LẠI: dập xong đèn nào thì cái bóng tuột khỏi cánh nó ở lại giữ đèn đó (`MothArena.shed_shadow` → `MothShade`). Bóng bị phá →
+##   - BỎ BÓNG LẠI: dập xong đèn nào thì một cái bóng tuột khỏi cánh nó ở lại giữ đèn đó, đèn nào tắt đèn đó có bóng (`MothArena.shed_shadow` → `MothShade`). Bóng bị phá →
 ##     vệt đen chảy về, nó KHỰNG `flinch_time` giây (sà thấp, chém được) – bóng và bướm là một. Đang ra đòn thì làm nốt rồi mới khựng.
 ##   - CHỈ ÁNH SÁNG NGẮT ĐƯỢC NÓ: chém trúng lúc gồng / quạt / ôm đèn vẫn mất máu nhưng đòn chạy đúng nhịp (không khựng hình kéo dài đòn).
 ##   - Quạt xong chỉ đứng thở khi Foxy ở gần; Foxy đã chạy xa hơn `chase_dist` thì đuổi theo quạt tiếp ngay (một lần).
@@ -56,8 +56,6 @@ const EYE_COLOR := Color(0.65, 0.24, 1.0)
 @export var daze_mult := 1.3
 @export var hover_time := 0.5
 @export var flinch_time := 1.5
-## Bóng đang vây Foxy trong đèn: bướm nghỉ thêm bấy nhiêu giây trước mỗi lượt quạt (mỗi lúc một con đánh)
-@export var siege_rest := 0.2
 ## Quạt xong mà Foxy cách xa hơn chừng này (m): khỏi đứng thở, đuổi theo ngay. Lướt ngang né sóng (~7 m) vẫn tính là ở gần
 @export var chase_dist := 9.0
 
@@ -100,7 +98,7 @@ func _init() -> void:
 	use_type_stats = false
 	model_path = MODEL
 	visual_scale = 1.05
-	max_hp = 800.0
+	max_hp = 700.0
 	damage = 10
 	weapon_reactions = false
 	knockback_immune = true
@@ -316,9 +314,8 @@ func _pay_cost() -> void:
 	Sfx.play_3d(&"hammer_slam", global_position, 3.0 if big else -3.0, 0.02, 0.75 if big else 1.1)
 	shake_camera(0.55 if big else 0.22)
 	_bar_pulse(col)
-	var dn := DAMAGE_NUMBERS.of(get_tree())
-	if dn and cost >= 1.0:
-		dn.call("pop", global_position + Vector3.UP * (scaled_height() + 0.6), cost, "−", col, 34 if big else 28, 0, "!")
+	if cost >= 1.0:
+		get_tree().call_group("hud", "pop_damage", global_position + Vector3.UP * (scaled_height() + 0.6), cost, "−", col, 34 if big else 28, 0, "!")
 
 
 ## Pha sương, một lần: đáp xuống ôm đèn `l` (thân trắng bạc, thấy xuyên sương, chém được)
@@ -673,8 +670,7 @@ func _hover(delta: float) -> void:
 	var c: Vector3 = arena.call("center")
 	_orbit += _orbit_dir * delta * 0.9
 	_move_to(c + Vector3(cos(_orbit), 0, sin(_orbit)) * 4.0, fly_speed * 0.55, delta)
-	var besieged: bool = arena.call("besieging")
-	if _mt < hover_time + (siege_rest if besieged else 0.0):
+	if _mt < hover_time:
 		return
 	# dập đèn và quạt phấn luôn xen kẽ
 	var l: FireflyLamp = arena.call("pick_lamp")
@@ -751,8 +747,6 @@ func _approach(delta: float) -> void:
 		global_position -= to.normalized() * 5.0 * delta
 	_clamp_in_arena()
 	if (d <= fan_dist + 0.6 and _mt > 0.3 and _alt < 0.9) or _mt > 2.4:
-		if _mt < 4.0 and bool(arena.call("shade_attacking")):
-			return   # bóng đang gom / quả cầu đang bay: đợi, không đánh chồng
 		_go(Mode.TELEGRAPH)
 
 

@@ -1225,9 +1225,6 @@ func _build_gameplay() -> void:
 
 	# --- điểm hồi sinh
 	var cps := _group(g, "Checkpoints")
-	var cp_stone := StandardMaterial3D.new()          # trụ gốc màu trắng, dưới nắng sa mạc bị cháy sáng
-	cp_stone.albedo_color = Color(0.66, 0.55, 0.43)
-	cp_stone.roughness = 0.9
 	for c in [["Checkpoint_1", -19.6, 172.4], ["Checkpoint_A", 292.4, 165.8], ["Checkpoint_2", 144.4, 174.0],
 			["Checkpoint_3", 195.8, 141.0], ["Checkpoint_3c", 183.8, 106.2], ["Checkpoint_4b", 349.4, 75.7],
 			["Checkpoint_4c", 91.4, 87.6]]:
@@ -1235,12 +1232,6 @@ func _build_gameplay() -> void:
 		n.name = c[0]
 		n.position = Vector3(c[1], ground(c[1], c[2]), c[2])
 		_add(cps, n)
-		for q in [n] + n.find_children("*", "Node", true, false):      # mô hình .glb nằm lồng bên trong
-			if q.scene_file_path != "":
-				_root.set_editable_instance(q, true)
-		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-			if mi.name != "Stone":
-				mi.material_override = cp_stone
 
 
 ## Chỉ để test trong editor: bắt đầu ở khu bất kỳ (Inspector `start_at` của node DebugStart) + danh sách khu của bảng F1

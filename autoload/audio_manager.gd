@@ -20,6 +20,9 @@ const BGM_BY_SCENE: Dictionary = {
 	"res://ui/level_select/level_select.tscn": "WAV_Project Time_Loop.ogg",
 	"res://ui/options/options_screen.tscn": "WAV_Project Time_Loop.ogg",
 	"res://levels/forest/forest.tscn": "WAV_A Moments Rest_Loop.ogg",
+	# hai nửa Rừng đêm cùng một bài nên qua cổng Cây Trăng nhạc không ngắt
+	"res://levels/forest/forest_night.tscn": BGM_FOREST_NIGHT,
+	"res://levels/forest/forest_night_2.tscn": BGM_FOREST_NIGHT,
 	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).ogg",
 	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",
 	"res://levels/desert/desert_remake.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",  # scene chơi thử map làm lại
@@ -136,7 +139,8 @@ func _process(_delta: float) -> void:
 	var scene := get_tree().current_scene
 	var path := scene.scene_file_path if scene != null else ""
 	if path != _last_scene_path:
-		if LoadingScreen.is_open() and _on_mobile():
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and bool(gm.call("is_loading_open")) and _on_mobile():
 			return   # điện thoại: nhạc màn mới giải nén + phát khi màn tải đã đóng (không kéo dài màn tải)
 		_last_scene_path = path
 		_sync_scene_bgm()
@@ -412,7 +416,8 @@ func prepare_sfx(spread := false) -> void:
 		if f.begins_with("sfx_") and f.get_extension() == "wav":
 			files.append(f)
 	if spread:
-		while LoadingScreen.is_open():
+		var gm := get_node_or_null("/root/GameManager")
+		while gm != null and bool(gm.call("is_loading_open")):
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return
@@ -460,7 +465,8 @@ func _register_bgm(f: String) -> void:
 
 func _register_later(files: Array[String]) -> void:
 	var tree := get_tree()
-	while LoadingScreen.is_open():
+	var gm := tree.root.get_node_or_null("GameManager")
+	while gm != null and bool(gm.call("is_loading_open")):
 		await tree.process_frame
 	await tree.create_timer(3.0, true, false, true).timeout
 	for f in files:
@@ -528,8 +534,14 @@ func _bind_button_sfx(btn: BaseButton) -> void:
 	if btn == null or btn.has_meta(&"_sfx_bound"):
 		return
 	btn.set_meta(&"_sfx_bound", true)
-	btn.pressed.connect(func() -> void:
-		play_sfx(&"ui_click", -4.0, 0.04)
+	# Gắn vào button_down và gui_input (ui_accept) thay vì pressed để giữ hợp đồng nút thụ động không nối pressed.
+	btn.button_down.connect(func() -> void:
+		if not btn.disabled:
+			play_sfx(&"ui_click", -4.0, 0.04)
+	)
+	btn.gui_input.connect(func(ev: InputEvent) -> void:
+		if not btn.disabled and ev.is_action_pressed(&"ui_accept"):
+			play_sfx(&"ui_click", -4.0, 0.04)
 	)
 	btn.mouse_entered.connect(func() -> void:
 		if not btn.disabled:
