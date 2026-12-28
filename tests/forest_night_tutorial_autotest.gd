@@ -201,8 +201,8 @@ func _play(t: bool) -> void:
 	else:
 		key(KEY_SPACE, false)
 	await frames(80)
-	# --- đánh thường
-	p.global_position = (current_scene.get_node("Gameplay/Z1_BiaRung/Rabbit2") as Node3D).global_position + Vector3(6.5, 0.4, 0)
+	# --- đánh thường (dạy trước khi gặp thỏ – gặp quái thì không nhắc gì)
+	p.global_position = Vector3(114, 1.4, 155)
 	await step_common("forest.guide_attack", "3_attack")
 	if t:
 		touch(&"attack", true)
@@ -214,11 +214,11 @@ func _play(t: bool) -> void:
 	else:
 		mouse(MOUSE_BUTTON_LEFT, false)
 	await frames(80)
-	# --- lướt lúc thỏ báo đòn
-	var rb := current_scene.get_node("Gameplay/Z1_BiaRung/Rabbit2") as Node3D
-	p.global_position = rb.global_position + Vector3(-3, 0.5, 2)
+	# --- lướt: vài bước sau, vẫn trước bầy thỏ
+	p.global_position = Vector3(107, 1.4, 154)
 	await step_common("forest.guide_dash", "4_dash")
-	check("rabbit_is_winding", get_nodes_in_group("enemy").any(func(e: Node) -> bool: return e.has_method("is_winding_up") and e.call("is_winding_up")))
+	var rb := current_scene.get_node("Gameplay/Z1_BiaRung/Rabbit2") as Node3D
+	check("no_rabbit_near", rb.global_position.distance_to(p.global_position) > 9.0, "%.1f" % rb.global_position.distance_to(p.global_position))
 	if t:
 		touch(&"dash", true)
 	else:
