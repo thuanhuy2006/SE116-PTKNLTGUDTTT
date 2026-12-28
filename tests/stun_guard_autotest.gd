@@ -62,7 +62,7 @@ func _run() -> void:
 	await until(e, S.STUN, false)
 	check("steady_after_stun", e.is_steady())
 	await frames(3)
-	check("outline_on", e._tint_mat.next_pass != null)
+	check("no_outline", e._tint_mat.next_pass == null)
 	# bị đẩy lúc đứng vững: xê dịch ít, không choáng khi va vào vách
 	var x0 := e.global_position.x
 	e.weapon_react(&"fan_push", push)
@@ -77,7 +77,6 @@ func _run() -> void:
 	# hết giờ thì choáng lại được
 	await frames(int(e.steady_time * 60.0) + 10)
 	check("steady_ends", not e.is_steady())
-	check("outline_off", e._tint_mat.next_pass == null)
 	x0 = e.global_position.x
 	await frames(20)
 	e.weapon_react(&"fan_push", push)
@@ -131,14 +130,14 @@ func _run() -> void:
 	check("hammer_not_endless", locked < 480 * 0.6, "%d%%" % (locked * 100 / 480))
 	e.queue_free()
 
-	# chết lúc đang đứng vững thì hết viền
+	# chết lúc đang đứng vững thì thôi đứng vững
 	e = spawn("res://entities/enemies/desert/desert_scarab.gd", Vector3(-12, 0.1, 6))
 	await frames(5)
 	e._react_stun(0.2)
 	await until(e, S.STUN, false)
 	await frames(3)
 	e.take_hit(99999.0, Vector3(1, 0, 0))
-	check("outline_off_dead", e.is_dead() and e._tint_mat.next_pass == null)
+	check("dead_not_steady", e.is_dead() and not e.is_steady())
 
 	# 5. tinh anh giữ luật riêng
 	e = spawn("res://entities/enemies/desert/desert_skull_beast.gd", Vector3(-12, 0.1, 0))

@@ -27,7 +27,6 @@ signal purified(enemy: ForestEnemy)
 enum State { IDLE, PATROL, CHASE, WINDUP, ATTACK, RECOVER, STUN, RETURN, DEAD }
 enum SizeClass { SMALL, MEDIUM, LARGE, ELITE }
 
-const STEADY_OUTLINE := preload("res://assets/shaders/enemy_steady_outline.tres")   # viền quái đang đứng vững
 const MAX_ATTACKERS := 2
 const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 const SUPPORT_FX := preload("res://entities/enemies/support_fx.gd")
@@ -215,7 +214,6 @@ var _slump := false          # choáng do đập vào vật: gục nghiêng (`_p
 var _slump_side := 1.0
 var _dazed := false          # đang choáng thật (có sao) – khác cú khựng ngắn lúc bị ngắt đòn
 var _steady_t := 0.0         # đang đứng vững (xem `steady_time`)
-var _steady_glow := 0.0      # độ sáng viền báo đang đứng vững
 var _guard_t := 0.0          # vừa bị ngắt đòn: đòn kế không bị ngắt
 var _brace_t := 0.0          # đang ghì đất chống gió Quạt
 var _airborne := false       # đang bay (bị hất / thả rơi) – chạm đất thì choáng
@@ -1197,8 +1195,8 @@ func _physics_process(delta: float) -> void:
 		_thorn_cd -= delta
 	if _guard_t > 0.0:
 		_guard_t -= delta
-	if _steady_t > 0.0 or _steady_glow > 0.0:
-		_steady_update(delta)
+	if _steady_t > 0.0:
+		_steady_t = maxf(_steady_t - delta, 0.0)
 	if _respawn_cd > 0.0:
 		_respawn_cd = maxf(_respawn_cd - delta, 0.0)
 	if global_position.y < home.y - 12.0 or global_position.y < -60.0:
@@ -1267,8 +1265,6 @@ func _set_state(s: State) -> void:
 		_steady_begin()
 	elif s == State.DEAD and _steady_t > 0.0:
 		_steady_t = 0.0
-		_steady_glow = 0.0
-		_steady_update(0.0)   # tắt viền
 	elif state == State.ATTACK and s != State.ATTACK and _steady_t > 0.0:
 		_steady_t = minf(_steady_t, 0.3)       # đánh xong một đòn là lại choáng được
 	# choáng → vòng sao quay trên đầu (thay dòng chữ "… – choáng!"); quái tự có sao riêng (Lợn rừng: _stars) thì thôi
@@ -1997,7 +1993,7 @@ func _can_interrupt() -> bool:
 	return _steady_t <= 0.0 and _guard_t <= 0.0
 
 
-## Tỉnh choáng: lắc mình bật dậy, có viền sáng quanh thân, đánh trả sớm
+## Tỉnh choáng: lắc mình bật dậy, đánh trả sớm (đã bỏ viền sáng quanh thân – người dùng chốt 28/12/2026)
 func _steady_begin() -> void:
 	if steady_time <= 0.0 or size_class == SizeClass.ELITE or not weapon_reactions:
 		return
@@ -2005,17 +2001,6 @@ func _steady_begin() -> void:
 	_attack_cd = minf(_attack_cd, 0.3)
 	_brace_t = 0.3
 	_burst(Color(0.95, 0.75, 0.4), 6)
-
-
-func _steady_update(delta: float) -> void:
-	_steady_t = maxf(_steady_t - delta, 0.0)
-	_steady_glow = move_toward(_steady_glow, 1.0 if _steady_t > 0.0 else 0.0, delta * 5.0)
-	if _tint_mat == null:
-		return
-	if _body_merged:
-		_tint_mat.next_pass = STEADY_OUTLINE if _steady_t > 0.0 else null
-	else:
-		_tint_mat.set_shader_parameter("steady", _steady_glow)
 
 
 func _push_factor() -> float:
@@ -2245,7 +2230,9 @@ func _slam_mark(hit_dir: Vector3, main: bool) -> void:
 	if not ("_stars" in self):
 		StunStars.attach(self, alert_height() - 0.35).size = 1.7
 	if show_damage_numbers:
-		get_tree().call_group("hud", "pop_text", global_position + Vector3.UP * (scaled_height() + 1.25), "CHOÁNG!", Color(1.0, 0.82, 0.18), 27, true)
+		# con bị văng trúng: chữ cao hơn và lệch ra xa, khỏi đè lên chữ của con đập vào nó
+		var at := global_position + Vector3.UP * (scaled_height() + 1.25) + (Vector3.ZERO if main else hit_dir * 1.1 + Vector3.UP * 1.3)
+		get_tree().call_group("hud", "pop_text", at, "CHOÁNG!", Color(1.0, 0.82, 0.18), 27, true)
 	if not main:
 		return
 	Sfx.play_3d(&"stone_break", global_position, 0.0, 0.05, 0.72)
