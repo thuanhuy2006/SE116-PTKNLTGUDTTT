@@ -31,6 +31,8 @@ const LOCK_WAIT := 1.5         # đáp rồi mà hướng dẫn chưa mở đư�
 const PAIR_NEAR := 3.4         # bài hai con: con đầu trồi cách Foxy, hai thân cách nhau bấy nhiêu mét
 const PAIR_GAP := 0.5
 const PAIR_WAIT := 12.0        # đợt 2 chờ Foxy về trong bãi tối đa bấy nhiêu giây
+## Hai con đứng chờ bài học: phía nào của vật cản thứ hai (xa chỗ Foxy đáp hơn con đầu, không nằm trên đường gió cuốn)
+const WAIT_SIDES := [Vector3(-0.62, 0, 0.78), Vector3(1.0, 0, 0.1)]
 const PAIR_HOLD := Vector2(1.3, 4.0)   # hai con sau trồi xong đứng rũ cát sát vật cản: tối thiểu / tối đa bấy nhiêu giây (Foxy ở xa thì chờ lâu hơn)
 const GUIDE_RANGE := 5.2       # tầm nhát Quạt tự hút tới – xa hơn thì chưa mở hướng dẫn
 
@@ -166,20 +168,12 @@ func _let_go() -> void:
 		f.cinematic_lock = false
 
 
-## Một con trồi lên. Lần đầu ở bãi: con đầu trồi MỘT MÌNH sát vật cản, có hướng dẫn quạt nó đập vào.
-## HẠ XONG nó thì hai con kia mới trồi, mỗi con sát một vật cản
+## Một con trồi lên. Đợt 1 cả ba con trồi CÙNG LÚC: con đầu sát `lesson_rock` có hướng dẫn quạt nó đập vào,
+## hai con kia đứng hai bên vật cản còn lại, chờ bài học xong mới đánh
 func rise(fe: ForestEnemy) -> void:
-	if not _lesson_done:
-		if fe == _first_foe():
-			await _lesson(fe)
-			return
-		while not _lesson_done:
-			await get_tree().physics_frame
-			if not is_inside_tree() or not is_instance_valid(fe) or fe.is_dead() or _arena.suspended:
-				return                 # tạm dừng trận: lúc đánh tiếp ArenaEncounter gọi lại
-		await get_tree().create_timer(randf_range(0.05, 0.45), false).timeout
-		if not is_inside_tree() or not is_instance_valid(fe) or fe.is_dead() or fe.active or _arena.suspended:
-			return
+	if not _lesson_done and fe == _first_foe():
+		await _lesson(fe)
+		return
 	if fe.get_parent() == _first_wave() and not rocks.is_empty():
 		await _rise_by_rock(fe)
 		return
@@ -207,7 +201,11 @@ func _rise_by_rock(fe: ForestEnemy) -> void:
 	var f := SandTravel.foxy_of(get_tree())
 	var rock := get_node_or_null(rocks[fe.get_index() % rocks.size()]) as Node3D
 	var placed := false
-	if f and rock:
+	var lesson := not _lesson_done
+	if lesson:
+		var other := get_node_or_null(rocks[rocks.size() - 1]) as Node3D
+		placed = other != null and _place(fe, other, (WAIT_SIDES[fe.get_index() % 2] as Vector3).normalized())
+	if f and rock and not placed:
 		var way := (f.global_position - rock.global_position) * Vector3(1, 0, 1)
 		for a: float in [0.0, 0.6, -0.6, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, PI]:
 			if _place(fe, rock, way.normalized().rotated(Vector3.UP, a)) and _norm(fe.global_position) < 0.97 \
@@ -216,7 +214,7 @@ func _rise_by_rock(fe: ForestEnemy) -> void:
 				break
 	if not placed:
 		_keep_gap(fe)
-	await rise_from_sand(self, fe, global_position.y, mound_time, func() -> bool: return _arena.suspended)
+	await rise_from_sand(self, fe, global_position.y, FIRST_MOUND if lesson else mound_time, func() -> bool: return _arena.suspended)
 	if not is_instance_valid(fe) or not fe.active or fe.is_dead():
 		return
 	var hp0 := fe.hp
@@ -226,7 +224,8 @@ func _rise_by_rock(fe: ForestEnemy) -> void:
 			break
 		fe.set_physics_process(false)
 		await get_tree().physics_frame
-		t += get_physics_process_delta_time()
+		if _lesson_done:                   # bài học chưa xong thì cứ đứng chờ
+			t += get_physics_process_delta_time()
 	if is_instance_valid(fe) and fe.active:
 		fe.set_physics_process(true)
 
@@ -263,14 +262,8 @@ func _lesson(fe: ForestEnemy) -> void:
 	if hit and is_instance_valid(fe) and not fe.is_dead():
 		_guide(fe, rock)
 		await _until(func() -> bool: return not is_instance_valid(fe) or fe.is_dead() or fe.is_braced(), 0.9)
-		# để người chơi thấy trọn lúc nó choáng và kịp chạy tới đánh
-		await _until(func() -> bool: return not is_instance_valid(fe) or fe.is_dead() or not fe.is_braced(), 2.4)
 	_lesson_foe = null
-	# hạ xong con này thì hai con kia mới ra
-	while is_inside_tree() and is_instance_valid(fe) and not fe.is_dead() and not _arena.suspended:
-		await get_tree().physics_frame
-	if is_inside_tree() and (not is_instance_valid(fe) or fe.is_dead()):
-		await get_tree().create_timer(0.5, false).timeout
+	if is_inside_tree() and not _arena.suspended:
 		_lesson_done = true
 
 

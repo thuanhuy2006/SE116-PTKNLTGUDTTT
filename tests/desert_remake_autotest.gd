@@ -134,12 +134,6 @@ func t_story() -> void:
 		await until(func() -> bool: return get_nodes_in_group("forest_enemy").any(func(e) -> bool: return arena.is_ancestor_of(e) and e.active and not e.is_dead()), 6)
 		await secs(1.2)
 		var alive := 0
-		if w == 0:                       # con đầu ra một mình, hạ xong hai con kia mới trồi
-			check(_alive(arena).size() == 1, "đợt 1: con đầu trồi lên một mình")
-			_alive(arena)[0].call("_die", Vector3.ZERO)
-			alive = 1
-			await until(func() -> bool: return _alive(arena).size() == 2, 5)
-			await secs(1.0)
 		for e in _alive(arena):
 			alive += 1
 			e.call("_die", Vector3.ZERO)
@@ -603,11 +597,9 @@ func t_fight() -> void:
 	steer(Vector2.ZERO)
 	check(amb.triggered and hp() == 100, "tự quay ra sớm: quái vẫn ra, không mất máu")
 	health.set("immune", true)
-	check(await until(func() -> bool: return _alive(arena).size() == 1 and _alive(arena)[0].is_physics_processing(), 12), "không đụng tới con đầu thì sau vài giây nó tự đánh")
-	await secs(2.0)
-	check(_alive(arena).size() == 1, "chưa hạ con đầu: hai con kia chưa ra")
+	check(await until(func() -> bool: return _alive(arena).size() == 3, 5), "đợt 1: ba con trồi lên")
+	check(await until(func() -> bool: return _alive(arena).all(func(e) -> bool: return e.is_physics_processing()), 13), "không đụng tới con nào thì sau vài giây cả ba tự đánh")
 	_alive(arena)[0].call("_die", Vector3.ZERO)
-	check(await until(func() -> bool: return _alive(arena).size() == 2, 5), "hạ con đầu: hai con kia trồi lên")
 	var gap := 99.0
 	for e in _alive(arena):
 		gap = minf(gap, Vector2(e.home.x - f.global_position.x, e.home.z - f.global_position.z).length())      # chỗ trồi lên (con đầu bị bỏ yên thì đã lao vào đánh)
@@ -724,7 +716,7 @@ func t_debug() -> void:
 			to = amb.global_position + Vector3(amb.land.x, 0, amb.land.y)
 		check(Vector2(f.global_position.x - to.x, f.global_position.z - to.z).length() < 3.0, "'%s' – bắt đầu đúng chỗ (%.0f; %.0f)" % [q[0], f.global_position.x, f.global_position.z])
 		if q.size() > 2 and q[3] == "trigger":
-			check(await until(func() -> bool: return _alive(lv.get_node("Gameplay/Khu1/Arena_K1")).size() == 1, 6), "quái trồi lên ngay, khỏi vào bão")
+			check(await until(func() -> bool: return _alive(lv.get_node("Gameplay/Khu1/Arena_K1")).size() == 3, 6), "quái trồi lên ngay, khỏi vào bão")
 			continue
 		if q.size() > 2:
 			check(await until(func() -> bool: return f.global_position.x > 280.0, 9), "bãi sập ngay, rơi xuống phố ngầm mà không phải đánh")
@@ -972,12 +964,12 @@ func t_slam() -> void:
 	# con đầu trồi một mình trước gò đá, chờ người chơi quạt nó vào đá
 	check(f.current_weapon == &"Fan", "vào map là cầm sẵn Quạt")
 	await _into_storm()
-	check(await until(func() -> bool: return _alive(arena).size() == 1, 8), "vào bão thật, bị thổi ra, một con trồi lên trước")
+	check(await until(func() -> bool: return _alive(arena).size() == 3, 8), "vào bão thật, bị thổi ra, ba con trồi lên cùng lúc")
 	await secs(1.0)
 	var one = _alive(arena)[0]
 	var rock := racks[1].global_position as Vector3
 	var at0 := one.global_position as Vector3
-	check(Vector2(at0.x - rock.x, at0.z - rock.z).length() < 2.7 and _alive(arena).size() == 1, "nó đứng sát gò đá (%.1f m tính từ tâm gò), các con khác chưa ra" % Vector2(at0.x - rock.x, at0.z - rock.z).length())
+	check(Vector2(at0.x - rock.x, at0.z - rock.z).length() < 2.7, "con đầu đứng sát gò đá (%.1f m tính từ tâm gò)" % Vector2(at0.x - rock.x, at0.z - rock.z).length())
 	var side0 := (Vector3(at0.x - rock.x, 0, at0.z - rock.z).normalized() as Vector3).rotated(Vector3.UP, 0.6)      # quạt lệch ~34°
 	put(at0.x + side0.x * 2.2, at0.z + side0.z * 2.2)
 	f.face_direction(-side0, true)
@@ -986,10 +978,8 @@ func t_slam() -> void:
 	check(await until(func() -> bool: return one.is_braced(), 1.5), "một nhát Quạt (lệch 34°): đập vào đá và choáng (máu %d / %d)" % [one.hp, one.max_hp])
 	await secs(0.1)
 	check(root.find_children("*", "Label", true, false).any(func(l) -> bool: return l.text == "CHOÁNG!" and l.visible), "hiện chữ CHOÁNG!")
-	check(_alive(arena).size() == 1, "đang choáng thì hai con kia vẫn chưa ra")
-	for e in _alive(arena):
-		e.call("_die", Vector3.ZERO)
-	check(await until(func() -> bool: return _alive(arena).size() == 2, 6), "hạ con đầu thì hai con còn lại trồi lên")
+	check(_alive(arena).filter(func(e) -> bool: return e != one).all(func(e) -> bool: return not e.is_physics_processing()), "đang choáng thì hai con kia còn đứng chờ")
+	check(await until(func() -> bool: return _alive(arena).all(func(e) -> bool: return e.is_physics_processing()), 6), "sau bài học hai con kia mới vào đánh")
 	# tự làm bằng Quạt thật, cả hai cây
 	var foe = _alive(arena)[0]
 	for e in _alive(arena):
@@ -1441,9 +1431,9 @@ func t_guide() -> void:
 		if not _guide_open():
 			continue
 		steer(Vector2.ZERO)
-		var foe = _alive(arena)[0]
+		var foe = amb._lesson_foe
 		var sp = dm.get("_spirit")
-		check(paused and _alive(arena).size() == 1 and sp != null and str(sp.model_script).contains("destina"), "  game dừng, một con quái, Destina hiện ra")
+		check(paused and _alive(arena).size() == 3 and sp != null and str(sp.model_script).contains("destina"), "  game dừng, đủ ba con quái, Destina hiện ra")
 		check(f.current_weapon == &"Fan", "  tự đổi sang Quạt")
 		var d := f.global_position.distance_to(foe.global_position) as float
 		spots.append(foe.global_position)
@@ -1465,16 +1455,13 @@ func t_guide() -> void:
 			await _click()
 		check(await until(func() -> bool: return foe.is_braced(), 1.6), "  đánh thường một nhát: đập vào vật cản, choáng (máu %d / %d)" % [foe.hp, foe.max_hp])
 		check(not paused and not is_instance_valid(amb._arrow), "  hết dừng, mũi tên biến mất")
-		await secs(3.0)
-		check(is_instance_valid(foe) and _alive(arena).size() == 1, "  chưa hạ con đầu thì hai con kia chưa ra")
-		foe.call("_die", Vector3.ZERO)
-		check(await until(func() -> bool: return _alive(arena).size() == 2, 4), "  hạ xong: hai con còn lại trồi lên")
 		var by := {}
 		for e in _alive(arena):
 			for g in ["Go_1", "Go_2"]:
-				if e.home.distance_to(lv.get_node("Gameplay/Khu1/" + g).global_position) < 3.2:
+				if e != foe and e.home.distance_to(lv.get_node("Gameplay/Khu1/" + g).global_position) < 3.2:
 					by[g] = true
-		check(by.size() == 2, "  mỗi con trồi sát một gò đá")
+		check(by.size() == 1 and by.has("Go_1"), "  hai con kia đứng sát gò còn lại")
+		check(await until(func() -> bool: return _alive(arena).all(func(e) -> bool: return e.is_physics_processing()), 6), "  bài xong thì cả ba cùng đánh")
 		await secs(0.5)
 		check(not _guide_open() and not f.cinematic_lock, "  không hướng dẫn lại lần nữa, điều khiển bình thường")
 		# đợt 2: hai rắn trồi sát nhau, hướng dẫn quạt con này đập vào con kia
