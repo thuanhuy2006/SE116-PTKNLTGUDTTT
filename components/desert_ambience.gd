@@ -15,6 +15,8 @@ const TUMBLEWEED_SCENE := preload("res://entities/objects/desert/tumbleweed.tscn
 @export var dust_mote_count := 56
 @export var heat_wisp_count := 22
 @export var tumbleweed_count := 4
+## Hình cỏ lăn riêng của màn (gốc ở tâm quả cầu); để trống = tumbleweed.tscn
+@export var tumbleweed_mesh: Mesh
 @export var wind_dir := Vector3(0.88, 0.0, 0.47)
 
 var _wind_sand: CPUParticles3D
@@ -283,6 +285,9 @@ func _spawn_tumbleweeds() -> void:
 	var tw_mesh: Mesh = proto_vis.mesh if proto_vis != null else null
 	var tw_mat: Material = proto_vis.material_override if proto_vis != null else null
 	proto.free()
+	if tumbleweed_mesh != null:
+		tw_mesh = tumbleweed_mesh
+		tw_mat = null
 	if tw_mesh == null:
 		return
 
