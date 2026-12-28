@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://ui/components/secondary_action_button.tscn" id="2_button"]
 [ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="3_font"]
 [ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="4_body_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/btn_primary_9slice.svg" id="5_btn_on"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toggle_normal"]
 content_margin_left = 14.0
@@ -86,3 +87,4 @@ theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_toggle_pressed")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 toggle_mode = true
 text = "Tắt"
+texture_pressed = ExtResource("5_btn_on")

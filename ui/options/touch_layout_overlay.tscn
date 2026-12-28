@@ -7,10 +7,9 @@
 [ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="5_title_font"]
 [ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="6_body_font"]
 [ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_semibold.ttf" id="7_val_font"]
-[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_normal.png" id="8_btn_normal"]
-[ext_resource type="Texture2D" path="res://assets/ui/common/btn_hover_center.png" id="9_btn_hover"]
-[ext_resource type="Texture2D" path="res://assets/ui/common/btn_pressed_center.png" id="10_btn_pressed"]
-[ext_resource type="Texture2D" path="res://assets/ui/title_menu/btn_disabled.png" id="11_btn_disabled"]
+[ext_resource type="Texture2D" path="res://assets/ui/common/panel_frame_9slice.svg" id="8_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-slider-grabber.svg" id="9_grabber"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-slider-grabber-highlight.svg" id="10_grabber_hi"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_selection"]
 bg_color = Color(1, 0.88, 0.35, 0.12)
@@ -24,21 +23,16 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toolbar"]
-content_margin_left = 18.0
-content_margin_top = 10.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-bg_color = Color(0.08, 0.05, 0.09, 0.9)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.88, 0.68, 0.28, 0.85)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_toolbar"]
+content_margin_left = 24.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 16.0
+texture = ExtResource("8_panel")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
+texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_track"]
 content_margin_left = 4.0
@@ -79,8 +73,6 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
 [node name="TouchLayoutOverlay" type="Control"]
 layout_mode = 3
@@ -128,12 +120,12 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -220.0
+offset_left = -240.0
 offset_top = 10.0
-offset_right = 220.0
-offset_bottom = 128.0
+offset_right = 240.0
+offset_bottom = 148.0
 grow_horizontal = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_toolbar")
+theme_override_styles/panel = SubResource("StyleBoxTexture_toolbar")
 
 [node name="VBox" type="VBoxContainer" parent="Toolbar"]
 layout_mode = 2
@@ -184,13 +176,16 @@ text = "Kích cỡ"
 
 [node name="SizeSlider" type="HSlider" parent="Toolbar/VBox/SliderRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 26)
+custom_minimum_size = Vector2(280, 32)
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 60.0
 max_value = 150.0
 step = 5.0
 value = 100.0
+theme_override_icons/grabber = ExtResource("9_grabber")
+theme_override_icons/grabber_highlight = ExtResource("10_grabber_hi")
+theme_override_icons/grabber_disabled = ExtResource("9_grabber")
 theme_override_styles/slider = SubResource("StyleBoxFlat_slider_track")
 theme_override_styles/grabber_area = SubResource("StyleBoxFlat_slider_grabber")
 theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_grabber_highlight")
@@ -202,66 +197,24 @@ alignment = 1
 
 [node name="ResetButton" parent="Toolbar/VBox/Buttons" instance=ExtResource("3_secondary")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(118, 36)
+custom_minimum_size = Vector2(124, 38)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
-theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
-theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
-theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
-theme_override_constants/outline_size = 4
-theme_override_fonts/font = ExtResource("5_title_font")
-theme_override_font_sizes/font_size = 17
-theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+theme_override_font_sizes/font_size = 16
 text = "Mặc định"
 clip_text = false
-texture_normal = ExtResource("8_btn_normal")
-texture_hover = ExtResource("9_btn_hover")
-texture_pressed = ExtResource("10_btn_pressed")
-texture_disabled = ExtResource("11_btn_disabled")
 
 [node name="CancelButton" parent="Toolbar/VBox/Buttons" instance=ExtResource("3_secondary")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 36)
+custom_minimum_size = Vector2(104, 38)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
-theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
-theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
-theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
-theme_override_constants/outline_size = 4
-theme_override_fonts/font = ExtResource("5_title_font")
-theme_override_font_sizes/font_size = 17
-theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+theme_override_font_sizes/font_size = 16
 text = "Hủy"
 clip_text = false
-texture_normal = ExtResource("8_btn_normal")
-texture_hover = ExtResource("9_btn_hover")
-texture_pressed = ExtResource("10_btn_pressed")
-texture_disabled = ExtResource("11_btn_disabled")
 
 [node name="ApplyButton" parent="Toolbar/VBox/Buttons" instance=ExtResource("4_primary")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 36)
+custom_minimum_size = Vector2(110, 38)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_colors/font_pressed_color = Color(0.9, 0.72, 0.21, 1)
-theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.95, 0.78, 0.25, 1)
-theme_override_colors/font_disabled_color = Color(0.76, 0.74, 0.72, 0.55)
-theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.96)
-theme_override_constants/outline_size = 4
-theme_override_fonts/font = ExtResource("5_title_font")
-theme_override_font_sizes/font_size = 17
-theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+theme_override_font_sizes/font_size = 18
 text = "Lưu"
 clip_text = false
-texture_normal = ExtResource("8_btn_normal")
-texture_hover = ExtResource("9_btn_hover")
-texture_pressed = ExtResource("10_btn_pressed")
-texture_disabled = ExtResource("11_btn_disabled")

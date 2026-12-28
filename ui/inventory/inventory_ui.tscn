@@ -1,6 +1,78 @@
 [gd_scene format=3 uid="uid://cjtuxckkydygh"]
 
 [ext_resource type="Script" uid="uid://biath18dkihy3" path="res://ui/inventory/inventory_ui.gd" id="1_inv"]
+[ext_resource type="Texture2D" path="res://assets/ui/inventory/grimoire_spread.webp" id="2_grim"]
+[ext_resource type="PackedScene" path="res://ui/inventory/inventory_slot.tscn" id="3_slot"]
+[ext_resource type="PackedScene" path="res://ui/inventory/skill_tree_page.tscn" id="4_skills"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="5_title"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="6_body"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_amber.webp" id="7_amber"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_sand_gem.webp" id="8_sand"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_swamp_scale.webp" id="9_swamp"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_fire_stone.webp" id="10_fire"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_skill_book.webp" id="11_book"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_left"]
+atlas = ExtResource("2_grim")
+region = Rect2(0, 0, 794, 1172)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_right"]
+atlas = ExtResource("2_grim")
+region = Rect2(794, 0, 794, 1172)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_active"]
+bg_color = Color(0.886275, 0.756863, 0.517647, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_bottom = 2
+border_color = Color(0.94902, 0.847059, 0.607843, 1)
+corner_radius_top_left = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_inactive"]
+bg_color = Color(0.356863, 0.231373, 0.133333, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_bottom = 2
+border_color = Color(0.541176, 0.376471, 0.203922, 1)
+corner_radius_top_left = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_clear"]
+
+[sub_resource type="FontVariation" id="FontVariation_body_bold"]
+base_font = ExtResource("6_body")
+variation_embolden = 0.26
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_preview"]
+bg_color = Color(0.56, 0.44, 0.29, 0.24)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+content_margin_left = 22.0
+content_margin_top = 7.0
+content_margin_right = 22.0
+content_margin_bottom = 7.0
+bg_color = Color(0.42, 0.33, 0.22, 0.28)
+corner_radius_top_left = 99
+corner_radius_top_right = 99
+corner_radius_bottom_right = 99
+corner_radius_bottom_left = 99
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_leaf"]
+bg_color = Color(0.870588, 0.815686, 0.709804, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.45, 0.34, 0.55)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="InventoryUI" type="Control" unique_id=764725413]
 layout_mode = 3
@@ -10,3 +82,408 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_inv")
+material_icons = {
+"amber": ExtResource("7_amber"),
+"book": ExtResource("11_book"),
+"crystal": ExtResource("8_sand"),
+"fire_stone": ExtResource("10_fire"),
+"sand_gem": ExtResource("8_sand"),
+"scale": ExtResource("9_swamp"),
+"skill_book": ExtResource("11_book"),
+"swamp_scale": ExtResource("9_swamp")
+}
+tab_active_style = SubResource("StyleBoxFlat_tab_active")
+tab_inactive_style = SubResource("StyleBoxFlat_tab_inactive")
+
+[node name="DimLayer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.07, 0.05, 0.66)
+
+[node name="BookFrame" type="Control" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1440, 800)
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+pivot_offset = Vector2(720, 400)
+
+[node name="Tab_items" type="Button" parent="BookFrame"]
+layout_mode = 0
+offset_left = -168.0
+offset_top = 74.0
+offset_right = -92.0
+offset_bottom = 224.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clear")
+
+[node name="Label" type="Label" parent="BookFrame/Tab_items"]
+layout_mode = 0
+offset_left = -46.0
+offset_top = 56.0
+offset_right = 104.0
+offset_bottom = 92.0
+rotation = -1.5708
+pivot_offset = Vector2(75, 18)
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.168627, 0.101961, 0.047059, 1)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 20
+text = "Túi đồ"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Tab_skills" type="Button" parent="BookFrame"]
+layout_mode = 0
+offset_left = -156.0
+offset_top = 240.0
+offset_right = -92.0
+offset_bottom = 390.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_tab_inactive")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clear")
+
+[node name="Label" type="Label" parent="BookFrame/Tab_skills"]
+layout_mode = 0
+offset_left = -46.0
+offset_top = 56.0
+offset_right = 104.0
+offset_bottom = 92.0
+rotation = -1.5708
+pivot_offset = Vector2(75, 18)
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.843137, 0.745098, 0.576471, 1)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 20
+text = "Kỹ năng"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LeftWing" type="Control" parent="BookFrame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+pivot_offset = Vector2(720, 400)
+mouse_filter = 2
+
+[node name="BookRoughPaper" type="TextureRect" parent="BookFrame/LeftWing"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -104.0
+offset_top = -64.0
+offset_right = 720.0
+offset_bottom = 864.0
+mouse_filter = 2
+texture = SubResource("AtlasTexture_left")
+expand_mode = 1
+
+[node name="LeftContent" type="Control" parent="BookFrame/LeftWing"]
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+
+[node name="InventoryHeader" type="Label" parent="BookFrame/LeftWing/LeftContent"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 62.0
+offset_top = 36.0
+offset_right = 662.0
+offset_bottom = 98.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.231373, 0.164706, 0.101961, 1)
+theme_override_colors/font_shadow_color = Color(1, 0.965, 0.878, 0.42)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("5_title")
+theme_override_font_sizes/font_size = 44
+text = "TÚI ĐỒ"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MaterialGrid" type="GridContainer" parent="BookFrame/LeftWing/LeftContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(600, 600)
+layout_mode = 0
+offset_left = 62.0
+offset_top = 120.0
+offset_right = 662.0
+offset_bottom = 720.0
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 4
+
+[node name="Slot_00" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+icon_texture = ExtResource("7_amber")
+quantity_text = "24"
+selected = true
+
+[node name="Slot_01" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+icon_texture = ExtResource("8_sand")
+quantity_text = "12"
+
+[node name="Slot_02" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+icon_texture = ExtResource("9_swamp")
+quantity_text = "8"
+
+[node name="Slot_03" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+icon_texture = ExtResource("10_fire")
+quantity_text = "5"
+
+[node name="Slot_04" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+icon_texture = ExtResource("11_book")
+quantity_text = "1"
+
+[node name="Slot_05" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_06" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_07" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_08" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_09" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_10" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_11" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_12" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_13" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_14" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="Slot_15" parent="BookFrame/LeftWing/LeftContent/MaterialGrid" instance=ExtResource("3_slot")]
+layout_mode = 2
+
+[node name="RightWing" type="Control" parent="BookFrame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+pivot_offset = Vector2(720, 400)
+mouse_filter = 2
+
+[node name="BookRoughPaperRight" type="TextureRect" parent="BookFrame/RightWing"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 720.0
+offset_top = -64.0
+offset_right = 1544.0
+offset_bottom = 864.0
+mouse_filter = 2
+texture = SubResource("AtlasTexture_right")
+expand_mode = 1
+
+[node name="RightContent" type="Control" parent="BookFrame/RightWing"]
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+
+[node name="CloseButton" type="Button" parent="BookFrame/RightWing/RightContent"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1344.0
+offset_top = 42.0
+offset_right = 1392.0
+offset_bottom = 90.0
+tooltip_text = "Đóng túi (ESC)"
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.305882, 0.215686, 0.129412, 1)
+theme_override_colors/font_pressed_color = Color(0.121569, 0.078431, 0.043137, 1)
+theme_override_colors/font_hover_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_colors/font_focus_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_fonts/font = ExtResource("5_title")
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clear")
+text = "✕"
+flat = true
+
+[node name="PreviewBox" type="Panel" parent="BookFrame/RightWing/RightContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 300)
+layout_mode = 0
+offset_left = 928.0
+offset_top = 74.0
+offset_right = 1228.0
+offset_bottom = 374.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_preview")
+
+[node name="PreviewArtwork" type="TextureRect" parent="BookFrame/RightWing/RightContent/PreviewBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_amber")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DescriptionArea" type="Control" parent="BookFrame/RightWing/RightContent"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 788.0
+offset_top = 404.0
+offset_right = 1368.0
+offset_bottom = 694.0
+mouse_filter = 2
+
+[node name="DescriptionColumn" type="VBoxContainer" parent="BookFrame/RightWing/RightContent/DescriptionArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="ItemTitle" type="Label" parent="BookFrame/RightWing/RightContent/DescriptionArea/DescriptionColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_colors/font_shadow_color = Color(1, 0.965, 0.878, 0.42)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("5_title")
+theme_override_font_sizes/font_size = 48
+text = "Hổ Phách Rừng"
+horizontal_alignment = 1
+
+[node name="BadgeCenter" type="CenterContainer" parent="BookFrame/RightWing/RightContent/DescriptionArea/DescriptionColumn"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DropLocationBadge" type="PanelContainer" parent="BookFrame/RightWing/RightContent/DescriptionArea/DescriptionColumn/BadgeCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="DropLocationLabel" type="Label" parent="BookFrame/RightWing/RightContent/DescriptionArea/DescriptionColumn/BadgeCenter/DropLocationBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.243137, 0.172549, 0.101961, 1)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 20
+text = "Vị trí rơi: Rừng Rậm · Quái rừng & Rương"
+
+[node name="EffectLabel" type="Label" parent="BookFrame/RightWing/RightContent/DescriptionArea/DescriptionColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.247059, 0.207843, 1)
+theme_override_constants/line_spacing = 9
+theme_override_fonts/font = ExtResource("6_body")
+theme_override_font_sizes/font_size = 24
+text = "Nguyên liệu kết tinh sinh khí của Rừng Rậm. Rơi từ quái rừng (Thỏ, Ong, Lợn rừng, Sói đêm…) ở bất kỳ map nào và từ rương ở Rừng Rậm. Dùng để nâng cấp kỹ năng vũ khí."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="FooterHintLabel" type="Label" parent="BookFrame/RightWing/RightContent"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 778.0
+offset_top = 720.0
+offset_right = 1378.0
+offset_bottom = 752.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.305882, 0.215686, 0.129412, 1)
+theme_override_fonts/font = ExtResource("6_body")
+theme_override_font_sizes/font_size = 17
+text = "[Chuột trái] Chọn vật phẩm   •   [B] Đóng túi"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SkillTreePage" parent="BookFrame" instance=ExtResource("4_skills")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+
+[node name="BookFlipOverlay" type="Control" parent="BookFrame"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+
+[node name="LeftFoldShade" type="ColorRect" parent="BookFrame/BookFlipOverlay"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 14.0
+offset_right = 720.0
+offset_bottom = 766.0
+mouse_filter = 2
+color = Color(0.22, 0.16, 0.1, 0)
+
+[node name="RightFoldShade" type="ColorRect" parent="BookFrame/BookFlipOverlay"]
+layout_mode = 0
+offset_left = 720.0
+offset_top = 14.0
+offset_right = 1408.0
+offset_bottom = 766.0
+mouse_filter = 2
+color = Color(0.2, 0.15, 0.1, 0)
+
+[node name="FlipLeaf0" type="Panel" parent="BookFrame/BookFlipOverlay"]
+visible = false
+layout_mode = 0
+offset_left = 720.0
+offset_top = 14.0
+offset_right = 1380.0
+offset_bottom = 766.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_leaf")
+
+[node name="FlipLeaf1" type="Panel" parent="BookFrame/BookFlipOverlay"]
+visible = false
+layout_mode = 0
+offset_left = 720.0
+offset_top = 14.0
+offset_right = 1380.0
+offset_bottom = 766.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_leaf")

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="ring-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF1C4" />
+      <stop offset="35%" stop-color="#E6BA5C" />
+      <stop offset="72%" stop-color="#9A6D2C" />
+      <stop offset="100%" stop-color="#4A3318" />
+    </linearGradient>
+    <linearGradient id="ring-bevel" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4A3318" />
+      <stop offset="50%" stop-color="#E0B454" />
+      <stop offset="100%" stop-color="#FFF5D6" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer dark ink ring (r=60 outer, r=48 transparent inner aperture) -->
+  <path fill-rule="evenodd" fill="#1E130B" d="M 64,4 A 60,60 0 1,1 63.95,4 Z M 64,16 A 48,48 0 1,0 64.05,16 Z" />
+  <!-- Sculpted antique gold bezel band -->
+  <path fill-rule="evenodd" fill="url(#ring-gold)" d="M 64,6.5 A 57.5,57.5 0 1,1 63.95,6.5 Z M 64,14 A 50,50 0 1,0 64.05,14 Z" />
+  <!-- Concentric engraved rim lines -->
+  <circle cx="64" cy="64" r="55" fill="none" stroke="url(#ring-bevel)" stroke-width="1.2" opacity="0.9" />
+  <circle cx="64" cy="64" r="49.5" fill="none" stroke="#1E130B" stroke-width="1.5" />
+  <circle cx="64" cy="64" r="48.5" fill="none" stroke="#FFF1C4" stroke-width="0.9" opacity="0.7" />
+
+  <!-- Cardinal diamond studs matching frame_player_ring.png -->
+  <polygon points="64,0 71,10 64,20 57,10" fill="url(#ring-gold)" stroke="#1E130B" stroke-width="1.4" />
+  <polygon points="64,3 67.5,10 64,16 60.5,10" fill="#FFF3CC" opacity="0.72" />
+
+  <polygon points="64,108 71,118 64,128 57,118" fill="url(#ring-gold)" stroke="#1E130B" stroke-width="1.4" />
+  <polygon points="64,111 67.5,118 64,124 60.5,118" fill="#CFA04C" opacity="0.72" />
+
+  <polygon points="0,64 10,57 20,64 10,71" fill="url(#ring-gold)" stroke="#1E130B" stroke-width="1.4" />
+  <polygon points="3,64 10,60.5 16,64 10,67.5" fill="#FFF3CC" opacity="0.72" />
+
+  <polygon points="108,64 118,57 128,64 118,71" fill="url(#ring-gold)" stroke="#1E130B" stroke-width="1.4" />
+  <polygon points="111,64 118,60.5 124,64 118,67.5" fill="#CFA04C" opacity="0.72" />
+
+  <!-- Subtle diagonal rivets -->
+  <circle cx="25.8" cy="25.8" r="2.2" fill="#FFF1C4" stroke="#1E130B" stroke-width="0.8" />
+  <circle cx="102.2" cy="25.8" r="2.2" fill="#E6BA5C" stroke="#1E130B" stroke-width="0.8" />
+  <circle cx="25.8" cy="102.2" r="2.2" fill="#E6BA5C" stroke="#1E130B" stroke-width="0.8" />
+  <circle cx="102.2" cy="102.2" r="2.2" fill="#B07D2A" stroke="#1E130B" stroke-width="0.8" />
+</svg>

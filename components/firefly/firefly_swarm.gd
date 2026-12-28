@@ -22,7 +22,6 @@ const SAVE_SECTION := "forest_night"
 const SAVE_KEY := "has_swarm"
 const POOL_COLOR := Color(1.0, 0.78, 0.4, 0.3)
 const CHILL := Color(0.66, 0.86, 1.0)
-const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 const FOXY_LIFT := preload("res://components/firefly/foxy_lift.gd")
 
 @export var max_count := 8
@@ -499,9 +498,7 @@ func _seep() -> void:
 	_seep_show += dark_tick
 	if _seep_show < 1.2:
 		return
-	var dn := DAMAGE_NUMBERS.of(get_tree())
-	if dn:
-		dn.call("pop", _player.global_position + Vector3.UP * 2.2, float(_seep_sum), "-", CHILL, 17, 77001)
+	get_tree().call_group("hud", "pop_damage", _player.global_position + Vector3.UP * 2.2, float(_seep_sum), "-", CHILL, 17, 77001)
 	_seep_sum = 0
 	_seep_show = 0.0
 

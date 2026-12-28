@@ -31,9 +31,11 @@ var _t := 0.0
 var _pop := 0.0
 ## Foxy đang đứng trong vùng, chờ kích hoạt
 var _waiting: Node3D
+var _gm: Node
 
 
 func _ready() -> void:
+	_gm = get_tree().root.get_node_or_null("GameManager")
 	add_to_group("checkpoint")
 	add_to_group("highlightable")
 	body_entered.connect(_on_body_entered)
@@ -68,7 +70,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	if not is_instance_valid(_waiting) or is_current():
 		_waiting = null
-	elif not LoadingScreen.is_open() and _sees(_waiting):
+	elif not (_gm != null and _gm.call("is_loading_open")) and _sees(_waiting):
 		activate(_waiting)
 
 

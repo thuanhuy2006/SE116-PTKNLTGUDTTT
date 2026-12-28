@@ -41,11 +41,12 @@ func _run() -> void:
 	set_meta("warmup_test", true)
 	change_scene_to_file(LEVEL)
 	await frames(2)
+	var gm := root.get_node("GameManager")
 	var lv := current_scene
-	var ls := LoadingScreen.current()
+	var ls: LoadingScreen = gm.call("current_loading_screen")
 	check("warming", ShaderWarmup.is_running() and lv.get_node_or_null("ShaderWarmup") != null)
 	check("paused_while_warming", paused)
-	check("loading_screen_shown", ls != null and ls.hold_count() > 0 and ls._root.modulate.a > 0.99)
+	check("loading_screen_shown", ls != null and int(gm.call("loading_hold_count")) > 0 and ls.get_fade_alpha() > 0.99)
 	var cam := root.get_viewport().get_camera_3d()
 	check("warm_camera_current", cam != null and cam.name == "WarmCamera" and cam.global_position.y > 1000.0)
 	var waited := 0
@@ -61,12 +62,12 @@ func _run() -> void:
 	var p := lv.get("player") as Node
 	var pcam := root.get_viewport().get_camera_3d()
 	check("camera_back_to_player", pcam != null and p != null and p.is_ancestor_of(pcam), str(pcam))
-	check("loading_released", ls == null or not is_instance_valid(ls) or ls.hold_count() == 0)
-	check("progress_full", ls == null or not is_instance_valid(ls) or ls.progress() > 0.99)
+	check("loading_released", int(gm.call("loading_hold_count")) == 0)
+	check("progress_full", not bool(gm.call("is_loading_open")) or float(gm.call("loading_progress")) > 0.99)
 	var t0 := Time.get_ticks_msec()
-	while LoadingScreen.is_open() and Time.get_ticks_msec() - t0 < 8000:
+	while bool(gm.call("is_loading_open")) and Time.get_ticks_msec() - t0 < 8000:
 		await process_frame
-	check("loading_closed", not LoadingScreen.is_open(), "%d ms" % (Time.get_ticks_msec() - t0))
+	check("loading_closed", not bool(gm.call("is_loading_open")), "%d ms" % (Time.get_ticks_msec() - t0))
 	check("kept_for_map", ShaderWarmup._keep_group != "" and ShaderWarmup._keep.has(LEVEL), ShaderWarmup._keep_group)
 
 	# ---- vật đang ẩn vẫn được gom: thêm một node ẩn với vật liệu riêng rồi vẽ lại
@@ -130,7 +131,7 @@ func _run() -> void:
 
 	# ---- split (điện thoại): màn tải chỉ chờ phần cần ngay, phần còn lại vẽ dần SAU khi màn tải đóng (khi bật)
 	set_meta("warmup_split_test", true)
-	var sp_ls := LoadingScreen.open(lv, 0.0)
+	gm.call("open_loading", 0.0, LEVEL)
 	var sw := ShaderWarmup.new()
 	sw.name = "SplitWarm"
 	sw.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -159,7 +160,7 @@ func _run() -> void:
 	var enq := ShaderWarmup.enqueue(extra)
 	later_n = sw._later.size()
 	check("enqueue_adds_to_background", enq and sw._later.back().get("mat") == em, str(later_n))
-	sp_ls.release()
+	gm.call("release_loading")
 	var t1 := Time.get_ticks_msec()
 	while is_instance_valid(sw) and Time.get_ticks_msec() - t1 < 60000:
 		await process_frame

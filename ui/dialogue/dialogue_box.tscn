@@ -1,0 +1,446 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/dialogue/dialogue_box.gd" id="1_box"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="2_body"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="3_bold"]
+[ext_resource type="Shader" path="res://ui/components/circle_mask.gdshader" id="4_mask"]
+[ext_resource type="Texture2D" path="res://assets/ui/portraits/foxy.png" id="5_foxy"]
+[ext_resource type="Texture2D" path="res://assets/ui/dialogue/frame_portrait_ring.svg" id="6_ring"]
+[ext_resource type="Texture2D" path="res://assets/ui/dialogue/leaf_sprig.svg" id="7_leaf"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_paper"]
+bg_color = Color(0.953, 0.906, 0.788, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.43, 0.29, 0.165, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 10
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="Gradient" id="Gradient_grain_top"]
+colors = PackedColorArray(0.62, 0.48, 0.3, 0.14, 0.62, 0.48, 0.3, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_grain_top"]
+gradient = SubResource("Gradient_grain_top")
+width = 8
+height = 32
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="Gradient_grain_bot"]
+colors = PackedColorArray(0.62, 0.48, 0.3, 0, 0.62, 0.48, 0.3, 0.16)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_grain_bot"]
+gradient = SubResource("Gradient_grain_bot")
+width = 8
+height = 32
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inner_gold"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.812, 0.635, 0.333, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="FontVariation" id="FontVariation_body_bold"]
+base_font = ExtResource("2_body")
+variation_embolden = 0.26
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait_shadow"]
+bg_color = Color(0, 0, 0, 0.36)
+corner_radius_top_left = 66
+corner_radius_top_right = 66
+corner_radius_bottom_right = 66
+corner_radius_bottom_left = 66
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fallback_disc"]
+bg_color = Color(0.42, 0.28, 0.18, 1)
+corner_radius_top_left = 54
+corner_radius_top_right = 54
+corner_radius_bottom_right = 54
+corner_radius_bottom_left = 54
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_circle_mask"]
+shader = ExtResource("4_mask")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ribbon"]
+content_margin_left = 22.0
+content_margin_top = 4.0
+content_margin_right = 22.0
+content_margin_bottom = 5.0
+bg_color = Color(0.545, 0.357, 0.165, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.69, 0.361, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 5
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bubble"]
+content_margin_left = 14.0
+content_margin_top = 7.0
+content_margin_right = 14.0
+content_margin_bottom = 9.0
+bg_color = Color(0.98, 0.941, 0.843, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.416, 0.278, 0.149, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[node name="DialogueBox" type="CanvasLayer"]
+layer = 60
+script = ExtResource("1_box")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Frame" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -176.0
+offset_right = 410.0
+offset_bottom = -26.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Paper" type="Panel" parent="Root/Frame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+
+[node name="TopGrain" type="TextureRect" parent="Root/Frame"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 5.0
+offset_top = 5.0
+offset_right = -5.0
+offset_bottom = 35.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_grain_top")
+expand_mode = 1
+
+[node name="BottomGrain" type="TextureRect" parent="Root/Frame"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = -35.0
+offset_right = -5.0
+offset_bottom = -5.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_grain_bot")
+expand_mode = 1
+
+[node name="InnerBorder" type="Panel" parent="Root/Frame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 9.0
+offset_right = -9.0
+offset_bottom = -9.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_inner_gold")
+
+[node name="Text" type="RichTextLabel" parent="Root/Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 82.0
+offset_top = 32.0
+offset_right = -34.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.239, 0.169, 0.102, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("2_body")
+theme_override_fonts/bold_font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/normal_font_size = 20
+theme_override_font_sizes/bold_font_size = 20
+bbcode_enabled = true
+text = "Ánh sáng cổ thụ đang yếu dần... Chúng ta cần tìm [b][color=#7c4712]Hổ Phách Rừng[/color][/b] trước khi màn đêm buông xuống!"
+scroll_active = false
+
+[node name="Arrow" type="Label" parent="Root/Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -38.0
+offset_top = -36.0
+offset_right = -18.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.43, 0.29, 0.165, 1)
+theme_override_fonts/font = ExtResource("2_body")
+theme_override_font_sizes/font_size = 17
+text = "▼"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LeavesTopRight" type="TextureRect" parent="Root/Frame"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -96.0
+offset_top = -54.0
+offset_right = 44.0
+offset_bottom = 51.0
+grow_horizontal = 0
+rotation = -0.14
+pivot_offset = Vector2(70, 52)
+mouse_filter = 2
+texture = ExtResource("7_leaf")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LeavesRightEdge" type="TextureRect" parent="Root/Frame"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -46.0
+offset_top = -102.0
+offset_right = 78.0
+offset_bottom = -9.0
+grow_horizontal = 0
+grow_vertical = 0
+rotation = 1.48
+pivot_offset = Vector2(62, 46)
+mouse_filter = 2
+texture = ExtResource("7_leaf")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LeavesBottomLeft" type="TextureRect" parent="Root/Frame"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -46.0
+offset_right = 132.0
+offset_bottom = 44.0
+grow_vertical = 0
+rotation = 2.98
+pivot_offset = Vector2(60, 45)
+mouse_filter = 2
+texture = ExtResource("7_leaf")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Portrait" type="Control" parent="Root/Frame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -78.0
+offset_top = 3.0
+offset_right = 54.0
+offset_bottom = 135.0
+mouse_filter = 2
+
+[node name="Shadow" type="Panel" parent="Root/Frame/Portrait"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 130.0
+offset_bottom = 135.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait_shadow")
+
+[node name="FallbackDisc" type="Panel" parent="Root/Frame/Portrait"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 118.0
+offset_bottom = 118.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_fallback_disc")
+
+[node name="FallbackGlyph" type="Label" parent="Root/Frame/Portrait"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 118.0
+offset_bottom = 118.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.96)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.35)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("3_bold")
+theme_override_font_sizes/font_size = 46
+text = "F"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PortraitArt" type="TextureRect" parent="Root/Frame/Portrait"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_circle_mask")
+layout_mode = 0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 118.0
+offset_bottom = 118.0
+mouse_filter = 2
+texture = ExtResource("5_foxy")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="RingFrame" type="TextureRect" parent="Root/Frame/Portrait"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_ring")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Ribbon" type="PanelContainer" parent="Root/Frame"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 68.0
+offset_top = -22.0
+offset_right = 188.0
+offset_bottom = 14.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ribbon")
+
+[node name="SpeakerName" type="Label" parent="Root/Frame/Ribbon"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.965, 0.878, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.45)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = ExtResource("3_bold")
+theme_override_font_sizes/font_size = 19
+text = "Foxy"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Bubble" type="Control" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 420.0
+offset_top = 180.0
+offset_right = 420.0
+offset_bottom = 180.0
+mouse_filter = 2
+
+[node name="BubblePanel" type="PanelContainer" parent="Root/Bubble"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 200.0
+offset_bottom = 60.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bubble")
+
+[node name="BubbleVBox" type="VBoxContainer" parent="Root/Bubble/BubblePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="BubbleName" type="Label" parent="Root/Bubble/BubblePanel/BubbleVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.55, 0.34, 0.14, 1)
+theme_override_fonts/font = ExtResource("3_bold")
+theme_override_font_sizes/font_size = 13
+text = "Sylph"
+
+[node name="BubbleText" type="RichTextLabel" parent="Root/Bubble/BubblePanel/BubbleVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.184, 0.125, 0.078, 1)
+theme_override_fonts/normal_font = ExtResource("2_body")
+theme_override_fonts/bold_font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/normal_font_size = 16
+theme_override_font_sizes/bold_font_size = 16
+bbcode_enabled = true
+text = "Hãy đi theo ánh sáng!"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="BubbleTail" type="Polygon2D" parent="Root/Bubble"]
+unique_name_in_owner = true
+position = Vector2(40, 58)
+color = Color(0.98, 0.941, 0.843, 0.97)
+polygon = PackedVector2Array(0, 0, 16, 0, 6, 12)

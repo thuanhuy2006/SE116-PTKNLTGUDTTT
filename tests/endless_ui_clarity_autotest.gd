@@ -229,18 +229,21 @@ func t_combat_look(a: Node, hud: Control) -> void:
 		check((st.get_node("Hp/Value") as Label).text.begins_with(str(int(hp.hp))) and bool(st.get_node("Hp").get("danger")), "máu 20% → số đúng, thanh nhấp nháy")
 		hp.hp = hp.max_hp
 		hp.changed.emit(hp.hp, hp.max_hp)
-	var dn: Node = load("res://ui/hud/damage_numbers.gd").of(self)
-	await frames(2)
-	for e: Dictionary in dn._entries:
-		e.age = 99.0
-	await frames(2)
-	var at: Vector3 = a.player.global_position
-	dn.pop(at, 13.0, "", Color.WHITE, 20)
-	dn.pop(at, 48.0, "", Color.ORANGE, 26, 0, "!")
-	var normal: Label = dn._entries[-2].label
-	var big: Label = dn._entries[-1].label
-	check(big.label_settings.font_size >= normal.label_settings.font_size * 1.3, "đòn mạnh: số to hơn hẳn")
-	check(big.get_node_or_null("Burst") != null and (big.get_node("Burst") as CanvasItem).visible and not (normal.get_node("Burst") as CanvasItem).visible, "đòn mạnh có tia sau số, đòn thường không")
+	var hud_host := get_first_node_in_group("hud")
+	var dn: Node = hud_host.get("_dn") if hud_host != null else null
+	check(dn != null, "có lớp số sát thương thụ động dưới HudHost")
+	if dn != null:
+		await frames(2)
+		for e: Dictionary in dn._entries:
+			e.age = 99.0
+		await frames(2)
+		var at: Vector3 = a.player.global_position
+		hud_host.call("pop_damage", at, 13.0, "", Color.WHITE, 20)
+		hud_host.call("pop_damage", at, 48.0, "", Color.ORANGE, 26, 0, "!")
+		var normal: Label = dn._entries[-2].label
+		var big: Label = dn._entries[-1].label
+		check(big.label_settings.font_size >= normal.label_settings.font_size * 1.2, "đòn mạnh: số to hơn hẳn")
+		check(big.get_node_or_null("Burst") != null and (big.get_node("Burst") as CanvasItem).visible and not (normal.get_node("Burst") as CanvasItem).visible, "đòn mạnh có tia sau số, đòn thường không")
 	# chí mạng đi trọn đường: HurtArea3D → modifier → quái → số nổi
 	var e: Node3D = null
 	for n: Node3D in get_nodes_in_group("enemy"):

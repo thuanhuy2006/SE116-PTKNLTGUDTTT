@@ -214,7 +214,8 @@ var _enter_cnt := {}
 func _on_load_node_added(n: Node) -> void:
 	n.ready.connect(_on_load_node_ready.bind(n), CONNECT_ONE_SHOT)
 	var now := Time.get_ticks_usec()
-	var tr: Array = LoadingScreen.trace
+	var gm := get_node_or_null("/root/GameManager")
+	var tr: Array = gm.get("loading_trace") if gm != null else []
 	if not tr.is_empty() and str(tr[-1][1]) == "tạo node" and _ready_last > 0:
 		var key := (n.get_script() as Script).resource_path.get_file() if n.get_script() != null else n.get_class()
 		var edt := (now - _ready_last) / 1000.0
@@ -234,7 +235,8 @@ func _on_load_node_added(n: Node) -> void:
 
 func _on_load_node_ready(n: Node) -> void:
 	var now := Time.get_ticks_usec()
-	var tr: Array = LoadingScreen.trace
+	var gm := get_node_or_null("/root/GameManager")
+	var tr: Array = gm.get("loading_trace") if gm != null else []
 	if tr.is_empty() or str(tr[-1][1]) != "tạo node":   # chỉ đo trong lúc các node của màn chạy _ready
 		_ready_last = now
 		return
@@ -305,10 +307,11 @@ func _run() -> void:
 	if _param("loadprof") != "":   # `loadprof=1`: đo _ready từng node lúc vào màn, in các node lâu nhất
 		tree.node_added.connect(_on_load_node_added)
 		tree.set_meta(&"occ_prof", true)
-	LoadingScreen.change_scene(tree, path)
+	if gm != null:
+		gm.call("change_scene_with_loading", path)
 	var limit := Time.get_ticks_msec() + 900000
 	while Time.get_ticks_msec() < limit:
-		if tree.current_scene is Level and not LoadingScreen.is_open():
+		if tree.current_scene is Level and not (gm != null and bool(gm.call("is_loading_open"))):
 			break
 		await tree.process_frame
 	_scene = tree.current_scene
@@ -483,7 +486,8 @@ func _run() -> void:
 				ls.append("%s(%d)" % [c.name, c.find_children("*", "CanvasItem", true, false).size()])
 		_out("lớp 2D: " + ", ".join(ls))
 	_out("map %d vào màn %.1f s · vẽ trước %s" % [map_index, (Time.get_ticks_msec() - t0) / 1000.0, str(load("res://components/perf/shader_warmup.gd").get("last_stats"))])
-	var tr: Array = LoadingScreen.trace
+	var gm_tr := tree.root.get_node_or_null("GameManager")
+	var tr: Array = gm_tr.get("loading_trace") if gm_tr != null else []
 	var phases := []
 	for i in range(1, tr.size()):
 		phases.append("%s %.1f" % [tr[i][1], (int(tr[i][0]) - int(tr[i - 1][0])) / 1000.0])
@@ -621,7 +625,8 @@ func _run() -> void:
 			(_foxy as Node3D).global_position = gate.global_position + Vector3(0.0, 0.3, 0.0)
 			while get_tree().current_scene == from and Time.get_ticks_msec() - tg < 30000:
 				await get_tree().process_frame
-			while LoadingScreen.is_open() and Time.get_ticks_msec() - tg < 90000:
+			var gm_p := get_tree().root.get_node_or_null("GameManager")
+			while gm_p != null and bool(gm_p.call("is_loading_open")) and Time.get_ticks_msec() - tg < 90000:
 				await get_tree().process_frame
 			var sc := get_tree().current_scene
 			_out("qua cổng %s → %s sau %.1f s" % [_param("portal"), sc.scene_file_path.get_file() if sc != null else "-",

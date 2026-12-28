@@ -126,14 +126,17 @@ func _warmup() -> void:
 		return
 	if tree.has_meta(&"no_warmup"):
 		return
-	var ls := LoadingScreen.open(self, 0.0)
-	var base := ls.progress()
+	var gm := tree.root.get_node_or_null("GameManager")
+	if gm != null:
+		gm.call("open_loading", 0.0, scene_file_path)
+	var base: float = float(gm.call("loading_progress")) if gm != null else 0.0
 	var was_paused := tree.paused
 	tree.paused = true
 	var settings := tree.root.get_node_or_null("SettingsManager")
 	var split: bool = settings != null and bool(settings.call("is_mobile")) and not tree.has_meta(&"warmup_full")
 	tree.call_group(&"camera_occlusion_controller", &"prepare", split)
-	LoadingScreen.mark("lưới vật che")
+	if gm != null:
+		gm.call("loading_mark", "lưới vật che")
 	var am := tree.root.get_node_or_null("AudioManager")
 	if am and am.has_method("prepare_sfx"):
 		am.call("prepare_sfx", split)
@@ -147,13 +150,16 @@ func _warmup() -> void:
 			_load_left = kinds.filter(func(k: Dictionary) -> bool: return not first.has(k))
 			kinds = first
 		samples = _make_ready(kinds)
-	LoadingScreen.mark("nạp quái của Giai đoạn")
+	if gm != null:
+		gm.call("loading_mark", "nạp quái của Giai đoạn")
 	await ShaderWarmup.warm(self, func(t: float) -> void:
-		ls.report(base + (1.0 - base) * t), "endless", split, samples, [[Vector3(0.0, 2.0, 0.0), 40.0]])
+		if gm != null:
+			gm.call("report_loading", base + (1.0 - base) * t), "endless", split, samples, [[Vector3(0.0, 2.0, 0.0), 40.0]])
 	for n in samples:
 		n.queue_free()
 	tree.paused = was_paused
-	ls.release()
+	if gm != null:
+		gm.call("release_loading")
 	_load_rest()
 	_load_boss_set()
 

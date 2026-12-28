@@ -107,6 +107,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if not Engine.is_editor_hint() and is_inside_tree():
+		_gm = get_tree().root.get_node_or_null("GameManager")
 	material = lite_swap(material)
 	rebuild()
 
@@ -172,6 +174,8 @@ func _build_meshes() -> void:
 		_make_chunk(c0.x, c0.y)
 	_pending = near
 	var tree := get_tree() if is_inside_tree() else null
+	if _gm == null and tree != null:
+		_gm = tree.root.get_node_or_null("GameManager")
 	if not _pending.is_empty() and tree != null and not tree.process_frame.is_connected(_stream_step):
 		tree.process_frame.connect(_stream_step)
 
@@ -191,6 +195,7 @@ static var stream_force := -1   # test: 1 = luôn dựng dần, 0 = không, −1
 var _pending: Array = []        # Vector2i mảng chưa dựng
 var _last_stream_focus: Array = []
 var _stream_wait_t: float = 0.0
+var _gm: Node = null
 
 
 func _stream_wanted() -> bool:
@@ -245,7 +250,7 @@ func _stream_step() -> void:
 	if _pending.is_empty():
 		get_tree().process_frame.disconnect(_stream_step)
 		return
-	if LoadingScreen.is_open():
+	if is_instance_valid(_gm) and bool(_gm.call(&"is_loading_open")):
 		return
 	_stream_tick += 1
 	if _stream_tick % STREAM_EVERY != 0:   # xét mỗi vài khung (trên điện thoại vòng xét ~0,3 ms)

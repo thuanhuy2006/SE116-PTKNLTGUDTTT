@@ -1,4 +1,5 @@
-extends "res://ui/endless/endless_modal_base.gd"
+class_name EndlessReviveModal
+extends EndlessModalBase
 
 ## Hồi sinh bằng Vàng (bậc giá 5 → 20 → 40 → 80, hồi 50% Máu Tối Đa + bất tử 3s). Bỏ cuộc lúc còn đủ Vàng thì hỏi lại
 ## một lần (nút Hồi sinh ngay cạnh, dễ bấm nhầm); không đủ Vàng thì kết thúc luôn.

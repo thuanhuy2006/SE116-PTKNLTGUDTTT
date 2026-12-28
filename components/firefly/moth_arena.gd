@@ -410,9 +410,7 @@ func foxy_struck(from: Vector3, damage: int, part: float, smother: float, light 
 		sw.dim(part, from + Vector3.UP * 1.2)
 		if smother > 0.0:
 			sw.smother = smother
-	var dn := ForestEnemy.DAMAGE_NUMBERS.of(get_tree())
-	if dn:
-		dn.call("text", _player.global_position + Vector3.UP * 2.6, "Mất ánh sáng!", NightMoth.DUST, 20)
+	get_tree().call_group("hud", "pop_text", _player.global_position + Vector3.UP * 2.6, "Mất ánh sáng!", NightMoth.DUST, 20)
 
 
 func _ppos() -> Vector3:

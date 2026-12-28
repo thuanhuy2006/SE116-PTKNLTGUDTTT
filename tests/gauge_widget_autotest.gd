@@ -172,6 +172,16 @@ func _section_defaults(packed: PackedScene) -> void:
 	check(overlay != null and overlay.get_index() == 4
 		and overlay.mouse_filter == Control.MOUSE_FILTER_IGNORE and not overlay.visible,
 		"BorderOverlay ở index 4, mouse_filter = IGNORE, ẩn mặc định khi right_corner_radius == 0")
+	var sheen := fill.get_node_or_null("FullSheen") as TextureRect
+	var spark := gauge.get_node_or_null("FullSpark") as TextureRect
+	check(sheen != null and not sheen.visible and sheen.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"Fill/FullSheen dựng sẵn trong scene, ẩn mặc định, IGNORE")
+	check(spark != null and spark.get_index() == 5 and not spark.visible
+		and spark.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and spark.texture != null and spark.texture.resource_path == "res://assets/ui/icon-gauge-spark.svg",
+		"FullSpark dựng sẵn ở index 5 dùng icon-gauge-spark.svg, ẩn mặc định, IGNORE")
+	var gw_src := FileAccess.get_file_as_string("res://ui/components/gauge_widget.gd")
+	check(not gw_src.contains("add_child"), "gauge_widget.gd không tạo node động bằng add_child")
 
 	print("    [1b] màu áp lên node + stylebox track theo mặc định")
 	check(fill.color.is_equal_approx(Color("#E53935")), "Fill color = fill_color")
@@ -700,4 +710,16 @@ func _section_light_gradient(packed: PackedScene) -> void:
 		and dmg.size.x <= GEOM_EPS
 		and gauge.get("enable_damage_animation") == true,
 		"set_preview_value(45, 100) cập nhật giá trị và readout mà không kích hoạt DamageFill hay tắt animation")
+	gauge.set("glow_when_full", true)
+	gauge.call("set_value", 100.0, 100.0)
+	gauge.set("full_effect", 3)
+	gauge.set("glow_color", Color(0.4, 0.9, 1.0, 0.9))
+	await frames(1)
+	var spark_node := gauge.get_node("FullSpark") as TextureRect
+	check(spark_node.visible and spark_node.modulate.r < 0.6 and spark_node.modulate.b > 0.8,
+		"setter full_effect = 3 và glow_color cập nhật live trên FullSpark")
+	gauge.set("full_effect", 1)
+	await frames(1)
+	check(not spark_node.visible and (fill.get_node("FullSheen") as TextureRect).visible,
+		"setter full_effect = 1 chuyển live sang FullSheen")
 	gauge.free()

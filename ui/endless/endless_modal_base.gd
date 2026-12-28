@@ -1,3 +1,4 @@
+class_name EndlessModalBase
 extends Control
 
 ## Lớp nền cho mọi modal của Chế độ Vô Tận (Chọn Vũ khí, Chọn Lõi/Echo, Shop, Hồi sinh, Tổng kết).

@@ -1,0 +1,807 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/inventory/skill_tree_page.gd" id="1_page"]
+[ext_resource type="PackedScene" path="res://ui/inventory/skill_node_card.tscn" id="2_card"]
+[ext_resource type="PackedScene" path="res://ui/components/primary_action_button.tscn" id="3_primary"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="4_title"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="5_body"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-lock.svg" id="6_lock"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_amber.webp" id="7_amber"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_sand_gem.webp" id="8_sand"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_swamp_scale.webp" id="9_swamp"]
+[ext_resource type="Texture2D" path="res://assets/ui/materials/mat_fire_stone.webp" id="10_fire"]
+[ext_resource type="Texture2D" path="res://assets/ui/skills/sword_basic.webp" id="11_sw_basic"]
+[ext_resource type="Texture2D" path="res://assets/ui/skills/sword_e.webp" id="12_sw_e"]
+[ext_resource type="Texture2D" path="res://assets/ui/skills/sword_hold.webp" id="13_sw_hold"]
+[ext_resource type="Texture2D" path="res://assets/ui/skills/sword_ult.webp" id="14_sw_ult"]
+[ext_resource type="Texture2D" path="res://assets/ui/skills/sword_dash.webp" id="15_sw_dash"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_active"]
+bg_color = Color(0.952941, 0.917647, 0.839216, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.227451, 0.168627, 0.109804, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_unlocked"]
+bg_color = Color(0.55, 0.46, 0.33, 0.28)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.227451, 0.168627, 0.109804, 0.35)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_locked"]
+bg_color = Color(0.721569, 0.67451, 0.584314, 0.45)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.227451, 0.168627, 0.109804, 0.3)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_clear"]
+
+[sub_resource type="FontVariation" id="FontVariation_body_bold"]
+base_font = ExtResource("5_body")
+variation_embolden = 0.26
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.42, 0.33, 0.22, 0.24)
+corner_radius_top_left = 21
+corner_radius_top_right = 21
+corner_radius_bottom_right = 21
+corner_radius_bottom_left = 21
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_track"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+bg_color = Color(0.42, 0.33, 0.22, 0.18)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_grab"]
+bg_color = Color(0.42, 0.31, 0.18, 0.72)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_scroll_grab_hi"]
+bg_color = Color(0.55, 0.38, 0.16, 0.92)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="SkillTreePage" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1440.0
+offset_bottom = 800.0
+mouse_filter = 2
+script = ExtResource("1_page")
+tab_active_style = SubResource("StyleBoxFlat_tab_active")
+tab_unlocked_style = SubResource("StyleBoxFlat_tab_unlocked")
+tab_locked_style = SubResource("StyleBoxFlat_tab_locked")
+scroll_track_style = SubResource("StyleBoxFlat_scroll_track")
+scroll_grabber_style = SubResource("StyleBoxFlat_scroll_grab")
+scroll_grabber_hover_style = SubResource("StyleBoxFlat_scroll_grab_hi")
+
+[node name="SkillsHeader" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 62.0
+offset_top = 36.0
+offset_right = 662.0
+offset_bottom = 94.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.231373, 0.164706, 0.101961, 1)
+theme_override_colors/font_shadow_color = Color(1, 0.97, 0.9, 0.5)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("4_title")
+theme_override_font_sizes/font_size = 44
+text = "KỸ NĂNG"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WeaponTabs" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 106.0
+offset_right = 662.0
+offset_bottom = 152.0
+theme_override_constants/separation = 16
+
+[node name="Tab_Sword" type="Button" parent="WeaponTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.227451, 0.168627, 0.109804, 1)
+theme_override_colors/font_pressed_color = Color(0.227451, 0.168627, 0.109804, 1)
+theme_override_colors/font_hover_color = Color(0.227451, 0.168627, 0.109804, 1)
+theme_override_colors/font_focus_color = Color(0.227451, 0.168627, 0.109804, 1)
+theme_override_colors/font_disabled_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_tab_active")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clear")
+text = "Kiếm"
+
+[node name="AccentBar" type="ColorRect" parent="WeaponTabs/Tab_Sword"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -6.0
+offset_right = -10.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.854, 0.596, 0.208, 1)
+
+[node name="LockIcon" type="TextureRect" parent="WeaponTabs/Tab_Sword"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -21.0
+offset_top = 5.0
+offset_right = -6.0
+offset_bottom = 20.0
+grow_horizontal = 0
+mouse_filter = 2
+texture = ExtResource("6_lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Tab_Fan" type="Button" parent="WeaponTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_pressed_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_hover_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_focus_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_disabled_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clear")
+text = "Quạt"
+
+[node name="AccentBar" type="ColorRect" parent="WeaponTabs/Tab_Fan"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -6.0
+offset_right = -10.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.27451, 0.839216, 0.768627, 1)
+
+[node name="LockIcon" type="TextureRect" parent="WeaponTabs/Tab_Fan"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -21.0
+offset_top = 5.0
+offset_right = -6.0
+offset_bottom = 20.0
+grow_horizontal = 0
+mouse_filter = 2
+texture = ExtResource("6_lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Tab_Gun" type="Button" parent="WeaponTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_pressed_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_hover_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_focus_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_disabled_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clear")
+text = "Súng"
+
+[node name="AccentBar" type="ColorRect" parent="WeaponTabs/Tab_Gun"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -6.0
+offset_right = -10.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.545098, 0.85098, 0.305882, 1)
+
+[node name="LockIcon" type="TextureRect" parent="WeaponTabs/Tab_Gun"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -21.0
+offset_top = 5.0
+offset_right = -6.0
+offset_bottom = 20.0
+grow_horizontal = 0
+mouse_filter = 2
+texture = ExtResource("6_lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Tab_Hammer" type="Button" parent="WeaponTabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_pressed_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_hover_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_focus_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_colors/font_disabled_color = Color(0.227451, 0.168627, 0.109804, 0.42)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_tab_locked")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clear")
+text = "Búa"
+
+[node name="AccentBar" type="ColorRect" parent="WeaponTabs/Tab_Hammer"]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -6.0
+offset_right = -10.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(1, 0.478431, 0.227451, 1)
+
+[node name="LockIcon" type="TextureRect" parent="WeaponTabs/Tab_Hammer"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -21.0
+offset_top = 5.0
+offset_right = -6.0
+offset_bottom = 20.0
+grow_horizontal = 0
+mouse_filter = 2
+texture = ExtResource("6_lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TreeRoot" type="Control" parent="."]
+layout_mode = 0
+offset_right = 700.0
+offset_bottom = 780.0
+mouse_filter = 2
+
+[node name="TreeLines" type="Control" parent="TreeRoot"]
+layout_mode = 0
+offset_right = 700.0
+offset_bottom = 780.0
+mouse_filter = 2
+
+[node name="Conn_basic_e" type="Control" parent="TreeRoot/TreeLines"]
+layout_mode = 0
+mouse_filter = 2
+
+[node name="GlowLine" type="Line2D" parent="TreeRoot/TreeLines/Conn_basic_e"]
+visible = false
+points = PackedVector2Array(214, 429, 256, 429, 256, 246, 298, 246)
+width = 11.0
+default_color = Color(0.94902, 0.662745, 0.231373, 0.35)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="MainLine" type="Line2D" parent="TreeRoot/TreeLines/Conn_basic_e"]
+points = PackedVector2Array(214, 429, 256, 429, 256, 246, 298, 246)
+width = 3.5
+default_color = Color(0.352941, 0.27451, 0.196078, 0.8)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="Chevron" type="Label" parent="TreeRoot/TreeLines/Conn_basic_e"]
+layout_mode = 0
+offset_left = 263.0
+offset_top = 230.0
+offset_right = 291.0
+offset_bottom = 260.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.352941, 0.27451, 0.196078, 0.8)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 22
+text = "»"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Conn_basic_hold" type="Control" parent="TreeRoot/TreeLines"]
+layout_mode = 0
+mouse_filter = 2
+
+[node name="GlowLine" type="Line2D" parent="TreeRoot/TreeLines/Conn_basic_hold"]
+visible = false
+points = PackedVector2Array(214, 429, 256, 429, 256, 612, 298, 612)
+width = 11.0
+default_color = Color(0.94902, 0.662745, 0.231373, 0.35)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="MainLine" type="Line2D" parent="TreeRoot/TreeLines/Conn_basic_hold"]
+points = PackedVector2Array(214, 429, 256, 429, 256, 612, 298, 612)
+width = 3.5
+default_color = Color(0.352941, 0.27451, 0.196078, 0.8)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="Chevron" type="Label" parent="TreeRoot/TreeLines/Conn_basic_hold"]
+layout_mode = 0
+offset_left = 263.0
+offset_top = 596.0
+offset_right = 291.0
+offset_bottom = 626.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.352941, 0.27451, 0.196078, 0.8)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 22
+text = "»"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Conn_e_ult" type="Control" parent="TreeRoot/TreeLines"]
+layout_mode = 0
+mouse_filter = 2
+
+[node name="GlowLine" type="Line2D" parent="TreeRoot/TreeLines/Conn_e_ult"]
+visible = false
+points = PackedVector2Array(426, 246, 510, 246)
+width = 11.0
+default_color = Color(0.94902, 0.662745, 0.231373, 0.35)
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="MainLine" type="Line2D" parent="TreeRoot/TreeLines/Conn_e_ult"]
+points = PackedVector2Array(426, 246, 510, 246)
+width = 3.5
+default_color = Color(0.352941, 0.27451, 0.196078, 0.8)
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="Chevron" type="Label" parent="TreeRoot/TreeLines/Conn_e_ult"]
+layout_mode = 0
+offset_left = 454.0
+offset_top = 230.0
+offset_right = 482.0
+offset_bottom = 260.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.352941, 0.27451, 0.196078, 0.8)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 22
+text = "»"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Conn_hold_dash" type="Control" parent="TreeRoot/TreeLines"]
+layout_mode = 0
+mouse_filter = 2
+
+[node name="GlowLine" type="Line2D" parent="TreeRoot/TreeLines/Conn_hold_dash"]
+visible = false
+points = PackedVector2Array(426, 612, 510, 612)
+width = 11.0
+default_color = Color(0.94902, 0.662745, 0.231373, 0.35)
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="MainLine" type="Line2D" parent="TreeRoot/TreeLines/Conn_hold_dash"]
+points = PackedVector2Array(426, 612, 510, 612)
+width = 3.5
+default_color = Color(0.352941, 0.27451, 0.196078, 0.8)
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="Chevron" type="Label" parent="TreeRoot/TreeLines/Conn_hold_dash"]
+layout_mode = 0
+offset_left = 454.0
+offset_top = 596.0
+offset_right = 482.0
+offset_bottom = 626.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.352941, 0.27451, 0.196078, 0.8)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 22
+text = "»"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Node_basic" parent="TreeRoot" instance=ExtResource("2_card")]
+layout_mode = 0
+offset_left = 52.0
+offset_top = 371.0
+offset_right = 248.0
+offset_bottom = 543.0
+node_id = "basic"
+icon_texture = ExtResource("11_sw_basic")
+owned = true
+selected = true
+
+[node name="Node_e" parent="TreeRoot" instance=ExtResource("2_card")]
+layout_mode = 0
+offset_left = 264.0
+offset_top = 188.0
+offset_right = 460.0
+offset_bottom = 360.0
+node_id = "e"
+skill_name = "Vạn Kiếm Quy Tông"
+skill_kind = "Chiến kỹ"
+icon_texture = ExtResource("12_sw_e")
+reachable = true
+affordable = true
+
+[node name="Node_hold" parent="TreeRoot" instance=ExtResource("2_card")]
+layout_mode = 0
+offset_left = 264.0
+offset_top = 554.0
+offset_right = 460.0
+offset_bottom = 726.0
+node_id = "hold"
+skill_name = "Thập Tự Phá Lãng"
+skill_kind = "Trọng kích"
+icon_texture = ExtResource("13_sw_hold")
+reachable = true
+
+[node name="Node_ult" parent="TreeRoot" instance=ExtResource("2_card")]
+layout_mode = 0
+offset_left = 476.0
+offset_top = 188.0
+offset_right = 672.0
+offset_bottom = 360.0
+node_id = "ult"
+skill_name = "Huyễn Hạm Oanh Kích"
+skill_kind = "Tuyệt kỹ"
+icon_texture = ExtResource("14_sw_ult")
+
+[node name="Node_dash" parent="TreeRoot" instance=ExtResource("2_card")]
+layout_mode = 0
+offset_left = 476.0
+offset_top = 554.0
+offset_right = 672.0
+offset_bottom = 726.0
+node_id = "dash"
+skill_name = "Tật Phong Trảm"
+skill_kind = "Tấn công khi lướt"
+icon_texture = ExtResource("15_sw_dash")
+
+[node name="LockNote" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 80.0
+offset_top = 330.0
+offset_right = 640.0
+offset_bottom = 490.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.305882, 0.215686, 0.129412, 1)
+theme_override_fonts/font = ExtResource("5_body")
+theme_override_font_sizes/font_size = 24
+text = "Cây kỹ năng còn bị phong ấn.
+Nhận Bí kíp Hộ Vệ từ Bác Thợ Rèn (Ngã ba, Rừng Rậm) để mở."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="SkillsCloseButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 1344.0
+offset_top = 42.0
+offset_right = 1392.0
+offset_bottom = 90.0
+tooltip_text = "Đóng túi (ESC)"
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.305882, 0.215686, 0.129412, 1)
+theme_override_colors/font_pressed_color = Color(0.121569, 0.078431, 0.043137, 1)
+theme_override_colors/font_hover_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_colors/font_focus_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_fonts/font = ExtResource("4_title")
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_clear")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_clear")
+text = "✕"
+flat = true
+
+[node name="MaterialsBar" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 782.0
+offset_top = 48.0
+offset_right = 1330.0
+offset_bottom = 86.0
+mouse_filter = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Mat_amber" type="HBoxContainer" parent="MaterialsBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="MaterialsBar/Mat_amber"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("7_amber")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="MaterialsBar/Mat_amber"]
+layout_mode = 2
+tooltip_text = "Hổ phách rừng"
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 22
+text = "24"
+vertical_alignment = 1
+
+[node name="Mat_sand_gem" type="HBoxContainer" parent="MaterialsBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="MaterialsBar/Mat_sand_gem"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("8_sand")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="MaterialsBar/Mat_sand_gem"]
+layout_mode = 2
+tooltip_text = "Ngọc sa thạch"
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 22
+text = "12"
+vertical_alignment = 1
+
+[node name="Mat_swamp_scale" type="HBoxContainer" parent="MaterialsBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="MaterialsBar/Mat_swamp_scale"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("9_swamp")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="MaterialsBar/Mat_swamp_scale"]
+layout_mode = 2
+tooltip_text = "Vảy đầm"
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 22
+text = "8"
+vertical_alignment = 1
+
+[node name="Mat_fire_stone" type="HBoxContainer" parent="MaterialsBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="MaterialsBar/Mat_fire_stone"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("10_fire")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="MaterialsBar/Mat_fire_stone"]
+layout_mode = 2
+tooltip_text = "Đá hỏa tinh"
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_fonts/font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/font_size = 22
+text = "5"
+vertical_alignment = 1
+
+[node name="InfoIcon" parent="." instance=ExtResource("2_card")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 948.0
+offset_top = 102.0
+offset_right = 1208.0
+offset_bottom = 362.0
+mouse_filter = 2
+mouse_default_cursor_shape = 0
+icon_only = true
+icon_texture = ExtResource("11_sw_basic")
+owned = true
+
+[node name="InfoTitle" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 770.0
+offset_top = 382.0
+offset_right = 1386.0
+offset_bottom = 438.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.231373, 0.164706, 0.101961, 1)
+theme_override_colors/font_shadow_color = Color(1, 0.965, 0.878, 0.42)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("4_title")
+theme_override_font_sizes/font_size = 38
+text = "Tam Liên Trảm"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InfoKind" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 790.0
+offset_top = 440.0
+offset_right = 1366.0
+offset_bottom = 470.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.305882, 0.215686, 0.129412, 1)
+theme_override_fonts/font = ExtResource("5_body")
+theme_override_font_sizes/font_size = 21
+text = "Tấn công thường"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CostPill" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(556, 44)
+layout_mode = 0
+offset_left = 800.0
+offset_top = 478.0
+offset_right = 1356.0
+offset_bottom = 522.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="InfoCost" type="RichTextLabel" parent="CostPill"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(528, 26)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.184314, 0.12549, 0.078431, 1)
+theme_override_fonts/normal_font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/normal_font_size = 19
+bbcode_enabled = true
+text = "[center][color=#3E6B2E]Kỹ năng gốc – có sẵn[/color][/center]"
+scroll_active = false
+
+[node name="InfoDesc" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 800.0
+offset_top = 534.0
+offset_right = 1360.0
+offset_bottom = 648.0
+theme_override_colors/default_color = Color(0.227451, 0.168627, 0.109804, 1)
+theme_override_constants/line_separation = 3
+theme_override_fonts/normal_font = ExtResource("5_body")
+theme_override_fonts/bold_font = SubResource("FontVariation_body_bold")
+theme_override_font_sizes/normal_font_size = 19
+theme_override_font_sizes/bold_font_size = 19
+bbcode_enabled = true
+text = "Foxy thực hiện tối đa 3 đòn chém liên tiếp."
+
+[node name="UnlockButton" parent="." instance=ExtResource("3_primary")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(256, 56)
+layout_mode = 0
+offset_left = 950.0
+offset_top = 660.0
+offset_right = 1206.0
+offset_bottom = 716.0
+theme_override_colors/font_disabled_color = Color(0.95, 0.9, 0.8, 0.84)
+theme_override_fonts/font = ExtResource("4_title")
+theme_override_font_sizes/font_size = 24
+text = "Mở khóa"
+clip_text = false
+
+[node name="SkillsHintLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 790.0
+offset_top = 728.0
+offset_right = 1366.0
+offset_bottom = 756.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.305882, 0.215686, 0.129412, 1)
+theme_override_fonts/font = ExtResource("5_body")
+theme_override_font_sizes/font_size = 17
+text = "[Chuột trái] Chọn kỹ năng   •   [K] Đóng"
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -101,7 +101,7 @@ The static HUD line at the bottom-left edge that lists the keyboard and mouse co
 _Avoid_: key hints, footer hint
 
 **Amber counter**:
-The persistent HUD readout showing how much forest amber the player has collected.
+Retired from the **HUD** in Ticket 06 (`%Amber` removed from `GameHud`). Collected material counts appear in the inventory book and transient pickup feed pills.
 _Avoid_: amber label, score
 
 **Zone readout**:

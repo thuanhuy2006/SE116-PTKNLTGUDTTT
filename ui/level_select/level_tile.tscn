@@ -1,51 +1,143 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/level_select/level_tile.gd" id="1_tile"]
-[ext_resource type="Script" path="res://ui/level_select/lock_icon.gd" id="2_lock"]
-[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="3_font"]
-[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_semibold.ttf" id="10_badge_font"]
-[ext_resource type="Texture2D" path="res://assets/ui/level_select/tile_normal.png" id="4_tex_normal"]
-[ext_resource type="Texture2D" path="res://assets/ui/level_select/tile_hover.png" id="5_tex_hover"]
-[ext_resource type="Texture2D" path="res://assets/ui/level_select/tile_pressed.png" id="6_tex_pressed"]
-[ext_resource type="Texture2D" path="res://assets/ui/level_select/tile_disabled.png" id="7_tex_disabled"]
-[ext_resource type="Texture2D" path="res://assets/ui/level_select/badge_occupied.png" id="8_badge_occ"]
-[ext_resource type="Texture2D" path="res://assets/ui/level_select/badge_resurrected.png" id="9_badge_res"]
+[ext_resource type="FontFile" path="res://assets/fonts/philosopher_bold.ttf" id="2_title_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="3_body_font"]
+[ext_resource type="Texture2D" path="res://assets/ui/level_select/tile_frame_9slice.svg" id="4_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/level_select/thumb_forest.webp" id="5_thumb"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-lock.svg" id="6_lock"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tile_normal"]
-texture = ExtResource("4_tex_normal")
+texture = ExtResource("4_frame")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
+texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tile_hover"]
-texture = ExtResource("5_tex_hover")
+texture = ExtResource("4_frame")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
+texture_margin_bottom = 24.0
+modulate_color = Color(1.14, 1.1, 1.03, 1)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tile_pressed"]
-texture = ExtResource("6_tex_pressed")
+texture = ExtResource("4_frame")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
+texture_margin_bottom = 24.0
+expand_margin_top = -2.0
+expand_margin_bottom = 2.0
+modulate_color = Color(0.84, 0.8, 0.78, 1)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tile_disabled"]
-texture = ExtResource("7_tex_disabled")
+texture = ExtResource("4_frame")
+texture_margin_left = 24.0
+texture_margin_top = 24.0
+texture_margin_right = 24.0
+texture_margin_bottom = 24.0
+modulate_color = Color(0.55, 0.5, 0.52, 0.88)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_tile_focus"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_focus"]
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.91, 0.58, 0.96)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 2.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_badge_occupied"]
-content_margin_left = 18.0
-content_margin_top = 6.0
-content_margin_right = 18.0
-content_margin_bottom = 6.0
-texture = ExtResource("8_badge_occ")
-texture_margin_left = 12.0
-texture_margin_top = 8.0
-texture_margin_right = 12.0
-texture_margin_bottom = 8.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge_occupied"]
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 14.0
+content_margin_bottom = 5.0
+bg_color = Color(0.322, 0.11, 0.133, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.78, 0.345, 0.369, 0.92)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_badge_resurrected"]
-content_margin_left = 18.0
-content_margin_top = 6.0
-content_margin_right = 18.0
-content_margin_bottom = 6.0
-texture = ExtResource("9_badge_res")
-texture_margin_left = 12.0
-texture_margin_top = 8.0
-texture_margin_right = 12.0
-texture_margin_bottom = 8.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge_resurrected"]
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 14.0
+content_margin_bottom = 5.0
+bg_color = Color(0.09, 0.271, 0.204, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.298, 0.788, 0.565, 0.92)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="Shader" id="Shader_thumb_desat"]
+code = "shader_type canvas_item;
+uniform float desaturate : hint_range(0.0, 1.0) = 0.0;
+uniform float brightness : hint_range(0.0, 2.0) = 1.0;
+
+void fragment() {
+	vec4 tex = texture(TEXTURE, UV);
+	float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+	vec3 rgb = mix(tex.rgb, vec3(luma), desaturate) * brightness;
+	COLOR = vec4(rgb, tex.a) * COLOR;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_thumb"]
+resource_local_to_scene = true
+shader = SubResource("Shader_thumb_desat")
+shader_parameter/desaturate = 0.0
+shader_parameter/brightness = 1.0
+
+[sub_resource type="Gradient" id="Gradient_thumb_fade"]
+offsets = PackedFloat32Array(0, 0.38, 1)
+colors = PackedColorArray(0.102, 0.071, 0.094, 0.04, 0.102, 0.071, 0.094, 0.18, 0.102, 0.071, 0.094, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_thumb_fade"]
+gradient = SubResource("Gradient_thumb_fade")
+width = 16
+height = 128
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_crest"]
+bg_color = Color(0.149, 0.102, 0.125, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.878, 0.706, 0.329, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lock_veil"]
+bg_color = Color(0.075, 0.051, 0.071, 0.52)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="LevelTile" type="Button"]
 layout_mode = 3
@@ -53,86 +145,174 @@ anchors_preset = 0
 offset_right = 246.0
 offset_bottom = 290.0
 custom_minimum_size = Vector2(246, 290)
-theme_override_colors/font_color = Color(1, 0.99, 0.96, 1)
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
 theme_override_colors/font_hover_color = Color(1, 0.894, 0.361, 1)
 theme_override_colors/font_pressed_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_colors/font_focus_color = Color(1, 0.99, 0.96, 1)
-theme_override_colors/font_disabled_color = Color(0.6, 0.56, 0.53, 1)
+theme_override_colors/font_focus_color = Color(0.97, 0.94, 0.88, 1)
+theme_override_colors/font_disabled_color = Color(0.73, 0.66, 0.59, 1)
 theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxTexture_tile_normal")
 theme_override_styles/hover = SubResource("StyleBoxTexture_tile_hover")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_tile_pressed")
 theme_override_styles/disabled = SubResource("StyleBoxTexture_tile_disabled")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_tile_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tile_focus")
 script = ExtResource("1_tile")
-style_occupied = SubResource("StyleBoxTexture_badge_occupied")
-style_resurrected = SubResource("StyleBoxTexture_badge_resurrected")
+frame_texture = ExtResource("4_frame")
+style_occupied = SubResource("StyleBoxFlat_badge_occupied")
+style_resurrected = SubResource("StyleBoxFlat_badge_resurrected")
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="ThumbClip" type="Control" parent="."]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+anchor_bottom = 0.52
+offset_left = 9.0
+offset_top = 9.0
+offset_right = -9.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Thumb" type="TextureRect" parent="ThumbClip"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_thumb")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = 24.0
-offset_right = -24.0
-offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+texture = ExtResource("5_thumb")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="ThumbFade" type="TextureRect" parent="ThumbClip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_thumb_fade")
+expand_mode = 1
+
+[node name="Body" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 0.52
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 24.0
+offset_right = -14.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
 alignment = 1
 
-[node name="RegionTag" type="Label" parent="VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.7, 0.45, 0.92)
-theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.85)
-theme_override_constants/outline_size = 2
-theme_override_fonts/font = ExtResource("3_font")
-theme_override_font_sizes/font_size = 15
-text = "KHU VỰC"
-horizontal_alignment = 1
-
-[node name="Lock" type="Control" parent="VBox"]
-visible = false
-custom_minimum_size = Vector2(56, 68)
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-script = ExtResource("2_lock")
-
-[node name="Code" type="Label" parent="VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.94, 0.77, 1)
-theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.95)
-theme_override_constants/outline_size = 4
-theme_override_fonts/font = ExtResource("3_font")
-theme_override_font_sizes/font_size = 54
-text = "Preview"
-horizontal_alignment = 1
-
-[node name="LevelName" type="Label" parent="VBox"]
+[node name="LevelName" type="Label" parent="Body"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.99, 0.96, 1)
+theme_override_colors/font_color = Color(0.97, 0.94, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.92)
 theme_override_constants/outline_size = 3
-theme_override_fonts/font = ExtResource("3_font")
+theme_override_fonts/font = ExtResource("2_title_font")
 theme_override_font_sizes/font_size = 24
 text = "Preview"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Status" type="Label" parent="VBox"]
-custom_minimum_size = Vector2(156, 36)
+[node name="Status" type="Label" parent="Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 32)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_colors/font_color = Color(1, 0.94, 0.92, 1)
+theme_override_colors/font_color = Color(1, 0.88, 0.86, 1)
 theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.7)
 theme_override_constants/outline_size = 2
-theme_override_fonts/font = ExtResource("10_badge_font")
+theme_override_fonts/font = ExtResource("3_body_font")
 theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxTexture_badge_occupied")
+theme_override_styles/normal = SubResource("StyleBoxFlat_badge_occupied")
 text = "Bị chiếm"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Crest" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.52
+anchor_right = 0.5
+anchor_bottom = 0.52
+offset_left = -22.0
+offset_top = -22.0
+offset_right = 22.0
+offset_bottom = 22.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_crest")
+
+[node name="Code" type="Label" parent="Crest"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.85, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.95)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("2_title_font")
+theme_override_font_sizes/font_size = 22
+text = "Preview"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LockOverlay" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_top = 9.0
+offset_right = -9.0
+offset_bottom = -9.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_lock_veil")
+
+[node name="LockVBox" type="VBoxContainer" parent="LockOverlay"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="LockIcon" type="TextureRect" parent="LockOverlay/LockVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("6_lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LockedLabel" type="Label" parent="LockOverlay/LockVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.66, 0.59, 1)
+theme_override_colors/font_outline_color = Color(0.071, 0.039, 0.086, 0.9)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("3_body_font")
+theme_override_font_sizes/font_size = 16
+text = "Chưa mở khóa"
+horizontal_alignment = 1

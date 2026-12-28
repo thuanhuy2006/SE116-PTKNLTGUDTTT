@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/touch/touch_button.gd" id="1_btn"]
+[ext_resource type="Shader" path="res://ui/touch/touch_button_disc.gdshader" id="2_disc_shader"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon-lock.svg" id="3_lock"]
+[ext_resource type="FontFile" path="res://assets/fonts/be_vietnam_pro_medium.ttf" id="4_font"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_disc"]
+resource_local_to_scene = true
+shader = ExtResource("2_disc_shader")
+shader_parameter/extent = 1.25
+shader_parameter/bg_color = Color(0.05, 0.06, 0.08, 0.45)
+shader_parameter/accent = Color(0.93, 0.74, 0.36, 1)
+shader_parameter/rim = 0.06
+shader_parameter/alpha_k = 1.0
+shader_parameter/press_k = 1.0
+shader_parameter/glow = 0.0
+shader_parameter/progress = -1.0
+shader_parameter/progress_color = Color(1, 0.86, 0.42, 1)
+shader_parameter/style = 0
+shader_parameter/core = Color(0.95, 0.66, 0.23, 1)
+shader_parameter/aim = Vector2(0, 0)
+shader_parameter/ripple = -1.0
+
+[node name="TouchButton" type="Control"]
+offset_right = 84.0
+offset_bottom = 84.0
+mouse_filter = 2
+texture_filter = 4
+script = ExtResource("1_btn")
+lock_icon = ExtResource("3_lock")
+
+[node name="Disc" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_disc")
+layout_mode = 0
+offset_left = -10.5
+offset_top = -10.5
+offset_right = 94.5
+offset_bottom = 94.5
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+texture_filter = 4
+layout_mode = 0
+offset_left = 21.0
+offset_top = 21.0
+offset_right = 63.0
+offset_bottom = 63.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LockIcon" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+texture_filter = 4
+layout_mode = 0
+offset_left = 21.84
+offset_top = 21.84
+offset_right = 62.16
+offset_bottom = 62.16
+mouse_filter = 2
+texture = ExtResource("3_lock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.97, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.82)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 15
