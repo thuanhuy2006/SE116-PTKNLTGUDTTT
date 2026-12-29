@@ -192,7 +192,7 @@ Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6
 - **Cảnh:** khe vực chạy bắc – nam, dưới chân ~4 m là **bão cát chảy từ bắc xuống nam**, cùng ảnh bụi, màu, tốc độ với bão khu 1, tách qua hai bên cột đá, sẫm dần sát vách (`StormGorge`, `desert_storm_gorge.gdshader`, lưới `desert_remake_gorge.res`).
 - **Vách đá chặn lối tắt:** bờ đông giữa bãi đáp và bờ có giếng là vách đá liền, không đi thẳng lên được, phải vòng qua các cột đá bên trái.
 - **Tuyến chính – chữ C, 6 bậc:** từ bãi đáp bên phải nhảy ngang sang trái → đi từ dưới lên trên → vòng sang phải tới bờ có giếng. Khe mép tới mép 4,5–4,7 m: nhảy thường là qua, không cần lướt.
-- **Cột đá** (`StepPillar`, 3 dáng lớn + 1 dáng nhỏ): đá phân lớp bị gió bào, mép méo, cát đọng trên mặt. Cao thấp lệch nhau tối đa 0,85 m, bốn bậc nghiêng 6–8° xuôi gió, còn lại 0–2°; đứng yên, không trượt.
+- **Cột đá** (`StepPillar`, 3 dáng lớn + 1 dáng nhỏ): dáng cột gốc (đầu rộng phẳng, thân thắt lại, vành nâu đỏ, mặt cát sáng) mà người dùng chọn giữ; chỉ thêm thớ đá, mép sứt nhẹ, cát phủ loang ra vành. Bản đá phân lớp lồi lõm bị chê xấu hơn, đã bỏ. Cao thấp lệch nhau tối đa 0,85 m, bốn bậc nghiêng 6–8° xuôi gió, còn lại 0–2°; đứng yên, không trượt.
 - **Nhánh phụ – 2 bậc nhỏ hơn hẳn (bán kính 1,3 và 1,6 m):** rẽ từ bậc 3, bậc thứ hai có rương bạc (6 Ngọc), nhảy tiếp lên bậc 5 hoặc quay lại bậc 3. Bậc nhỏ = muốn lấy rương thì phải liều.
 - **Bất ngờ cuối đoạn** (`StepCollapse`): vừa chạm bờ bên kia là lưu điểm hồi sinh, rồi bậc đá cuối nứt, rung và đổ sập xuống bão (~1,6 s). Không zoom / lia camera, không lời thoại, không khóa điều khiển.
 - **Ngọc dẫn đường:** bậc 1, 3, 5, bậc phụ 1, miệng giếng.
