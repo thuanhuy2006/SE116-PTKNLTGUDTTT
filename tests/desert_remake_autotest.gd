@@ -1419,7 +1419,7 @@ func _leap(from: Vector3, r_from: float, to: Vector3, early: float, hold: float)
 	Input.action_release("jump")
 	steer(Vector2.ZERO)
 	await secs(0.12)
-	return f.is_on_floor() and f.global_position.y > 11.8 and Vector2(f.global_position.x - to.x, f.global_position.z - to.z).length() < 4.0
+	return f.is_on_floor() and absf(f.global_position.y - to.y) < 0.5 and Vector2(f.global_position.x - to.x, f.global_position.z - to.z).length() < 4.0
 
 
 ## Khu 5: nhảy qua các cột đá trên vực bão (chữ C, 6 bậc chính + 2 bậc phụ có rương), rồi xuống giếng
@@ -1427,6 +1427,7 @@ func t_khu5() -> void:
 	no_foes()
 	var k := lv.get_node("Gameplay/Khu5")
 	var gorge := k.get_node("VucBao")
+	k.get_node("BacCuoiSap").enabled = false   # bậc cuối đổ: thử riêng ở khu5b
 	var steps := k.get_node("BacNhay").get_children()
 	var health: Node = f.get_node("Health")
 	health.call("heal_full")
@@ -1442,6 +1443,19 @@ func t_khu5() -> void:
 	check(at[0].x > at[1].x and at[1].x > maxf(at[2].x, at[3].x) and at[3].x < at[4].x and at[4].x < at[5].x and at[5].x < goal.x, "chữ C: từ đuôi dưới sang trái, rồi vòng lại sang phải")
 	check(absf(at[0].z - start.z) < 1.5 and start.x - at[0].x > 8.0, "cú đầu nhảy ngang từ bãi đáp sang trái")
 	check(range(5).all(func(i: int) -> bool: return at[i + 1].z < at[i].z), "rồi đi từ dưới lên trên")
+	# cao thấp, nghiêng nhẹ như bị bão xô
+	var tops := main.map(func(q: Node3D) -> float: return q.global_position.y)
+	var lean := steps.map(func(q: Node3D) -> float: return rad_to_deg(q.global_basis.y.angle_to(Vector3.UP)))
+	check(tops.max() - tops.min() > 0.5 and tops.max() - tops.min() < 1.0, "bậc cao bậc thấp, chênh %.2f m" % (tops.max() - tops.min()))
+	check(lean.filter(func(v: float) -> bool: return v > 4.0).size() in [3, 4, 5] and lean.max() < 10.0, "vài bậc nghiêng nhẹ (độ): %s" % [lean.map(func(v: float) -> int: return roundi(v))])
+	var slid := 0.0
+	for q: Node3D in steps:
+		put(q.global_position.x, q.global_position.z, q.global_position.y)
+		await secs(0.35)
+		var rest: Vector3 = f.global_position
+		await secs(0.5)
+		slid = maxf(slid, rest.distance_to(f.global_position))
+	check(slid < 0.05, "đứng yên trên bậc nghiêng không bị trượt (%.2f m)" % slid)
 	# khoảng trống giữa các bậc (mép tới mép)
 	var gaps := []
 	for q in [[at[0], at[1]], [at[1], at[2]], [at[2], at[3]], [at[3], at[4]], [at[4], at[5]]]:
@@ -1462,7 +1476,7 @@ func t_khu5() -> void:
 			if not await _leap(from, rf, way[i], mode[1], mode[2]):
 				miss.append(i + 1)
 				await until(func() -> bool: return not f.cinematic_lock and not lv.is_respawning, 6.0)
-				put(way[i].x, way[i].z, 12.0)
+				put(way[i].x, way[i].z, way[i].y)
 				await secs(0.3)
 			from = way[i]
 			rf = main[0].radius()
@@ -1473,7 +1487,7 @@ func t_khu5() -> void:
 	var box := k.get_node("Ruong_BacPhu")
 	var b0: Vector3 = side[0].global_position
 	var b1: Vector3 = side[1].global_position + Vector3(-0.5, 0, 0.0)
-	put(at[2].x, at[2].z, 12.0)
+	put(at[2].x, at[2].z, at[2].y)
 	await secs(0.3)
 	var ok1 := await _leap(at[2], main[2].radius(), b0, 0.4, 0.6)
 	var ok2 := await _leap(b0, side[0].radius(), b1, 0.4, 0.6)
@@ -1486,9 +1500,9 @@ func t_khu5() -> void:
 			await secs(0.7)
 	await secs(2.5)
 	check(box.is_open and _gems() >= g0 + 6, "mở được rương trên bậc phụ (+%d Ngọc)" % (_gems() - g0))
-	check(f.global_position.y > 11.8, "chém rương không làm Foxy rơi khỏi bậc nhỏ")
+	check(f.global_position.y > 11.5, "chém rương không làm Foxy rơi khỏi bậc nhỏ")
 	check(await _leap(b1, side[1].radius(), at[4], 0.4, 0.6), "từ bậc rương nhảy tiếp về tuyến chính (bậc 5)")
-	put(b1.x, b1.z, 12.0)
+	put(b1.x, b1.z, b1.y)
 	await secs(0.3)
 	check(await _leap(b1, side[1].radius(), b0, 0.4, 0.6) and await _leap(b0, side[0].radius(), at[2], 0.4, 0.6), "hoặc quay ngược lại bậc 3")
 	# rơi xuống bão
@@ -1533,7 +1547,7 @@ func t_khu5() -> void:
 	for c: Vector2 in [Vector2(104.0, 84.0), Vector2(at[1].x, at[1].z), Vector2(at[4].x, at[4].z), Vector2(104.0, 53.6)]:
 		for i in 6:
 			await until(func() -> bool: return not f.cinematic_lock and not lv.is_respawning, 6.0)
-			put(c.x, c.y, 12.0)
+			put(c.x, c.y, 12.7)
 			await secs(0.05)
 			var d := Vector2.from_angle(TAU * i / 6.0 + 0.2)
 			await _storm_walk(d, 1.3, Vector3(d.x, 0, d.y), true)
@@ -1549,9 +1563,28 @@ func t_khu5b() -> void:
 	var k := lv.get_node("Gameplay/Khu5")
 	var health: Node = f.get_node("Health")
 	health.call("heal_full")
+	# nhảy từ bậc cuối sang bờ: lưu ngay khi chạm đất, rồi bậc cuối đổ sập; không khóa điều khiển, không đụng camera
+	var fall := k.get_node("BacCuoiSap")
+	var last: Node3D = k.get_node("BacNhay/Bac_6")
+	var cam: Camera3D = f.get_viewport().get_camera_3d()
+	var zoom: float = f.get_camera_zoom()
+	put(last.global_position.x, last.global_position.z, last.global_position.y)
+	await secs(0.8)
+	check(not fall.done and last.visible, "đứng trên bậc cuối thì bậc chưa đổ")
+	check(await _leap(last.global_position, last.radius(), Vector3(103.0, 12.0, 52.6), 0.3, 0.6), "nhảy được từ bậc cuối sang bờ")
+	await secs(0.1)
+	check(fall.done and lv.respawn_position.distance_to(f.global_position) < 6.0, "vừa chạm bờ là lưu điểm hồi sinh")
+	var moved := false
+	var t1 := 0.0
+	while last.visible and t1 < 4.0:
+		await physics_frame
+		t1 += 1.0 / Engine.physics_ticks_per_second
+		moved = moved or f.cinematic_lock or f.get_viewport().get_camera_3d() != cam or absf(f.get_camera_zoom() - zoom) > 0.001
+	check(t1 < 3.0 and last.process_mode == Node.PROCESS_MODE_DISABLED, "bậc cuối đổ sập xuống bão (%.1f giây)" % t1)
+	check(not moved, "không khóa điều khiển, không zoom / lia camera")
+	check(f.is_on_floor() and hp() == 100, "Foxy đứng yên trên bờ, không mất máu")
 	put(102.8, 52.6)
-	await secs(1.0)
-	check(lv.respawn_position.distance_to(f.global_position) < 6.0, "tới bờ bên kia là có điểm hồi sinh")
+	await secs(0.4)
 	var p0: Vector3 = f.global_position
 	await secs(0.6)
 	check(p0.distance_to(f.global_position) < 0.1, "đứng cạnh giếng: không bị kéo")

@@ -23,7 +23,7 @@ const DECOR_X1 := 216.0          # vùng rải cây đá (đổi số này là c
 ## Khu 2, 3 dời sang đông thành vùng riêng (26/12): khu 1 và khu 2 không nối nhau, mỗi bên một vùng bão. Đông của SEAM là phần đã dời
 const DX := 64.0
 const SEAM := 86.0
-const Z0 := -10.0
+const Z0 := -18.0
 const Z1 := 204.0
 ## [tên, x, z, bán kính x, bán kính z]
 const AREAS := [
@@ -43,7 +43,7 @@ const AREAS := [
 const PATHS := [
 	# khu 5: lòng vực kéo dài lên bắc quá tầm nhìn (bão từ đó đổ về) và xuống nam qua phía tây bãi đáp
 	# Bờ đông của vực là vách đá liền từ bãi đáp tới bờ có giếng: không đi tắt được, phải nhảy vòng qua các cột đá (STEPS_5)
-	[88.0, -12.0, 86.0, 48.0, 15.5],
+	[88.3, -22.0, 86.0, 48.0, 15.5],
 	[85.6, 48.0, 84.0, 100.0, 14.2],
 	# từ chỗ xuất phát uốn vào bãi đánh quái
 	[-14.0, 170.0, -3.0, 166.4, 3.6],
@@ -85,13 +85,14 @@ const WELL_5 := Vector2(111.5, 52.6)         # giếng khu 5: ở bờ bên kia 
 const WELLS := [RIM_K2, WELL_5]
 ## Vực bão khu 5: đáy vực (độ cao thật), mặt bão nằm dưới chân Foxy ~4 m
 const GORGE_Y := 2.6
-## Bậc nhảy khu 5: [x, z, cỡ, xoay, nhỏ?]. Sáu bậc chính xếp thành chữ C mở về bên phải: từ bãi đáp nhảy NGANG sang trái qua bậc 1 (đuôi dưới
+## Bậc nhảy khu 5: [x, z, cỡ, xoay hình, nhỏ?, cao hơn bờ, nghiêng về nam (độ), nghiêng về tây (độ), dáng đá]. Cao thấp lệch nhau dưới 1 m;
+## vài bậc nghiêng xuôi gió như bị bão xô. Sáu bậc chính xếp thành chữ C mở về bên phải: từ bãi đáp nhảy NGANG sang trái qua bậc 1 (đuôi dưới
 ## chữ C) → bậc 2 → lên phía bắc → bậc 6 (đầu trên chữ C) → nhảy sang phải tới bờ bên kia. Hai bậc cuối nhỏ hơn hẳn: nhánh phụ lấy rương trong lòng chữ C,
 ## rẽ từ bậc 3 rồi nối lại tuyến chính ở bậc 5
 const STEPS_5 := [
-	[90.2, 82.6, 1.0, 0.0, false], [81.4, 79.8, 1.0, 100.0, false], [77.8, 71.3, 1.0, 215.0, false],
-	[78.4, 62.1, 1.0, 300.0, false], [84.6, 55.2, 1.0, 50.0, false], [93.6, 52.6, 1.0, 160.0, false],
-	[86.0, 68.7, 1.0, 20.0, true], [89.4, 61.5, 1.24, 130.0, true]]
+	[90.2, 82.6, 1.0, 0.0, false, 0.0, 2.0, 0.0, 0], [81.4, 79.8, 1.0, -20.0, false, 0.5, 6.0, 3.0, 1], [77.8, 71.3, 1.0, 15.0, false, -0.25, 0.0, 0.0, 2],
+	[78.4, 62.1, 1.0, 28.0, false, 0.6, 7.0, -3.0, 0], [84.6, 55.2, 1.0, -30.0, false, 0.05, 1.5, 0.0, 2], [93.6, 52.6, 1.0, 20.0, false, 0.4, 7.0, -4.0, 1],
+	[86.0, 68.7, 1.0, 0.0, true, 0.35, 5.0, 4.0, 0], [89.4, 61.5, 1.24, 170.0, true, -0.1, 2.0, 0.0, 0]]
 ## Ngọc dẫn đường: [x, z, cao]
 const GEMS_5 := [[90.2, 82.6, 0.7], [77.8, 71.3, 0.7], [84.6, 55.2, 0.7], [86.0, 68.7, 0.7], [111.5, 52.6, 0.1]]
 ## dải bão: x, z, bề ngang, dài dọc gió, hướng gió (độ, 0 = thổi về nam, âm = lệch tây)
@@ -1280,6 +1281,13 @@ func _build_gameplay() -> void:
 		n.name = c[0]
 		n.position = Vector3(c[1], ground(c[1], c[2]), c[2])
 		_add(cps, n)
+	# khu 5: vừa tới bờ bên kia là lưu, rồi bậc đá cuối đổ sập
+	var fallen := StepCollapse.new()
+	fallen.name = "BacCuoiSap"
+	fallen.position = Vector3(109.5, tier(Vector2(109.5, 52.6)), 52.6)
+	_add(g.get_node("Khu5"), fallen)
+	fallen.pillar = fallen.get_path_to(g.get_node("Khu5/BacNhay/Bac_6"))
+	fallen.checkpoint = fallen.get_path_to(cps.get_node("Checkpoint_5b"))
 
 
 # ---------------------------------------------------------------- khu 5: nhảy qua các cột đá trên vực đầy bão cát
@@ -1309,7 +1317,7 @@ func _gorge_surface() -> ArrayMesh:
 		var key := Vector2i(i, j)
 		if ids.has(key):
 			return ids[key]
-		var p := Vector2(64.0 + i * C, -10.0 + j * C)
+		var p := Vector2(64.0 + i * C, -18.0 + j * C)
 		var uv := p
 		var heap := 0.0
 		var lee := 0.0
@@ -1332,9 +1340,9 @@ func _gorge_surface() -> ArrayMesh:
 		st.add_vertex(Vector3(p.x - GORGE_C.x, 0, p.y - GORGE_C.y))
 		ids[key] = ids.size()
 		return ids[key]
-	for j in 122:
+	for j in 130:
 		for i in 62:
-			var p := Vector2(64.5 + i * C, -9.5 + j * C)
+			var p := Vector2(64.5 + i * C, -17.5 + j * C)
 			if gorge(p) + gorge(p + Vector2(1.2, 0)) + gorge(p - Vector2(1.2, 0)) + gorge(p + Vector2(0, 1.2)) + gorge(p - Vector2(0, 1.2)) <= 0.0:
 				continue
 			var a: int = vert.call(i, j)
@@ -1365,14 +1373,16 @@ func _build_khu5(g: Node) -> void:
 		var q: Array = STEPS_5[i]
 		var s := StepPillar.new()
 		s.name = "Bac_%d" % (i + 1) if not q[4] else "BacPhu_%d" % (i - 5)
-		s.position = Vector3(q[0], tier(Vector2(q[0], q[1])), q[1])
+		s.position = Vector3(q[0], tier(Vector2(q[0], q[1])) + float(q[5]), q[1])
+		s.rotation = Vector3(deg_to_rad(q[6]), 0, deg_to_rad(q[7]))
+		s.shape = q[8]
 		s.wide = q[2]
 		s.turn = q[3]
 		s.small = q[4]
 		_add(steps, s)
 	var last: Array = STEPS_5[7]
 	# rương ở mép đông: chừa lối nhảy vào từ phía tây và lối nhảy tiếp lên phía bắc
-	_chest(k, "Ruong_BacPhu", "silver", Vector2(last[0] + 0.72, last[1] + 0.2), 6, 0.0).position.y = tier(Vector2(last[0], last[1]))
+	_chest(k, "Ruong_BacPhu", "silver", Vector2(last[0] + 0.72, last[1] + 0.2), 6, 0.0).transform = (steps.get_child(7) as Node3D).transform * Transform3D(Basis.IDENTITY, Vector3(0.72, 0.0, 0.2))
 	var pb := _group(g, "PhoNgam_B")
 	var drop := _mark(pb, "ChoRoi", B_DROP)
 	var well := _pit(k, "Gieng_XuongB", WELL_5, 2.0, 3.0, SandPit.Kind.WELL_DOWN)
@@ -1386,7 +1396,11 @@ func _build_khu5(g: Node) -> void:
 		a.name = "Ngoc_%d" % (i + 1)
 		a.set("magnet", true)          # nhảy vào giếng là bay qua đầu viên trên vành → cho tự bay về
 		a.set("magnet_radius", 2.6)
-		a.position = Vector3(e[0], tier(Vector2(e[0], e[1])) + float(e[2]), e[1])
+		var up := 0.0
+		for q: Array in STEPS_5:
+			if Vector2(q[0], q[1]).distance_to(Vector2(e[0], e[1])) < 0.1:
+				up = q[5]
+		a.position = Vector3(e[0], tier(Vector2(e[0], e[1])) + float(e[2]) + up, e[1])
 		_add(gems, a)
 
 

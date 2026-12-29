@@ -188,12 +188,15 @@ Góp ý: đơn giản, ưu tiên giải đố, không lồng nhiều cơ quan; h
 - **Đòn đánh: Gầm cát, dạng bắn (27/12, người dùng chọn; bỏ đòn húc)** – há miệng hút cát trên nền vào (0,2–0,9 s), ngả người ra sau, quăng đầu bắn một khối cát nén bay thẳng, bị giật lùi rồi gục đầu thở. Khối cát trúng Foxy thì **cuốn Foxy đi** tối đa 7,5 m: đập vào vật thì mất 14 máu + choáng 0,9 s, sau lưng trống thì chỉ mất 6. Lướt ngang / núp sau cột là thoát. **Quạt trúng khối cát thì cát bay ngược, hất chính nó** (mạnh hơn nhát quạt thường), sau lưng nó có vật là bung giáp. Đang vung quạt về phía khối cát thì tính là đỡ được; 0,22 s đầu khối cát chưa trúng ai để đứng gần vẫn kịp. Code: `skull_beast_shot.gd`, shader `desert_sand_ball` / `desert_sand_stream`.
 
 ### Khu 5. Nhảy đá trên vực bão (đã dựng, 29/12)
-Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (95; 83,4) tới bờ bên kia (120,5; 46,4). Đoạn giải trí sau hầm dài: chỉ nhảy, không quái, không cơ quan. Người dùng chọn thay cho bài "bão chặn trên thì đi bên dưới" (bản Miệng giếng) và bản né luồng cát (bỏ vì giống Sóng sương ở Rừng đêm).
-- **Cảnh:** vực rộng ~46 × 41 m, dưới chân ~4 m là **một xoáy bão cát** sẫm màu cuộn quanh tâm, cuốn theo cỏ khô và ván gỗ (`StormGorge`, `desert_storm_gorge.gdshader`) → nhìn là biết rơi xuống thì nguy hiểm.
-- **Tuyến chính – hình chữ C, 6 bậc:** lấy đà ở đầu tây bãi đáp (đường lát + cờ) → ba bậc lên phía bắc → ba bậc vòng sang phải → bờ bên kia. Cột đá đứng yên (`StepPillar`), mặt trên bán kính ~2,4 m; khe mép tới mép 4,3–4,7 m: nhảy thường là qua, không cần lướt.
+Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6) tới bờ có giếng (111,5; 52,6). Đoạn giải trí sau hầm dài: chỉ nhảy, không quái, không cơ quan. Người dùng chọn thay cho bài "bão chặn trên thì đi bên dưới" (bản Miệng giếng) và bản né luồng cát (bỏ vì giống Sóng sương ở Rừng đêm).
+- **Cảnh:** khe vực chạy bắc – nam, dưới chân ~4 m là **bão cát chảy từ bắc xuống nam**, cùng ảnh bụi, màu, tốc độ với bão khu 1, tách qua hai bên cột đá, sẫm dần sát vách (`StormGorge`, `desert_storm_gorge.gdshader`, lưới `desert_remake_gorge.res`).
+- **Vách đá chặn lối tắt:** bờ đông giữa bãi đáp và bờ có giếng là vách đá liền, không đi thẳng lên được, phải vòng qua các cột đá bên trái.
+- **Tuyến chính – chữ C, 6 bậc:** từ bãi đáp bên phải nhảy ngang sang trái → đi từ dưới lên trên → vòng sang phải tới bờ có giếng. Khe mép tới mép 4,5–4,7 m: nhảy thường là qua, không cần lướt.
+- **Cột đá** (`StepPillar`, 3 dáng lớn + 1 dáng nhỏ): đá phân lớp bị gió bào, mép méo, cát đọng trên mặt. Cao thấp lệch nhau tối đa 0,85 m, bốn bậc nghiêng 6–8° xuôi gió, còn lại 0–2°; đứng yên, không trượt.
 - **Nhánh phụ – 2 bậc nhỏ hơn hẳn (bán kính 1,3 và 1,6 m):** rẽ từ bậc 3, bậc thứ hai có rương bạc (6 Ngọc), nhảy tiếp lên bậc 5 hoặc quay lại bậc 3. Bậc nhỏ = muốn lấy rương thì phải liều.
+- **Bất ngờ cuối đoạn** (`StepCollapse`): vừa chạm bờ bên kia là lưu điểm hồi sinh, rồi bậc đá cuối nứt, rung và đổ sập xuống bão (~1,6 s). Không zoom / lia camera, không lời thoại, không khóa điều khiển.
 - **Ngọc dẫn đường:** bậc 1, 3, 5, bậc phụ 1, miệng giếng.
-- **Rơi:** bị bão cuốn đi → màn tối → trụ hồi sinh gần nhất, không mất máu (luật hố cát).
+- **Rơi:** bị bão cuốn về phía nam → màn tối → trụ hồi sinh gần nhất, không mất máu (luật hố cát).
 - **Bờ bên kia:** trụ hồi sinh, giếng vành đá ánh xanh ngọc xuống khu phố ngầm.
 - **Thời gian:** bot nhảy cả tuyến 10–11 s; người chơi lần đầu ước tính 30–60 s.
 
