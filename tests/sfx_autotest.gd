@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Tự kiểm tra tích hợp bộ 53 SFX và AudioManager / Sfx (chạy headless):
+## Tự kiểm tra tích hợp bộ SFX và AudioManager / Sfx (chạy headless):
 ## `godot --headless --path . --script res://tests/sfx_autotest.gd`
 
 const SFX_IDS: Array[StringName] = [
@@ -18,6 +18,15 @@ const SFX_IDS: Array[StringName] = [
 	&"day_night_switch", &"checkpoint", &"chest_open",
 	&"pickup_material", &"pickup_heal", &"weapon_unlock",
 	&"ui_click", &"ui_hover",
+	# tiếng quái (kiểm kỹ ở tests/enemy_sfx_autotest.gd)
+	&"enemy_hit_flesh", &"enemy_hit_shell", &"enemy_hit_stone", &"enemy_hit_slime", &"hit_armor",
+	&"enemy_alert", &"enemy_windup", &"enemy_purify",
+	&"voice_beast", &"voice_squeak", &"voice_chitter", &"voice_hiss", &"voice_howl", &"voice_ghost", &"voice_stone",
+	&"wing_buzz", &"wing_flap", &"enemy_bite", &"sword_swing", &"enemy_charge", &"enemy_roll", &"sand_burst",
+	&"voice_screech", &"ground_punch", &"slime_squelch", &"electric_zap", &"magic_charge", &"crystal_shatter",
+	&"fire_breath", &"mist_vanish", &"poison_sizzle", &"roar_elderroot", &"roar_moth",
+	&"voice_croak", &"roar_pharaoh", &"roar_gator", &"roar_dragon", &"supernova_charge", &"stone_door", &"anvil_ring",
+	&"flood_rush", &"footstep_sand", &"ult_ready", &"wave_horn", &"jingle_victory", &"jingle_defeat",
 ]
 
 const MODIFIED_SCRIPTS: Array[String] = [
@@ -37,6 +46,7 @@ const MODIFIED_SCRIPTS: Array[String] = [
 	"res://entities/player_3d/states/ultimate.gd",
 	"res://entities/player_3d/states/hurt.gd",
 	"res://entities/player_3d/states/dead.gd",
+	"res://entities/enemies/enemy_sfx.gd",
 	"res://entities/enemies/forest/forest_enemy.gd",
 	"res://entities/enemies/forest/boar.gd",
 	"res://entities/enemies/forest/spider.gd",
@@ -84,7 +94,7 @@ func _run() -> void:
 			push_error("FAIL load script: %s" % path)
 			failed += 1
 
-	# 2. Kiểm tra AudioManager & tải được đủ 53 file WAV
+	# 2. Kiểm tra AudioManager & tải được đủ file WAV
 	var am := root.get_node_or_null("AudioManager")
 	if am == null:
 		push_error("FAIL: AudioManager autoload không tồn tại")
@@ -177,6 +187,46 @@ func _run() -> void:
 	Sfx.stop_loop(&"sword_storm_loop")
 	if am.get("_loops").has(&"sword_storm_loop"):
 		push_error("FAIL: stop_loop không xóa loop")
+		failed += 1
+
+	# Nước lũ: file tự lặp liền mạch, đổi được cao độ, tắt dần
+	Sfx.start_loop(&"flood_rush", -5.0, 0.85)
+	var fl := am.get("_loops").get(&"flood_rush") as AudioStreamPlayer
+	if fl == null or absf(fl.pitch_scale - 0.85) > 0.001 or (fl.stream as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_FORWARD:
+		push_error("FAIL: flood_rush phải lặp liền mạch và nhận cao độ")
+		failed += 1
+	Sfx.stop_loop(&"flood_rush", 0.2)
+	if am.get("_loops").has(&"flood_rush"):
+		push_error("FAIL: stop_loop có mờ dần không gỡ loop")
+		failed += 1
+
+	# Tiếng nền theo màn: đủ file, đủ scene, tự lặp; hai nửa Rừng đêm chạy tiếp, ra Menu thì tắt
+	var amb: Dictionary = am.get("AMB_BY_SCENE")
+	for sp: String in amb:
+		var st = am.call("_load_bgm", amb[sp][0])
+		if not (st is AudioStreamOggVorbis) or not (st as AudioStreamOggVorbis).loop:
+			push_error("FAIL: tiếng nền %s thiếu file hoặc không lặp" % sp)
+			failed += 1
+		if not ResourceLoader.exists(sp):
+			push_error("FAIL: tiếng nền trỏ tới scene không có: %s" % sp)
+			failed += 1
+	am.set("_last_scene_path", "res://levels/forest/forest_night.tscn")
+	am.call("_sync_scene_amb")
+	var amb1 = am.get("_amb")
+	am.set("_last_scene_path", "res://levels/forest/forest_night_2.tscn")
+	am.call("_sync_scene_amb")
+	if amb1 == null or am.get("_amb") != amb1 or not (amb1 as AudioStreamPlayer).playing:
+		push_error("FAIL: tiếng nền Rừng đêm phải chạy liền qua hai nửa map")
+		failed += 1
+	am.set("_last_scene_path", "res://levels/mountain/mountain_caves.tscn")
+	am.call("_sync_scene_amb")
+	if am.get("_amb") == amb1 or am.get("_amb") == null:
+		push_error("FAIL: vào hang phải đổi tiếng nền")
+		failed += 1
+	am.set("_last_scene_path", "")
+	am.call("_sync_scene_amb")
+	if am.get("_amb") != null:
+		push_error("FAIL: màn không có tiếng nền phải im")
 		failed += 1
 
 	# 3b. Kiểm tra đủ 4 file cutscene Web MP4

@@ -35,6 +35,8 @@ func _footstep_sfx() -> StringName:
 	var sp := sc.scene_file_path.to_lower() if sc != null else ""
 	if sp.contains("swamp"):
 		return &"footstep_water"
+	if sp.get_file().begins_with("desert"):   # map ngoài trời là cát; Lăng Mộ + phòng Boss lát đá
+		return &"footstep_sand"
 	if sp.contains("desert") or sp.contains("pyramid") or sp.contains("boss"):
 		return &"footstep_stone"
 	return &"footstep_grass"

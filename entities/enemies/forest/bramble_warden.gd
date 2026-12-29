@@ -352,7 +352,7 @@ func _attack_update(_delta: float) -> Vector3:
 		_done = true
 		_burst(Color(0.4, 0.55, 0.2), 14)
 		shake_camera(0.15)
-		Sfx.play_3d(&"fan_swing", global_position, -1.0, 0.1)
+		ENEMY_SFX.act(self, ENEMY_SFX.SWIPE, 0.75, -1.0)
 		try_hit_player(whip_radius)
 	if _state_time >= 0.5:
 		end_attack()

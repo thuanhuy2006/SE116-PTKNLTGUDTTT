@@ -693,7 +693,7 @@ func _on_skill_unlock_pressed() -> void:
 	if not WeaponSkills.unlock(_inv_skill_weapon, _inv_skill_selected):
 		Sfx.play(&"ui_click", -8.0, 0.02, 0.7)
 		return
-	Sfx.play(&"weapon_unlock", -2.0, 0.02)
+	Sfx.play(&"ult_ready", -4.0, 0.0, 1.2)
 	var page := _inv_ui.get_skill_page() if (_inv_ui != null and is_instance_valid(_inv_ui)) else null
 	if page != null:
 		page.flash_unlocked(_inv_skill_selected)

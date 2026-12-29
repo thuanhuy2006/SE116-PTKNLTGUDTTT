@@ -51,6 +51,7 @@ const BARK_TEX := "res://assets/textures/tree_bark_painted.png"
 ## Phóng to model (model gốc cao ~5,3 m → ~8,5 m)
 const MODEL_SCALE := 1.6
 const TINT_SHADER := preload("res://assets/shaders/enemy_tint.gdshader")
+const ENEMY_SFX := preload("res://entities/enemies/enemy_sfx.gd")
 ## preload để ShaderWarmup quét được (hoa / hạt chỉ được gọi qua class_name)
 const _FLOWER_SCRIPT := preload("res://entities/bosses/forest/boss_seed_flower.gd")
 const _FLOWER_MODEL_SCRIPT := preload("res://entities/bosses/forest/seed_flower_model.gd")
@@ -281,6 +282,7 @@ var _model: Node3D
 var _anim: AnimationPlayer
 var _tint: ShaderMaterial
 var _flash := 0.0
+var _grunt_ms := 0
 var _flowers: Array[Node3D] = []
 var _fx: Node3D
 var _cone: MeshInstance3D
@@ -530,7 +532,9 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if state == State.ROAR or state == State.SHIELD or state == State.DRAIN or state == State.WALL or state == State.TRANSITION:
 		_spark(Color(0.6, 1.0, 1.0), 6)
 		_shake(0.05)
+		ENEMY_SFX.hit(self, true)
 		return
+	ENEMY_SFX.hit(self)
 	_hit_times.append(_clock)
 	var mult := stun_mult if state == State.STUN else (exposed_mult if state == State.EXPOSED else 1.0)
 	if state == State.EXPOSED:
@@ -554,6 +558,9 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	_flinch(hit_dir, heavy)
 	if heavy:
 		_hitstop(hitstop_heavy)
+		if hp > 0.0 and Time.get_ticks_msec() >= _grunt_ms:   # Búa đánh liên tục: 2,5 s mới gầm đau một lần
+			_grunt_ms = Time.get_ticks_msec() + 2500
+			ENEMY_SFX.act(self, ENEMY_SFX.ROAR_ELDERROOT, 1.2, -4.0)
 	_shake(0.12 if heavy else 0.05)
 	if hp <= 0.0:
 		_die()
@@ -1169,7 +1176,7 @@ func _enter_shield(idx: int) -> void:
 
 func _roar_start() -> void:
 	_play("Skill3_EchoRoar")
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, global_position, 1.0, 0.04)
 	_shake(0.25)
 	_roared = true
 	if shield_index == 0:
@@ -1473,7 +1480,7 @@ func _break_shield() -> void:
 	_model.rotation = Vector3.ZERO
 	_model.position = Vector3.ZERO
 	_play("Spawn_Intro")
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, global_position, 1.0, 0.04)
 	_drop_heal_orb()
 	_spark(Color(0.5, 1.0, 0.9), 24)
 	_shake(0.3)
@@ -1499,7 +1506,7 @@ func _die() -> void:
 	remove_from_group("enemy")
 	_set_tint_shield(false)
 	_play("Death")
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.78)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, global_position, 1.0, 0.04, 0.78)
 	# lõi tím (thực thể ngoài hành tinh) tan → xanh lục của Lõi Sự sống
 	if _core_mat:
 		var tw := create_tween()
@@ -1934,7 +1941,8 @@ func _start_drain() -> void:
 	_model.position = Vector3.ZERO
 	_rig.scale = Vector3.ONE
 	_play("Skill3_EchoRoar")
-	Sfx.play_3d(&"boss_roar", global_position, 3.0, 0.03, 0.85)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, global_position, 3.0, 0.03, 0.85)
+	Sfx.play_3d(ENEMY_SFX.SUPERNOVA, global_position, -3.0, 0.0, 0.8)
 	_shake(0.45)
 	_spark(Color(0.7, 0.3, 1.0), 40)
 	get_tree().call_group("hud", "flash_message", "HÚT SINH KHÍ! Elderroot rút cạn sức sống của Foxy", 2.6)
@@ -3146,7 +3154,7 @@ func _start_finisher() -> void:
 	var want := atan2(-fd.x, -fd.z)
 	create_tween().tween_property(self, "rotation:y", rotation.y + wrapf(want - rotation.y, -PI, PI), 0.35).set_trans(Tween.TRANS_SINE)
 	_play("Idle")
-	Sfx.play_3d(&"boss_roar", global_position, 0.5, 0.04, 1.05)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, global_position, 0.5, 0.04, 1.05)
 	var side := (-fd).cross(Vector3.UP).normalized()
 	_cam_to(global_position - fd * 8.5 + side * 2.0 + Vector3.UP * 3.0, _core_pos() + Vector3.UP * 0.5, 0.9)
 	await get_tree().create_timer(0.5).timeout
@@ -3343,7 +3351,7 @@ func _finish_kill() -> void:
 		_anim.play("Hit", 0.1)
 		_anim.seek(minf(0.25, _clip_len("Hit")), true)
 		_anim.pause()
-	Sfx.play_3d(&"boss_roar", global_position, 0.0, 0.04, 0.7)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, global_position, 0.0, 0.04, 0.7)
 	var tf := _rig.create_tween()
 	tf.tween_property(_rig, "rotation:x", -1.45, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tf.tween_callback(func() -> void:
@@ -3996,7 +4004,7 @@ func _enter_phase2() -> void:
 	_shake(0.3)
 	# gầm + ô nhiễm lan ra sân
 	_play("Skill3_EchoRoar")
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, global_position, 1.0, 0.04)
 	_corruption_on(false)
 	_cam_to(target + fdir * 7.0 + side * 2.4 + Vector3.UP * 0.6, target + Vector3.UP * 5.8, 1.4)
 	await get_tree().create_timer(0.9 if in_arena else roar_time).timeout
@@ -4261,7 +4269,7 @@ func _short_roar() -> void:
 			rotation.y = atan2(face.x, face.z)
 		_corruption_on(true)
 	_play("Skill3_EchoRoar")
-	Sfx.play_3d(&"boss_roar", global_position, 0.6, 0.04)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, global_position, 0.6, 0.04)
 	_shake(0.2)
 	await get_tree().create_timer(2.0).timeout
 	if my != _phase_id or state != State.TRANSITION:
@@ -4359,7 +4367,7 @@ func _play_intro() -> void:
 	if not await _iwait(L * 0.6, my):
 		return
 	# 4) gầm cận cảnh + rung + bảng tên + lời Sylph
-	Sfx.play_3d(&"boss_roar", bp, 1.0, 0.04, 0.92)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, bp, 1.0, 0.04)
 	_shake(0.35)
 	_cam_to(bp + fwd * 6.5 - rs * 2.5 + Vector3.UP * 0.6, bp + Vector3.UP * 6.5, 0.35)
 	_title_on()
@@ -4393,7 +4401,7 @@ func _arena_intro() -> void:
 	_shake(0.3)
 	if not await _iwait(L * 0.6, my):
 		return
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.92)
+	Sfx.play_3d(ENEMY_SFX.ROAR_ELDERROOT, global_position, 1.0, 0.04)
 	_shake(0.35)
 	if not await _iwait(L * 0.4, my):
 		return

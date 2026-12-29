@@ -179,6 +179,7 @@ func _aim_point() -> Vector3:
 
 func _windup_start() -> void:
 	super()
+	ENEMY_SFX.act(self, ENEMY_SFX.POWER, 1.3, -4.0)
 	_ring.visible = false
 	_shield_target = _pick_shield_target() if not allies_near(12.0).is_empty() else null
 	if _shield_target:

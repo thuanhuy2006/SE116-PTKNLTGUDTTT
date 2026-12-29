@@ -282,6 +282,8 @@ class VenomGlob:
 							if pn.has_method("apply_poison"):
 								pn.call("apply_poison", poison_tick_damage, poison_secs)
 				PoisonPuddle.spawn(get_parent(), to, damage)
+				var cobra := poison_secs > 0.0   # nọc Hổ mang: trầm và rõ hơn Rắn tro
+				Sfx.play_3d(&"poison_sizzle", to, -2.0 if cobra else -4.0, 0.06, 0.85 if cobra else 1.1)
 			queue_free()
 
 

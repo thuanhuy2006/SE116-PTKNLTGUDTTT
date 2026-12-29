@@ -73,6 +73,7 @@ func _build_visual() -> void:
 func _windup_start() -> void:
 	super()
 	_ring.visible = true
+	ENEMY_SFX.act(self, ENEMY_SFX.SQUELCH, 0.65, -2.0)
 
 
 func _windup_update(delta: float) -> void:
@@ -122,6 +123,8 @@ func _pop(delay: float) -> void:
 	if _popped or not is_inside_tree():
 		return
 	_popped = true
+	if delay > 0.1:   # bị hạ: bọng phồng lên rồi mới nổ
+		ENEMY_SFX.act(self, ENEMY_SFX.SQUELCH, 0.65, -2.0)
 	var b := BloatBlast.new()
 	b.name = "BloatBlast"
 	b.owner_enemy = self
@@ -195,6 +198,7 @@ class BloatBlast:
 			if absf(d.y) < 2.2 and Vector2(d.x, d.z).length() <= radius:
 				en.take_hit(enemy_damage, Vector3(d.x, 0, d.z))
 		Sfx.play_3d(&"armor_break", c, 0.0, 0.1)
+		Sfx.play_3d(&"poison_sizzle", c, -2.0, 0.06, 0.75)
 		DesertAshAdder.PoisonPuddle.spawn(get_parent(), c, 5)
 		# chớp nổ + mảnh văng
 		var m := StandardMaterial3D.new()

@@ -92,6 +92,7 @@ func _do_chase(delta: float) -> Vector3:
 
 func _windup_start() -> void:
 	super()
+	ENEMY_SFX.act(self, ENEMY_SFX.POWER, 1.0, 0.0)
 	_ring.visible = false
 	_dir = -_dir
 	_aim_angles()

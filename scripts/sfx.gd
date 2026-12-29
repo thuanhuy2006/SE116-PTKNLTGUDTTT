@@ -26,13 +26,13 @@ static func play_3d(id: StringName, pos: Vector3, volume_db: float = 0.0, pitch_
 		m.call("play_sfx_3d", id, pos, volume_db, pitch_jitter, pitch_base)
 
 
-static func start_loop(id: StringName, volume_db: float = -3.0) -> void:
+static func start_loop(id: StringName, volume_db: float = -3.0, pitch: float = 1.0) -> void:
 	var m := _mgr()
 	if m != null and m.has_method("start_loop"):
-		m.call("start_loop", id, volume_db)
+		m.call("start_loop", id, volume_db, pitch)
 
 
-static func stop_loop(id: StringName) -> void:
+static func stop_loop(id: StringName, fade: float = 0.0) -> void:
 	var m := _mgr()
 	if m != null and m.has_method("stop_loop"):
-		m.call("stop_loop", id)
+		m.call("stop_loop", id, fade)

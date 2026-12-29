@@ -319,6 +319,7 @@ func open_mouth(with_focus := true) -> void:
 		tw.tween_property(roots, "scale", Vector3(1.0, 0.05, 0.6), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(roots.hide)
 	if jaw:
+		tw.tween_callback(func() -> void: Sfx.play(&"stone_door", -1.0, 0.03, 0.9))
 		tw.tween_property(jaw, "position:y", -2.3, 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void: mouth_opened.emit())
 	await tw.finished

@@ -126,6 +126,7 @@ func _die(hit_dir: Vector3) -> void:
 
 ## Vỡ thành các Bọc Bùn con văng sang hai bên (vuông góc hướng đòn kết liễu)
 func _split(hit_dir: Vector3) -> void:
+	ENEMY_SFX.act(self, ENEMY_SFX.SQUELCH, 0.9, 0.0)
 	var fwd := Vector3(hit_dir.x, 0, hit_dir.z)
 	fwd = fwd.normalized() if fwd.length() > 0.01 else forward()
 	var side := fwd.cross(Vector3.UP).normalized()

@@ -82,7 +82,7 @@ func open() -> void:
 	collision_layer = 0
 	remove_from_group(&"tail_hittable")
 	opened.emit()
-	Sfx.play_3d(&"chest_open", global_position, 0.0, 0.03)
+	Sfx.play_3d(&"stone_door", global_position, -2.0, 0.03, 1.1)
 	if lid != null:
 		var rest := lid.position
 		var tw := create_tween()

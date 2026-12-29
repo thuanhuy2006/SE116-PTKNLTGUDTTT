@@ -116,7 +116,7 @@ func _attack_update(_delta: float) -> Vector3:
 		if not _done and _state_time >= 0.12:
 			_done = true
 			_burst(BLADE_COLOR, 10)
-			Sfx.play_3d(&"sword_swing", global_position, -3.0, 0.1)
+			ENEMY_SFX.act(self, ENEMY_SFX.SWIPE, 1.1, -2.0)
 			try_hit_player(slash_range)
 		if _state_time >= 0.45:
 			end_attack()

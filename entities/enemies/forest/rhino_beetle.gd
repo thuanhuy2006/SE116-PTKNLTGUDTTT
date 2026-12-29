@@ -226,6 +226,7 @@ func _attack_start() -> void:
 	if _move_kind == Move.DIVE:
 		windup_time = _base_windup
 		_dive_from = global_position
+		ENEMY_SFX.act(self, ENEMY_SFX.BUZZ, 0.65, 0.0)
 
 
 func _attack_update(_delta: float) -> Vector3:
@@ -288,6 +289,7 @@ func _land() -> void:
 	if _dive_ring:
 		_dive_ring.visible = false
 	shake_camera(0.25)
+	ENEMY_SFX.act(self, ENEMY_SFX.PUNCH, 1.3, -3.0)
 	_burst(Color(1.0, 0.35, 0.6), 16)
 	EnemyFx.impact(get_parent(), global_position + Vector3.UP * 0.05, dive_radius, Color(1.0, 0.45, 0.7), Color(0.8, 0.72, 0.6))
 	try_hit_player(dive_radius, dive_damage, global_position)

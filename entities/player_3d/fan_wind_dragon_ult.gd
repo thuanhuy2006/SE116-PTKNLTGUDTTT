@@ -291,7 +291,7 @@ func _ready() -> void:
 	_build_storm()
 	_apply_dragon_pose()
 
-	Sfx.play(&"boss_roar", -2.0, 0.03, 1.35)
+	Sfx.play(&"roar_dragon", -5.0, 0.03, 1.45)
 	Sfx.play(&"fan_wind_wave", 0.0, 0.05, 0.75)
 	Sfx.start_loop(&"fan_tornado", -5.0)
 	_loop_playing = true
@@ -462,7 +462,7 @@ func _update_control(delta: float) -> void:
 		foxy.velocity = Vector3.ZERO
 		_ascend_from = _head_pos
 		_top_pos = _anchor + Vector3.UP * 45.0 + _yaw_dir * 3.0
-		Sfx.play(&"boss_roar", -1.0, 0.03, 1.5)
+		Sfx.play(&"roar_dragon", -4.0, 0.03, 1.5)
 		Sfx.play(&"fan_wind_wave", 0.0, 0.05, 0.6)
 		_set_phase(Phase.ASCEND)
 

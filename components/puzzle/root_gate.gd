@@ -22,6 +22,8 @@ enum TimeRule { ANY, DAY_ONLY, NIGHT_ONLY }
 @export var announce := true
 ## Dòng HUD hiện cùng lúc lia camera khi cổng mở lần đầu (trống = không hiện)
 @export var open_message := ""
+## Tiếng lúc cổng mở (cổng Sa mạc là cửa đá: "stone_door" – đặt trong desert_root_gate.tscn)
+@export var open_sfx: StringName = &"lever_gate"
 
 var is_open := false
 var _locked_open := false
@@ -69,6 +71,8 @@ func _condition() -> bool:
 
 func _set_open(open: bool) -> void:
 	is_open = open
+	if open and _age > 1.0:   # lúc vừa vào màn (đã giải từ trước) thì im
+		Sfx.play_3d(open_sfx, global_position, -2.0 if open_sfx == &"stone_door" else -0.5, 0.05)
 	# Mở lúc vừa vào màn (điều kiện đã thỏa sẵn) thì không lia
 	if open and announce and not _announced and _age > 1.0 and time_rule == TimeRule.ANY:
 		_announced = true
@@ -91,7 +95,6 @@ func open(_announce: bool = false) -> void:
 		return
 	_locked_open = true
 	if not is_open:
-		Sfx.play_3d(&"lever_gate", global_position, -0.5, 0.05)
 		_set_open(true)
 
 

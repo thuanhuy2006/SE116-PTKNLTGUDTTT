@@ -155,7 +155,9 @@ func open(immediate: bool = false) -> void:
 	_open_tween.tween_callback(_hide_center_seal_and_chains)
 
 	# Pha 3 (1.00..2.45s): Cả 2 cánh cửa đá nặng trượt dạt sang Trái (Bắc) và Phải (Nam) vào hốc trụ Pylon
-	_open_tween.tween_callback(func() -> void: _shake_player_camera(0.09, 1.4))
+	_open_tween.tween_callback(func() -> void:
+		_shake_player_camera(0.09, 1.4)
+		Sfx.play_3d(&"stone_door", global_position, -2.0, 0.03))
 	if _left_pivot != null:
 		_open_tween.tween_property(_left_pivot, "position:x", slide_distance, 1.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	if _right_pivot != null:

@@ -47,6 +47,18 @@ const BGM_GAIN_DB: Dictionary = {
 	"Sultan Madness.ogg": -6.0,
 	"JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.ogg": -8.0,
 }
+## Tiếng nền của map (12/2026), chạy nhỏ dưới nhạc, đi theo thanh âm lượng SFX: scene → [file trong BGM_DIR, dB, cao độ].
+## File OGG lặp liền mạch (không có chỗ nối). Scene không có trong bảng thì không có tiếng nền.
+const AMB_BY_SCENE: Dictionary = {
+	"res://levels/forest/forest_night.tscn": ["amb_forest_night.ogg", -7.0, 1.0],
+	"res://levels/forest/forest_night_2.tscn": ["amb_forest_night.ogg", -7.0, 1.0],
+	"res://levels/desert/desert.tscn": ["amb_desert.ogg", -8.0, 1.0],
+	"res://levels/desert/desert_remake.tscn": ["amb_desert.ogg", -8.0, 1.0],
+	"res://levels/desert/pyramid_boss_room.tscn": ["amb_cave.ogg", -8.0, 0.85],
+	"res://levels/swamp/swamp.tscn": ["amb_swamp.ogg", -8.0, 1.0],
+	"res://levels/mountain/mountain_region.tscn": ["amb_desert.ogg", -7.0, 0.8],
+	"res://levels/mountain/mountain_caves.tscn": ["amb_cave.ogg", -7.0, 1.0],
+}
 const POOL_SIZE_2D := 14
 const POOL_SIZE_3D := 14
 const MIN_GAP_MS := 28
@@ -54,6 +66,48 @@ const MIN_GAP_MS := 28
 const MIN_GAP_BY_SFX: Dictionary = {
 	&"pickup_material": 80,
 	&"pickup_heal": 80,
+	# Tiếng quái: một nhát chém trúng cả bầy / cả đàn cùng thấy Foxy chỉ kêu một, hai tiếng
+	&"enemy_hit_flesh": 70,
+	&"enemy_hit_shell": 70,
+	&"enemy_hit_stone": 70,
+	&"enemy_hit_slime": 70,
+	&"hit_armor": 70,
+	&"enemy_alert": 250,
+	&"enemy_windup": 120,
+	&"enemy_purify": 90,
+	&"voice_beast": 250,
+	&"voice_squeak": 180,
+	&"voice_chitter": 220,
+	&"voice_hiss": 250,
+	&"voice_ghost": 300,
+	&"voice_stone": 250,
+	&"wing_buzz": 200,
+	&"wing_flap": 90,
+	&"enemy_bite": 70,
+	&"sword_swing": 60,
+	&"enemy_charge": 150,
+	&"enemy_roll": 150,
+	&"sand_burst": 80,
+	&"voice_screech": 200,
+	&"ground_punch": 120,
+	&"slime_squelch": 90,
+	&"electric_zap": 150,
+	&"magic_charge": 200,
+	&"crystal_shatter": 90,
+	&"fire_breath": 300,
+	&"mist_vanish": 90,
+	&"poison_sizzle": 120,
+	&"roar_elderroot": 400,
+	&"roar_moth": 400,
+	&"voice_croak": 200,
+	&"roar_pharaoh": 300,
+	&"roar_gator": 300,
+	&"roar_dragon": 300,
+	&"stone_door": 300,
+	&"anvil_ring": 120,
+	&"wave_horn": 1000,
+	&"jingle_victory": 1000,
+	&"jingle_defeat": 1000,
 }
 
 ## Bù âm lượng (dB) theo từng SFX để cân bằng các file WAV có mức RMS / độ to cảm nhận thấp hơn mặt bằng chung
@@ -95,6 +149,26 @@ const SFX_GAIN_DB: Dictionary = {
 	&"lever_gate": 2.5,
 	&"stone_break": 3.5,
 	&"wood_break": 2.5,
+	# Tiếng quái (bộ ElevenLabs 12/2026): va chạm rất ngắn nên nghe nhỏ hơn mức đỉnh của file
+	&"enemy_hit_flesh": 5.0,
+	&"enemy_hit_shell": 7.0,
+	&"enemy_hit_stone": 2.0,
+	&"enemy_hit_slime": 6.0,
+	&"hit_armor": 8.5,
+	&"enemy_alert": 0.5,
+	&"enemy_windup": 6.5,
+	&"enemy_purify": 0.5,
+	&"voice_chitter": 3.0,
+	&"voice_stone": 0.5,
+	&"wing_flap": 0.5,
+	&"enemy_bite": 7.0,
+	&"enemy_charge": 1.0,
+	&"enemy_roll": 8.0,
+	&"ground_punch": 0.5,
+	&"slime_squelch": 3.5,
+	&"crystal_shatter": 4.5,
+	&"fire_breath": 0.5,
+	&"anvil_ring": 0.5,
 }
 
 ## Âm lượng 0..1 (0 = tắt tiếng).
@@ -116,6 +190,8 @@ var _bgm_file := ""
 var _bgm_tween: Tween
 var _last_scene_path := ""
 var _bgm_ducked := false
+var _amb: AudioStreamPlayer
+var _amb_scene := ""
 
 
 func _ready() -> void:
@@ -144,6 +220,7 @@ func _process(_delta: float) -> void:
 			return   # điện thoại: nhạc màn mới giải nén + phát khi màn tải đã đóng (không kéo dài màn tải)
 		_last_scene_path = path
 		_sync_scene_bgm()
+		_sync_scene_amb()
 
 
 func set_music_volume(value: float) -> void:
@@ -165,6 +242,8 @@ func set_bgm_ducked(ducked: bool) -> void:
 	if _bgm_ducked == ducked:
 		return
 	_bgm_ducked = ducked
+	if is_instance_valid(_amb):
+		_amb.stream_paused = ducked
 	_apply(MUSIC_BUS, music_volume)
 
 
@@ -200,13 +279,14 @@ func play_sfx_3d(id: StringName, pos: Vector3, volume_db: float = 0.0, pitch_jit
 	p.play()
 
 
-## Bật SFX lặp liên tục theo tên `id` (bão kiếm, tụ Kameha...).
-func start_loop(id: StringName, volume_db: float = -3.0) -> void:
+## Bật SFX lặp liên tục theo tên `id` (bão kiếm, tụ Kameha, nước lũ...).
+func start_loop(id: StringName, volume_db: float = -3.0, pitch: float = 1.0) -> void:
 	var eff_db := _effective_sfx_db(id, volume_db)
 	if _loops.has(id):
 		var existing := _loops[id] as AudioStreamPlayer
 		if is_instance_valid(existing):
 			existing.volume_db = eff_db
+			existing.pitch_scale = pitch
 			if not existing.playing:
 				existing.play()
 			return
@@ -217,6 +297,7 @@ func start_loop(id: StringName, volume_db: float = -3.0) -> void:
 	p.bus = SFX_BUS
 	p.stream = stream
 	p.volume_db = eff_db
+	p.pitch_scale = pitch
 	add_child(p)
 	_loops[id] = p
 	p.finished.connect(func() -> void:
@@ -226,15 +307,57 @@ func start_loop(id: StringName, volume_db: float = -3.0) -> void:
 	p.play()
 
 
-## Tắt SFX đang lặp theo tên `id`.
-func stop_loop(id: StringName) -> void:
+## Tắt SFX đang lặp theo tên `id`. `fade` > 0: nhỏ dần trong bấy nhiêu giây (web tắt ngay – xem play_bgm).
+func stop_loop(id: StringName, fade: float = 0.0) -> void:
 	if not _loops.has(id):
 		return
 	var p := _loops[id] as AudioStreamPlayer
 	_loops.erase(id)
-	if is_instance_valid(p):
+	_fade_free(p, fade)
+
+
+func _fade_free(p: AudioStreamPlayer, sec: float) -> void:
+	if not is_instance_valid(p):
+		return
+	if sec <= 0.05 or OS.has_feature("web"):
 		p.stop()
 		p.queue_free()
+		return
+	var tw := create_tween()
+	tw.tween_property(p, "volume_db", -50.0, sec)
+	tw.tween_callback(p.queue_free)
+
+
+## Tiếng nền theo màn (`AMB_BY_SCENE`): đổi màn thì tiếng cũ nhỏ dần, tiếng mới vào; hai màn cùng tiếng (hai nửa Rừng đêm)
+## thì chạy tiếp không ngắt. Điện thoại vào trễ vài giây – lúc vừa vào màn còn đang giải nén nhạc.
+func _sync_scene_amb() -> void:
+	var path := _last_scene_path
+	var row: Array = AMB_BY_SCENE.get(path, [])
+	var old: Array = AMB_BY_SCENE.get(_amb_scene, [])
+	if is_instance_valid(_amb) and row == old:
+		_amb_scene = path
+		return
+	_fade_free(_amb, 1.0)
+	_amb = null
+	_amb_scene = path
+	if row.is_empty():
+		return
+	if _on_mobile():
+		await get_tree().create_timer(5.0, true, false, true).timeout
+		if _last_scene_path != path or is_instance_valid(_amb):
+			return
+	var stream := _load_bgm(String(row[0]))
+	if stream == null:
+		return
+	_amb = AudioStreamPlayer.new()
+	_amb.name = "Ambience"
+	_amb.bus = SFX_BUS
+	_amb.stream = stream
+	_amb.volume_db = float(row[1])
+	_amb.pitch_scale = float(row[2])
+	add_child(_amb)
+	_amb.play()
+	_amb.stream_paused = _bgm_ducked
 
 
 ## Phát nhạc nền từ `res://assets/audio/BGM/` có crossfade mượt.
@@ -441,6 +564,8 @@ func prepare_bgm(scene_path: String, defer_extra := false) -> void:
 		return
 	var files: Array[String] = [String(BGM_BY_SCENE[scene_path])]
 	var extra: Array[String] = []
+	if AMB_BY_SCENE.has(scene_path) and not defer_extra:
+		files.append(String(AMB_BY_SCENE[scene_path][0]))
 	if scene_path == "res://levels/forest/forest.tscn":
 		extra.append(BGM_FOREST_NIGHT)
 	if defer_extra:

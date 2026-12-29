@@ -90,7 +90,7 @@ func _stomped() -> void:
 	if _player and _player.has_method("apply_player_slow"):
 		_player.call("apply_player_slow", slow_mult, slow_time)
 	_burst(Color(0.82, 0.95, 0.4), 12)
-	Sfx.play_3d(&"enemy_spit", global_position, -4.0, 0.1)
+	ENEMY_SFX.act(self, ENEMY_SFX.SQUELCH, 1.25, -3.0)
 	_vanish()
 
 
@@ -111,7 +111,7 @@ func _hatch() -> void:
 	l.spawn_in()
 	l._attack_cd = 0.6
 	_burst(Color(0.95, 0.9, 0.62), 14)
-	Sfx.play_3d(&"enemy_purify", global_position, -6.0, 0.1)
+	ENEMY_SFX.act(self, ENEMY_SFX.SQUELCH, 1.25, -3.0)   # vỏ trứng vỡ
 	_vanish()
 
 

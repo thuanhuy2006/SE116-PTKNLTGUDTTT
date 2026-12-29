@@ -94,4 +94,5 @@ func _attack_update(_delta: float) -> Vector3:
 
 ## Không có Faint / Flee: tan thành cát
 func _purify_model(_hit_dir: Vector3) -> void:
+	ENEMY_SFX.act(self, ENEMY_SFX.MIST, 1.5, -6.0)
 	DesertSandstoneGolem.dissolve(self, 0.5)

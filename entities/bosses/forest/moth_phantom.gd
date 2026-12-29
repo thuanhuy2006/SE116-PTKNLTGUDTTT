@@ -124,6 +124,7 @@ func _physics_process(delta: float) -> void:
 		_anim.speed_scale = 0.87 / (windup * 0.5)
 		_anim.play(&"Telegraph", 0.12)
 		Sfx.play_3d(&"gun_kameha_charge", global_position, 2.0, 0.03, 1.35)
+		Sfx.play_3d(&"roar_moth", global_position, -4.0, 0.04, 1.3)
 	if w < windup * 0.4:
 		global_position -= _piv.global_basis.z.normalized() * 2.6 * delta
 	_glow(clampf(w / (windup * 0.6), 0.0, 1.0))

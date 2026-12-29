@@ -190,6 +190,14 @@ func _attack_start() -> void:
 	_thrown_rock = false
 
 
+## Tiếng đấm đất (golem pha lê / dung nham đổi cao độ)
+func slam_pitch() -> float:
+	return 1.0
+
+func slam_db() -> float:
+	return 0.0
+
+
 func _attack_update(_delta: float) -> Vector3:
 	velocity.x = 0.0
 	velocity.z = 0.0
@@ -205,6 +213,7 @@ func _attack_update(_delta: float) -> Vector3:
 		return Vector3.ZERO
 	if not _slammed and _state_time >= 0.18:
 		_slammed = true
+		ENEMY_SFX.act(self, ENEMY_SFX.PUNCH, slam_pitch(), slam_db())
 		shake_camera(0.25)
 		_burst(Color(0.9, 0.75, 0.5), 12)
 		_wave.global_position = global_position + Vector3.UP * 0.1
