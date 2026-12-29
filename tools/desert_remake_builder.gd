@@ -60,7 +60,7 @@ const PATHS := [
 const TIERS := [128.4, 110.4]
 const TIER_H := 4.0
 ## Bậc thứ ba, chỉ ở khu 5 (đầu tây map): phía bắc đường z này và phía tây hoành độ TIER_W_X
-const TIER_W := 93.0
+const TIER_W := 107.0      # đủ xa bãi đáp khu 5 để đứng mép nam không thấy vực thấp hơn
 const TIER_W_X := 150.0
 const ROAD_5 := [[104.0, 84.4, 97.4, 82.8], [100.8, 52.6, 109.5, 52.6]]      # đường lát khu 5: tới chỗ lấy đà, và từ mép bờ bên kia tới giếng
 const SINK := Vector2(26.0, 168.0)          # tâm chỗ sập = tâm bãi đánh khu 1
@@ -356,7 +356,11 @@ static func _smin(a: float, b: float, k: float) -> float:
 	return minf(a, b) - h * h * k * 0.25
 
 
-## Rìa phía bắc là vách đá cao, hai bên thấp dần, phía nam chỉ là gờ thấp (camera nhìn từ phía nam)
+## Gờ phía nam: cao gần bằng cú nhảy (~3 m) để nhìn là biết không ra được; dốc ~58°, xấp xỉ tia nhìn của camera (51°) nên gần như không che Foxy
+const SOUTH_RIM := 2.5
+const SOUTH_RIM_W := 2.2
+
+## Rìa phía bắc là vách đá cao, hai bên thấp dần, phía nam là gờ đá vừa phải (camera nhìn từ phía nam)
 func height(p: Vector2) -> float:
 	var d := edge(p)
 	var q := _local(p)
@@ -366,18 +370,21 @@ func height(p: Vector2) -> float:
 		var n := Vector2(edge(p + Vector2(e, 0), false) - edge(p - Vector2(e, 0), false), edge(p + Vector2(0, e), false) - edge(p - Vector2(0, e), false)).normalized()
 		var north := smoothstep(0.35, -0.65, n.y)          # n.y < 0: rìa nằm phía bắc
 		north = lerpf(north, 0.45, smoothstep(6.0, 20.0, d))
-		var h := lerpf(1.15, 6.4, north) + 1.1 * _noise.get_noise_2d(q.x * 0.8, q.y * 0.8 + 50.0) * north
+		var h := lerpf(SOUTH_RIM, 6.4, north) + lerpf(0.5, 1.1, north) * _noise.get_noise_2d(q.x * 0.8, q.y * 0.8 + 50.0)
 		var foot := 0.55 * smoothstep(0.0, 1.0, d)
-		y = foot + (h - foot) * smoothstep(0.75, lerpf(3.6, 1.3, smoothstep(0.0, 0.35, north)), d)
+		y = foot + (h - foot) * smoothstep(0.45, lerpf(SOUTH_RIM_W, 1.3, smoothstep(0.0, 0.35, north)), d)
 		var dune := 1.0 + _fine.get_noise_2d(q.x, q.y) * 1.6
 		var far := maxf(d - 2.5, 0.0)
 		# xa dần: đồi cát – bắc lên cao, nam thoai thoải xuống
-		y += lerpf(-0.16, 0.10, north) * minf(far, 16.0) * dune + 0.75 * _fine.get_noise_2d(q.x * 2.2, q.y * 2.2) * smoothstep(0.0, 6.0, far)
+		y += lerpf(-0.07, 0.10, north) * minf(far, 16.0) * dune + 0.75 * _fine.get_noise_2d(q.x * 2.2, q.y * 2.2) * smoothstep(0.0, 6.0, far)
 	else:
 		y += 0.42 * smoothstep(-2.4, 0.0, d)               # chân vách thoải lên
 	# khu 5: gờ đá giữa bãi đáp và bờ có giếng thoải dần về phía bờ – dựng đứng thì đổ một mảng bóng đen trông như hố
-	if d > 0.0 and p.y > 56.0 and p.y < 80.0 and p.x > 92.0 and p.x < 136.0:
-		y = lerpf(y, minf(y, lerpf(0.9, 4.4, smoothstep(58.0, 76.0, p.y)) + 0.35 * _fine.get_noise_2d(q.x * 2.0, q.y * 2.0)), smoothstep(136.0, 124.0, p.x))
+	if d > 0.0 and p.y > 56.0 and p.y < 108.0 and p.x > 92.0 and p.x < 136.0:
+		y = lerpf(y, minf(y, lerpf(2.25, 4.4, smoothstep(65.0, 77.0, p.y) * smoothstep(92.0, 86.0, p.y)) + 0.35 * _fine.get_noise_2d(q.x * 2.0, q.y * 2.0)), smoothstep(136.0, 124.0, p.x))
+	# khe đất giữa Bãi xương và chân vách khu 3: cũng hạ gờ cho hết mảng bóng đen
+	if d > 0.0:
+		y = lerpf(y, minf(y, 3.3), smoothstep(9.0, 6.0, absf(p.x - 197.0)) * smoothstep(8.0, 5.5, absf(p.y - 150.0)))
 	return y
 
 

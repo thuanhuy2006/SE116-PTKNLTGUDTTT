@@ -189,6 +189,7 @@ Góp ý: đơn giản, ưu tiên giải đố, không lồng nhiều cơ quan; h
 
 ### Khu 5. Nhảy đá trên vực bão (đã dựng, 29/12)
 Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6) tới bờ có giếng (111,5; 52,6). Đoạn giải trí sau hầm dài: chỉ nhảy, không quái, không cơ quan. Người dùng chọn thay cho bài "bão chặn trên thì đi bên dưới" (bản Miệng giếng) và bản né luồng cát (bỏ vì giống Sóng sương ở Rừng đêm).
+- **Gờ phía nam (cả map, 29/12):** cao ~2–2,4 m, dốc đứng, có bóng đổ dưới chân để nhìn là biết không nhảy ra ngoài được; độ dốc gần bằng tia nhìn camera nên gần như không che Foxy (`SOUTH_RIM`, `SOUTH_RIM_W` trong builder).
 - **Cảnh:** khe vực chạy bắc – nam, dưới chân ~4 m là **bão cát chảy từ bắc xuống nam**, cùng ảnh bụi, màu, tốc độ với bão khu 1, tách qua hai bên cột đá, sẫm dần sát vách (`StormGorge`, `desert_storm_gorge.gdshader`, lưới `desert_remake_gorge.res`).
 - **Vách đá chặn lối tắt:** bờ đông giữa bãi đáp và bờ có giếng là vách đá liền, không đi thẳng lên được, phải vòng qua các cột đá bên trái.
 - **Tuyến chính – chữ C, 6 bậc:** từ bãi đáp bên phải nhảy ngang sang trái → đi từ dưới lên trên → vòng sang phải tới bờ có giếng. Khe mép tới mép 4,5–4,7 m: nhảy thường là qua, không cần lướt.
