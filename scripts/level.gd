@@ -600,7 +600,7 @@ func _fall_with_fade(body: Node3D, dest: Variant = null) -> void:
 		body.remove_meta(&"fall_kind")
 	if "cinematic_lock" in body:
 		body.set("cinematic_lock", true)
-	if kind == "water" or kind == "lava" or kind == "sand":
+	if kind == "water" or kind == "lava" or kind == "sand" or kind == "storm":
 		body.set_physics_process(false)
 		if body is CharacterBody3D:
 			(body as CharacterBody3D).velocity = Vector3.ZERO

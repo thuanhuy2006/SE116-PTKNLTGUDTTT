@@ -664,6 +664,39 @@ def edge_rock(k, rng, items):
             k.paint([cap], lambda co, f, b=band: mix(b, DUSTY, 0.72))
 
 
+def step_pillar(k, rng, r=2.45):
+    """Cột đá bậc nhảy ở khu 5: đầu cột rộng phẳng phủ cát sáng (z = 0), thân thắt lại rồi loe dần, chìm xuống bão bên dưới. Nâu đỏ sẫm để nổi trên cát."""
+    # [đáy lớp, bán kính so với đầu cột, màu]
+    LAYERS = ((-0.62, 1.00, (0.52, 0.29, 0.20)), (-1.15, 0.90, (0.38, 0.20, 0.15)), (-2.05, 0.74, (0.48, 0.26, 0.18)), (-3.3, 0.66, (0.35, 0.18, 0.14)),
+              (-4.9, 0.74, (0.45, 0.24, 0.17)), (-7.0, 0.86, (0.32, 0.17, 0.13)), (-9.4, 1.05, (0.40, 0.21, 0.15)))
+    sides = 13 if r > 2.0 else 11
+    ang = [2 * math.pi * (q + rng.uniform(-0.26, 0.26)) / sides for q in range(sides)]
+    prof = [1.0 + rng.uniform(-0.10, 0.08) for _ in range(sides)]
+    z1 = 0.0
+    for li, (z0, wide, band) in enumerate(LAYERS):
+        w = r * wide if li < 2 else (r * 0.6 + 0.9) * wide        # thân cột nhỏ không mảnh quá
+        ox, oy = (rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12)) if li else (0.0, 0.0)
+        own = [1.0 + rng.uniform(-0.05, 0.05) for _ in range(sides)]
+        ring = []
+        bev = 0.13 if li < 2 else 0.24
+        for z, m in ((z0 - 0.05, 0.98), (z1 - bev, 1.0), (z1, 0.94)):
+            ring.append([k.bm.verts.new((ox + math.cos(ang[q]) * w * prof[q] * own[q] * m, oy + math.sin(ang[q]) * w * prof[q] * own[q] * m, z)) for q in range(sides)])
+        for q in range(sides):
+            t = rng.uniform(-0.16, 0.16)
+            c = mix(band, (0.76, 0.47, 0.30), t) if t > 0 else mix(band, (0.16, 0.08, 0.07), -t)
+            f = k.bm.faces.new([ring[0][q], ring[0][(q + 1) % sides], ring[1][(q + 1) % sides], ring[1][q]])
+            k.paint([f], lambda co, f, b=c: mix(b, (0.24, 0.13, 0.10), min(0.55, -co.z / 11)))
+            f = k.bm.faces.new([ring[1][q], ring[1][(q + 1) % sides], ring[2][(q + 1) % sides], ring[2][q]])
+            k.paint([f], lambda co, f, b=c: mix(b, (0.88, 0.60, 0.40), 0.5 if co.z > -2.5 else 0.2))
+        if li:
+            k.paint([k.bm.faces.new(ring[2])], lambda co, f, b=band: mix(b, DUSTY, 0.3))
+        else:
+            inner = [k.bm.verts.new((v.co.x * 0.84, v.co.y * 0.84, 0.012)) for v in ring[2]]
+            k.paint([k.bm.faces.new([ring[2][q], ring[2][(q + 1) % sides], inner[(q + 1) % sides], inner[q]]) for q in range(sides)], lambda co, f: (0.70, 0.46, 0.31))
+            k.paint([k.bm.faces.new(inner)], lambda co, f: mix(DUSTY, (1, 0.92, 0.74), 0.45))
+        z1 = z0
+
+
 def edge_rubble(k, rng):
     """Đất đá vụn: vài phiến đất nứt nằm lún, sỏi vãi quanh, đôi nhúm cỏ khô. Thấp sát đất, để nối đá với nền cát."""
     EARTH, EARTH_L, EARTH_D = (0.58, 0.44, 0.33), (0.82, 0.66, 0.46), (0.37, 0.26, 0.20)
@@ -826,7 +859,7 @@ for name, build, mat in (("giant_ribcage", ribcage, bone), ("giant_skull", lambd
                          ("edge_bush", lambda k, r: edge_bush(k, r, False), rock), ("edge_bush_dry", lambda k, r: edge_bush(k, r, True), rock),
                          ("edge_rock_a", lambda k, r: edge_rock(k, r, [(0, 0, 0.86, 1.15, 0.2, 5), (1.02, 0.30, 0.50, 0.56, 1.1, 3), (-0.72, -0.62, 0.36, 0.34, 2.0, 2)]), rock),
                          ("edge_rock_b", lambda k, r: edge_rock(k, r, [(0, 0, 0.72, 0.52, 0.7, 3), (0.82, -0.36, 0.40, 0.30, 0.1, 2)]), rock),
-                         ("edge_rubble", edge_rubble, rock),
+                         ("edge_rubble", edge_rubble, rock), ("step_pillar_a", step_pillar, rock), ("step_pillar_b", lambda k, r: step_pillar(k, random.Random(19), 1.35), rock),
                          ("edge_saguaro_a", lambda k, r: edge_saguaro(k, r, [(1.25, 0.35, 0.72, 1.05, 0.20), (1.72, 3.35, 0.60, 0.72, 0.18)], 3.3, 0.36), rock),
                          ("edge_saguaro_b", lambda k, r: edge_saguaro(k, r, [(0.95, 2.6, 0.58, 0.66, 0.18)], 2.3, 0.33), rock),
                          ("edge_agave", edge_agave, rock), ("edge_tumble", edge_tumble, rock),

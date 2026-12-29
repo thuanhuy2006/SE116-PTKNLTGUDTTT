@@ -23,7 +23,7 @@ const DECOR_X1 := 216.0          # vùng rải cây đá (đổi số này là c
 ## Khu 2, 3 dời sang đông thành vùng riêng (26/12): khu 1 và khu 2 không nối nhau, mỗi bên một vùng bão. Đông của SEAM là phần đã dời
 const DX := 64.0
 const SEAM := 86.0
-const Z0 := 40.0
+const Z0 := 8.0
 const Z1 := 204.0
 ## [tên, x, z, bán kính x, bán kính z]
 const AREAS := [
@@ -36,11 +36,13 @@ const AREAS := [
 	["K3a", 192.0, 137.5, 11.0, 8.5],       # chân vách
 	["K3b", 190.0, 119.0, 12.5, 9.5],       # tầng 1 (+4 m)
 	["K3c", 187.0, 101.5, 10.5, 8.5],       # đỉnh (+8 m): lốc đưa lên là tới ngay cầu thang đá xuống hầm dài (khu 4)
-	["K5", 95.0, 83.4, 12.0, 7.6],          # khu 5 Miệng giếng (+12 m): trụ cát cuối hầm đưa lên đây, bão chặn phía bắc
-	["K5_Bao", 94.0, 61.0, 14.0, 8.0],      # khoảng trống trong bão – đi vào là bị thổi ra
+	["K5", 95.0, 83.4, 12.0, 7.6],          # khu 5 Vượt bão (+12 m): trụ cát cuối hầm đưa lên đây
+	["K5_Vuc", 95.0, 58.0, 23.0, 20.5],     # vực đầy bão cát: khoét sâu, chỉ có các cột đá để nhảy qua (STEPS_5)
+	["K5_Bo", 120.5, 46.4, 9.0, 6.4],       # bờ bên kia, đầu trên bên phải của chữ C: có giếng xuống khu phố ngầm
 ]
 ## [x0, z0, x1, z1, nửa bề rộng]
 const PATHS := [
+	[88.0, 78.0, 82.6, 70.0, 5.4],      # khu 5: vực mở rộng ở góc lấy đà, khỏi vướng vách
 	# từ chỗ xuất phát uốn vào bãi đánh quái
 	[-14.0, 170.0, -3.0, 166.4, 3.6],
 	[-3.0, 166.4, 16.0, 168.0, 3.8],
@@ -51,16 +53,14 @@ const PATHS := [
 	# mặt vách giữa các tầng rộng ~15 m
 	[191.0, 135.0, 191.0, 121.0, 7.5],
 	[189.0, 117.0, 186.5, 103.0, 7.5],
-	# khu 5: đường đâm thẳng lên phía bắc, vào bão
-	[93.7, 78.0, 93.7, 62.0, 5.6],
 ]
 ## Vách tầng khu 3: đất phía bắc đường z = … cao thêm TIER_H m (đường hơi lượn). Nhảy ~3 m nên không tới, phải nhờ lốc cát có sẵn ở chân mỗi bậc
 const TIERS := [128.4, 110.4]
 const TIER_H := 4.0
 ## Bậc thứ ba, chỉ ở khu 5 (đầu tây map): phía bắc đường z này và phía tây hoành độ TIER_W_X
 const TIER_W := 93.0
-const TIER_W_X := 108.5
-const ROAD_5 := [[95.4, 85.2, 93.8, 79.6], [93.8, 79.6, 93.7, 58.0]]      # đường lát khu 5, chạy thẳng vào bão
+const TIER_W_X := 150.0
+const ROAD_5 := [[95.4, 85.2, 87.6, 78.8], [111.8, 45.4, 120.5, 46.2]]      # đường lát khu 5: tới chỗ lấy đà, và từ mép bờ bên kia tới giếng
 const SINK := Vector2(26.0, 168.0)          # tâm chỗ sập = tâm bãi đánh khu 1
 const SINK_R := Vector2(12.4, 9.6)           # phủ kín chỗ đi lại của bãi – đánh xong đứng đâu cũng bị hút
 const SINK_DEPTH := 3.2
@@ -79,16 +79,23 @@ const ROOM_STAIRS := {"B1": Vector2(295.0, 98.0)}
 const OUT_4 := [Vector2(98.8, 86.0), Vector2(95.6, 84.6)]
 const RIM_K2 := Vector2(138.5, 168.0)        # miệng giếng lên từ phố ngầm
 const LAND_K2 := Vector2(143.6, 169.2)
-const WELL_5 := Vector2(100.8, 79.8)         # giếng khu 5: sát mép bão, nhảy xuống là tới khu phố ngầm B
+const WELL_5 := Vector2(122.4, 46.4)         # giếng khu 5: ở bờ bên kia vực, nhảy xuống là tới khu phố ngầm B
 const WELLS := [RIM_K2, WELL_5]
-## Ngọc rải từ đường lát tới giữa miệng giếng: [x, z, cao]
-const GEMS_5 := [[95.2, 82.0, 0.55], [96.6, 81.4, 0.55], [98.0, 80.8, 0.55], [99.3, 80.3, 0.8], [100.8, 79.8, 0.1]]
+## Vực bão khu 5: đáy vực (độ cao thật), mặt bão nằm dưới chân Foxy ~4 m
+const GORGE_Y := 2.6
+## Bậc nhảy khu 5: [x, z, cỡ, xoay, nhỏ?]. Sáu bậc chính đi theo hình chữ C: lấy đà ở đầu tây bãi đáp → lên phía bắc → vòng sang phải tới bờ bên kia.
+## Hai bậc cuối nhỏ hơn hẳn: nhánh phụ lấy rương, rẽ từ bậc 3 rồi nối lại tuyến chính ở bậc 5
+const STEPS_5 := [
+	[82.6, 70.9, 1.0, 0.0, false], [79.6, 62.0, 1.0, 100.0, false], [81.2, 52.9, 1.05, 215.0, false],
+	[87.4, 45.9, 1.0, 300.0, false], [96.1, 42.9, 1.0, 50.0, false], [105.0, 44.2, 1.0, 160.0, false],
+	[89.3, 55.4, 1.0, 20.0, true], [96.4, 51.6, 1.24, 130.0, true]]
+## Ngọc dẫn đường: [x, z, cao]
+const GEMS_5 := [[82.6, 70.9, 0.7], [81.2, 52.9, 0.7], [96.1, 42.9, 0.7], [89.3, 55.4, 0.7], [122.4, 46.4, 0.1]]
 ## dải bão: x, z, bề ngang, dài dọc gió, hướng gió (độ, 0 = thổi về nam, âm = lệch tây)
 const WIND := -24.8            # cả map một hướng gió: xuống phía tây nam
 const STORM_1 := [66.0, 167.0, 38.0, 50.0, WIND]      # cuối khu 1: sâu ~38 m, đi vào được ~4 s rồi bị thổi ra
 const STORM_K2 := [107.0, 167.0, 38.0, 50.0, WIND]    # sau lưng khu 2
 const CHEST_2 := Vector2(195.8, 134.8)                # rương thưởng Bãi xương: ở chân vách, thẳng phía bắc Checkpoint_3, vừa đi lên là thấy. Cách vách ≥ 5 m kẻo thành bệ nhảy
-const STORM_5 := [98.4, 59.6, 46.0, 34.0, -8.0]      # khu 5: chắn cả phía bắc, mép nam lướt sát miệng giếng
 
 # ---------------------------------------------------------------- phố ngầm A (cùng scene, đặt lệch sang đông)
 const A0 := Vector2(300.0, 168.0)           # tâm phòng
@@ -184,11 +191,10 @@ const PROPS_4 := [
 	["desert_ruined_crates", 180.4, 97.4, 205, 0.95, 0.15, 4, -8],
 	["pyramid_torch", 183.6, 100.6, 0, 1.0, 0.0, 0, 0],
 	["pyramid_torch", 189.2, 100.6, 0, 1.0, 0.0, 0, 0],
-	# khu 5: xe chở thùng gãy bánh (thùng lăn từ đây), cờ dẫn vào bão, cây khô
-	["desert_cart_barrel", 86.0, 83.6, 60, 1.1, 0.35, 4, 12],
-	["desert_waymarker_banner", 90.6, 76.4, -8, 1.1, 0.0, 0, -4],
-	["desert_waymarker_banner", 97.4, 72.6, 10, 1.1, 0.35, 0, -14],
-	["desert_waymarker_banner", 90.0, 66.0, -12, 1.1, 0.5, 0, -18],
+	# khu 5: xe chở thùng gãy bánh dừng ở mép vực, hai cờ đánh dấu chỗ lấy đà và bờ bên kia, cây khô
+	["desert_cart_barrel", 100.6, 79.6, 60, 1.1, 0.35, 4, 12],
+	["desert_waymarker_banner", 90.4, 76.9, -8, 1.1, 0.0, 0, -4],      # chỗ lấy đà
+	["desert_waymarker_banner", 114.2, 41.8, 10, 1.1, 0.0, 0, -4],      # bờ bên kia
 	["dead_tree", 105.0, 85.4, 40, 1.15, 0.05, 0, 0],
 ]
 ## đồ trong khu phố ngầm B, tọa độ lệch so với tâm phòng. Nhà chìm trong cát tới gần mái
@@ -392,6 +398,21 @@ static func pit_y(r: float, radius: float, depth: float) -> float:
 	return -depth * c * c / (c + 0.07) * 1.07
 
 
+## Vực bão khu 5: 0 = đất thường, 1 = đáy vực. Bờ đáp và bờ bên kia giữ nguyên, còn lại trong khoảng trống là vách dựng xuống đáy
+func gorge(p: Vector2) -> float:
+	if p.y > 92.0 or p.x < 60.0 or p.x > 140.0 or edge(p) > 0.75:
+		return 0.0
+	var land := INF
+	for a in AREAS:
+		if a[0] == "K5" or a[0] == "K5_Bo":
+			land = minf(land, _sd_ellipse(p, Vector2(a[1], a[2]), Vector2(a[3], a[4])))
+	return smoothstep(-0.35, 0.35, land + _noise.get_noise_2d(p.x * 2.0, p.y * 2.0) * 1.3)
+
+
+func n5(p: Vector2) -> float:
+	return _fine.get_noise_2d(p.x * 2.0, p.y * 2.0)
+
+
 func _build_ground() -> void:
 	_t = ForestTerrainData.new()
 	_t.origin = Vector2(X0, Z0)
@@ -442,7 +463,7 @@ func _build_ground() -> void:
 				y = lerpf(0.0, y, smoothstep(3.6, 5.0, rim_d))
 				if rim_d < 2.45:
 					y = -14.0 - tier(p)
-			_t.heights[k] = y + tier(p)
+			_t.heights[k] = lerpf(y + tier(p), GORGE_Y + 0.5 * n5(p), gorge(p))
 			# lớp nền: đất nứt ở lõi khu 2 + dọc đường, gạch lát lộ lác đác quanh miệng giếng và đường chính
 			var n := _noise.get_noise_2d(_local(p).x * 1.3 + 7.0, p.y * 1.3)
 			var dirt := 0.0
@@ -469,6 +490,7 @@ func _build_ground() -> void:
 				var clear := smoothstep(pit[3] * 1.2, pit[3] * 2.0, r)
 				pave *= clear
 				dirt *= clear
+			pave *= 1.0 - gorge(p)
 			if d > 0.4:
 				pave = 0.0
 				dirt = 0.0
@@ -490,17 +512,15 @@ func _build_ground() -> void:
 
 
 # ---------------------------------------------------------------- bỏ địa hình không bao giờ lên hình (28/12)
-## Foxy vào sâu nhất trong ba cơn bão chỉ tới đây rồi bị thổi về (đo ở tests t_storm: 72,2 / 104,1 / 54,3) – sau đó không ai tới được
+## Foxy vào sâu nhất trong hai cơn bão khu 1, 2 chỉ tới đây rồi bị thổi về (đo ở tests t_storm: 72,2 / 104,1) – sau đó không ai tới được
 const SUN_PITCH := -38.0
 const SUN_YAW := -35.0
-const STORM_REACH := {"K1": 76.0, "K2": 100.0, "K5": 60.5}      # K5: tính theo z
+const STORM_REACH := {"K1": 76.0, "K2": 100.0}
 const VISIBILITY := preload("res://tools/mountain_visibility.gd")
 
 
 func _reachable(p: Vector2) -> bool:
-	if p.y < 124.0 and p.x < SEAM + 30.0:
-		return p.y > STORM_REACH["K5"]
-	return p.x < STORM_REACH["K1"] or p.x > STORM_REACH["K2"]
+	return p.y < 124.0 or p.x < STORM_REACH["K1"] or p.x > STORM_REACH["K2"]
 
 
 ## Đánh dấu phần địa hình camera có thể thấy từ mọi chỗ Foxy đứng / nhảy tới, cộng phần đổ bóng vào khung hình
@@ -1250,22 +1270,34 @@ func _build_gameplay() -> void:
 	var cps := _group(g, "Checkpoints")
 	for c in [["Checkpoint_1", -19.6, 172.4], ["Checkpoint_A", 292.4, 165.8], ["Checkpoint_2", 144.4, 174.0],
 			["Checkpoint_3", 195.8, 141.0], ["Checkpoint_3c", 183.8, 106.2], ["Checkpoint_4b", 349.4, 75.7],
-			["Checkpoint_5", 93.4, 87.8], ["Checkpoint_B", 303.4, 31.6]]:
+			["Checkpoint_5", 93.4, 87.8], ["Checkpoint_5b", 117.0, 42.2], ["Checkpoint_B", 303.4, 31.6]]:
 		var n := (load("res://assets/models/checkpoint/checkpoint.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		n.name = c[0]
 		n.position = Vector3(c[1], ground(c[1], c[2]), c[2])
 		_add(cps, n)
 
 
-# ---------------------------------------------------------------- khu 5: bão chặn trên thì đi bên dưới (đặc tả bài 6)
-## Thùng hàng: [chỗ nằm, chỗ lăn tới trong bão, chỗ bị ném ra]
-const BARREL_5 := [Vector2(90.0, 81.8), Vector2(93.0, 73.9), Vector2(89.6, 79.8)]
-
-
+# ---------------------------------------------------------------- khu 5: nhảy qua các cột đá trên vực đầy bão cát
 func _build_khu5(g: Node) -> void:
 	var k := _group(g, "Khu5")
-	var storm := _storm(k, "DaiBao_5", STORM_5)
-	storm.max_depth = 9.0
+	var fall := StormGorge.new()
+	fall.name = "VucBao"
+	fall.position = Vector3(95.0, tier(Vector2(95.0, 59.0)), 59.0)
+	fall.size = Vector2(52.0, 48.0)
+	_add(k, fall)
+	var steps := _group(k, "BacNhay")
+	for i in STEPS_5.size():
+		var q: Array = STEPS_5[i]
+		var s := StepPillar.new()
+		s.name = "Bac_%d" % (i + 1) if not q[4] else "BacPhu_%d" % (i - 5)
+		s.position = Vector3(q[0], tier(Vector2(q[0], q[1])), q[1])
+		s.wide = q[2]
+		s.turn = q[3]
+		s.small = q[4]
+		_add(steps, s)
+	var last: Array = STEPS_5[7]
+	# rương ở mép đông: chừa lối nhảy vào từ phía tây và lối nhảy tiếp lên phía bắc
+	_chest(k, "Ruong_BacPhu", "silver", Vector2(last[0] + 0.72, last[1] + 0.2), 6, 0.0).position.y = tier(Vector2(last[0], last[1]))
 	var pb := _group(g, "PhoNgam_B")
 	var drop := _mark(pb, "ChoRoi", B_DROP)
 	var well := _pit(k, "Gieng_XuongB", WELL_5, 2.0, 3.0, SandPit.Kind.WELL_DOWN)
@@ -1281,81 +1313,6 @@ func _build_khu5(g: Node) -> void:
 		a.set("magnet_radius", 2.6)
 		a.position = Vector3(e[0], tier(Vector2(e[0], e[1])) + float(e[2]), e[1])
 		_add(gems, a)
-	var ls := StormWellLesson.new()
-	ls.name = "BaiHoc_Bao"
-	var c := Vector2(95.0, 83.0)
-	ls.position = Vector3(c.x, tier(c), c.y)
-	var at := func(p: Vector2) -> Vector3: return Vector3(p.x - c.x, 0.0, p.y - c.y)
-	ls.from = at.call(BARREL_5[0])
-	ls.into = at.call(BARREL_5[1])
-	ls.out = at.call(BARREL_5[2])
-	_add(k, ls)
-	ls.well = ls.get_path_to(well)
-	var barrel := Node3D.new()
-	barrel.name = "Thung"
-	_add(ls, barrel)
-	barrel.position = ls.from + Vector3.UP * 0.5
-	var mi := MeshInstance3D.new()
-	mi.name = "Hinh"
-	mi.mesh = _barrel_mesh()
-	_add(barrel, mi)
-	var body := StaticBody3D.new()
-	body.name = "Body"
-	body.collision_mask = 0
-	_add(barrel, body)
-	var cs := CollisionShape3D.new()
-	cs.name = "Shape"
-	var cy := CylinderShape3D.new()
-	cy.radius = 0.5
-	cy.height = 1.3
-	cs.shape = cy
-	cs.rotation.z = PI * 0.5
-	_add(body, cs)
-
-
-## Thùng gỗ nằm ngang (trục x), màu đỉnh: ván sẫm nhạt xen kẽ, hai đai sắt, hai đáy lõm
-func _barrel_mesh() -> ArrayMesh:
-	const N := 12
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	var wood := [Color(0.50, 0.29, 0.15), Color(0.42, 0.24, 0.12), Color(0.56, 0.34, 0.18)]
-	var iron := Color(0.30, 0.31, 0.36)
-	# [x, bán kính, đai sắt?]
-	var rings := [[-0.62, 0.38, 0], [-0.44, 0.45, 1], [-0.32, 0.485, 0], [0.0, 0.50, 0], [0.32, 0.485, 1], [0.44, 0.45, 0], [0.62, 0.38, 0]]
-	var pt := func(x: float, rr: float, i: int) -> Vector3: return Vector3(x, cos(TAU * i / N) * rr, sin(TAU * i / N) * rr)
-	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
-		for v: Vector3 in [a, b, c, a, c, d]:
-			st.set_color(col)
-			st.add_vertex(v)
-	for i in N:
-		var col: Color = wood[(i * 7) % 3]
-		for k in rings.size() - 1:
-			var a: Array = rings[k]
-			var b: Array = rings[k + 1]
-			var hoop: bool = a[2] == 1
-			var g := 0.018 if hoop else 0.0
-			quad.call(pt.call(a[0], a[1] + g, i), pt.call(a[0], a[1] + g, i + 1), pt.call(b[0], b[1] + g, i + 1), pt.call(b[0], b[1] + g, i), iron if hoop else col)
-		for s: float in [-1.0, 1.0]:
-			var p: Vector3 = pt.call(0.55 * s, 0.345, i)
-			var q: Vector3 = pt.call(0.55 * s, 0.345, i + 1)
-			var o: Vector3 = pt.call(0.62 * s, 0.38, i)
-			var u: Vector3 = pt.call(0.62 * s, 0.38, i + 1)
-			var lid := Color(0.62, 0.40, 0.22) if i % 6 < 3 else Color(0.55, 0.34, 0.18)
-			if s > 0.0:
-				quad.call(o, u, q, p, wood[1])
-				quad.call(p, q, Vector3(0.55, 0, 0), Vector3(0.55, 0, 0), lid)
-			else:
-				quad.call(u, o, p, q, wood[1])
-				quad.call(q, p, Vector3(-0.55, 0, 0), Vector3(-0.55, 0, 0), lid)
-	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.9
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	st.set_material(m)
-	return st.commit()
 
 
 ## Chỉ để test trong editor: bắt đầu ở khu bất kỳ (Inspector `start_at` của node DebugStart) + danh sách khu của bảng F1
@@ -1377,7 +1334,8 @@ func _build_debug_start() -> void:
 		["3 Đỉnh vách (cửa hầm)", "Checkpoint_3c"],
 		["4 Hầm dài – phòng quái đầu", at.call(311.0, 101.0)],
 		["4 Hầm dài – phòng nghỉ trước tinh anh", "Checkpoint_4b"],
-		["5 Miệng giếng (bão, giếng)", "Checkpoint_5"],
+		["5 Nhảy đá trên vực bão (parkour)", "Checkpoint_5"],
+		["5 Bờ bên kia vực (giếng xuống khu phố)", "Checkpoint_5b"],
 		["B Khu phố dưới giếng (mới có cảnh)", "Checkpoint_B"],
 	]
 	_add(_root, d)
@@ -1438,7 +1396,7 @@ func _build_decor() -> void:
 		busy.append(Vector2(v[1], v[2]))
 	for k in 4:
 		busy.append(STAIRS_4 + Vector2(0, 1.5 - 2.2 * k))
-	busy.append_array([OUT_4[0], OUT_4[1], CHEST_2, BARREL_5[0], BARREL_5[2]])
+	busy.append_array([OUT_4[0], OUT_4[1], CHEST_2, Vector2(113.0, 45.4), Vector2(87.4, 78.6)])
 	for v in GEMS_5:
 		busy.append(Vector2(v[0], v[1]))
 	for v in VORTEX_3:
@@ -1453,35 +1411,12 @@ func _build_decor() -> void:
 		["edge_saguaro_b", 46, 0.9, 7.0, 0.62, 0.86],
 		["cactus_cluster", 34, 0.0, 9.0, 0.7, 1.1],
 	]
-	for kd in kinds:
-		var ours := String(kd[0]).begins_with("edge_")
-		var path := KIT + String(kd[0]) + "_mesh.res" if ours else OBJ + String(kd[0]) + ".tscn"
-		if not parts.has(path):
-			parts[path] = [[load(path), Transform3D.IDENTITY, null]] if ours else _parts(path)
-		var got := 0
-		for tries in int(kd[1]) * 60:
-			if got >= int(kd[1]):
-				break
-			var p := Vector2(_rng.randf_range(X0 + 2, DECOR_X1 - 2), _rng.randf_range(Z0 + 2, Z1 - 2))
-			var d := edge(p)
-			if d < kd[2] or d > kd[3] or d < 0.0 and (_in_storm(p, STORM_1) or _in_storm(p, STORM_K2) or _in_storm(p, STORM_5)):
-				continue
-			if p.x < SEAM and p.y > 124.0 and _rng.randf() < (0.7 if d < 0.6 else 0.4):      # khu 1 thoáng: bớt cỏ, đá, bụi
-				continue
-			if not _spot_ok(p, busy):
-				continue
-			var y := _t.height_at(p.x, p.y)
-			# phía nam giữ thấp cho khỏi che Foxy
-			if String(kd[0]) in ["edge_saguaro_a", "cactus_prickly"] and edge(p + Vector2(0, -4)) < 0.0:
-				continue
-			got += 1
-			var s := _rng.randf_range(kd[4], kd[5])
-			var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, y - 0.06 * s, p.y))
-			var key := "%s|%d_%d" % [path, floori(p.x / 40.0), floori(p.y / 40.0)]
-			if not xfs.has(key):
-				xfs[key] = []
-			xfs[key].append(xf)
-	_edge_clusters(xfs, parts, busy)
+	for zone in 2:
+		_scatter_zone = zone
+		if zone == 1:
+			_rng.seed = 505
+		_scatter(kinds, xfs, parts, busy)
+		_edge_clusters(xfs, parts, busy)
 	# cây, đá nằm ngoài phần địa hình còn giữ thì bỏ
 	var all := 0
 	var left := 0
@@ -1520,6 +1455,56 @@ func _build_decor() -> void:
 	print("  cỏ / đá rải: %d cụm" % id)
 
 
+## Khu 5 (góc tây bắc) rải riêng bằng dãy số riêng: sửa bố cục khu 5 thì cây đá các khu khác không bị xếp lại
+const DECOR_5 := Rect2(-10.0, 10.0, 156.0, 102.0)
+const DECOR_Z0 := 40.0
+var _scatter_zone := 0
+
+
+## Một chỗ ngẫu nhiên trong phần đang rải (0 = cả map trừ khu 5, 1 = khu 5)
+func _any_spot() -> Vector2:
+	if _scatter_zone == 1:
+		return Vector2(_rng.randf_range(55.0, 144.0), _rng.randf_range(DECOR_5.position.y, 100.0))
+	return Vector2(_rng.randf_range(X0 + 2, DECOR_X1 - 2), _rng.randf_range(DECOR_Z0 + 2, Z1 - 2))
+
+
+func _scatter_count(n: int) -> int:
+	return ceili(n * 0.22) if _scatter_zone == 1 else n
+
+
+func _scatter(kinds: Array, xfs: Dictionary, parts: Dictionary, busy: Array[Vector2]) -> void:
+	for kd in kinds:
+		var ours := String(kd[0]).begins_with("edge_")
+		var path := KIT + String(kd[0]) + "_mesh.res" if ours else OBJ + String(kd[0]) + ".tscn"
+		if not parts.has(path):
+			parts[path] = [[load(path), Transform3D.IDENTITY, null]] if ours else _parts(path)
+		var got := 0
+		for tries in _scatter_count(kd[1]) * 60:
+			if got >= _scatter_count(kd[1]):
+				break
+			var p := _any_spot()
+			if _scatter_zone == 0 and DECOR_5.has_point(p):
+				continue
+			var d := edge(p)
+			if d < kd[2] or d > kd[3] or d < 0.0 and (_in_storm(p, STORM_1) or _in_storm(p, STORM_K2) or gorge(p) > 0.0):
+				continue
+			if p.x < SEAM and p.y > 124.0 and _rng.randf() < (0.7 if d < 0.6 else 0.4):      # khu 1 thoáng: bớt cỏ, đá, bụi
+				continue
+			if not _spot_ok(p, busy):
+				continue
+			var y := _t.height_at(p.x, p.y)
+			# phía nam giữ thấp cho khỏi che Foxy
+			if String(kd[0]) in ["edge_saguaro_a", "cactus_prickly"] and edge(p + Vector2(0, -4)) < 0.0:
+				continue
+			got += 1
+			var s := _rng.randf_range(kd[4], kd[5])
+			var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, y - 0.06 * s, p.y))
+			var key := "%s|%d_%d" % [path, floori(p.x / 40.0), floori(p.y / 40.0)]
+			if not xfs.has(key):
+				xfs[key] = []
+			xfs[key].append(xf)
+
+
 ## Chỗ này đặt cây / đá được không (tránh đồ có sẵn, hố, giếng, mép vách, dốc đứng)
 func _spot_ok(p: Vector2, busy: Array[Vector2]) -> bool:
 	if minf(absf(p.y - tier_line(0, p.x)), absf(p.y - tier_line(1, p.x))) < 1.4 or p.x < TIER_W_X + 2.0 and absf(p.y - tier_w(p.x)) < 1.4:
@@ -1546,10 +1531,12 @@ func _edge_clusters(xfs: Dictionary, parts: Dictionary, busy: Array[Vector2]) ->
 		parts[KIT + n + "_mesh.res"] = [[load(KIT + n + "_mesh.res"), Transform3D.IDENTITY, null]]
 	for c in CLUSTERS:
 		var made: Array[Vector2] = []
-		for tries in int(c[0]) * 60:
-			if made.size() >= int(c[0]):
+		for tries in _scatter_count(c[0]) * 60:
+			if made.size() >= _scatter_count(c[0]):
 				break
-			var p := Vector2(_rng.randf_range(X0 + 2, DECOR_X1 - 2), _rng.randf_range(Z0 + 2, Z1 - 2))
+			var p := _any_spot()
+			if _scatter_zone == 0 and DECOR_5.has_point(p):
+				continue
 			var d := edge(p)
 			if d < c[1] or d > c[2] or made.any(func(q: Vector2) -> bool: return q.distance_to(p) < c[3]) or not _spot_ok(p, busy):
 				continue

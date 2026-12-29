@@ -35,7 +35,7 @@ func _initialize() -> void:
 	for n in ["stair_down", "stair_up"]:
 		_kit_mesh(n, load(KIT + "well_stone_material.tres"))
 	# đồ rải ngoài rìa map (builder tự rải bằng MultiMesh, không va chạm)
-	for n in ["edge_rock_a", "edge_rock_b", "edge_saguaro_a", "edge_saguaro_b"]:
+	for n in ["edge_rock_a", "edge_rock_b", "edge_saguaro_a", "edge_saguaro_b", "step_pillar_a", "step_pillar_b"]:
 		_kit_mesh(n, load(KIT + "well_stone_material.tres"))
 	var leaf := stone.duplicate() as StandardMaterial3D        # lá, cỏ là tấm mỏng: thấy cả hai mặt
 	leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
