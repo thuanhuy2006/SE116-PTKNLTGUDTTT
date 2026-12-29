@@ -28,6 +28,8 @@ func _run() -> void:
 	for s in get_nodes_in_group("sand_storm") + lv.find_children("DaiBao*", "", true, false):
 		if s is Node3D:
 			(s as Node3D).visible = false
+	# mặt bão khu 5 là lớp kín che đáy vực, nhưng tự ẩn khi Foxy ở xa – ở đây chỉ dời camera nên phải bật lên
+	(lv.get_node("Gameplay/Khu5/VucBao") as Node3D).visible = true
 	for c in lv.find_children("*", "CanvasLayer", true, false):
 		(c as CanvasLayer).visible = false
 	var env := Environment.new()

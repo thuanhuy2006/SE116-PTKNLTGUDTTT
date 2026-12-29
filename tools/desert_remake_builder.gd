@@ -90,11 +90,11 @@ const GORGE_Y := 2.6
 ## chữ C) → bậc 2 → lên phía bắc → bậc 6 (đầu trên chữ C) → nhảy sang phải tới bờ bên kia. Hai bậc cuối nhỏ hơn hẳn: nhánh phụ lấy rương trong lòng chữ C,
 ## rẽ từ bậc 3 rồi nối lại tuyến chính ở bậc 5
 const STEPS_5 := [
-	[90.2, 82.6, 1.0, 0.0, false, 0.0, 2.0, 0.0, 0], [81.4, 79.8, 1.0, -20.0, false, 0.5, 6.0, 3.0, 1], [77.8, 71.3, 1.0, 15.0, false, -0.25, 0.0, 0.0, 2],
-	[78.4, 62.1, 1.0, 28.0, false, 0.6, 7.0, -3.0, 0], [84.6, 55.2, 1.0, -30.0, false, 0.05, 1.5, 0.0, 2], [93.6, 52.6, 1.0, 20.0, false, 0.4, 7.0, -4.0, 1],
-	[86.0, 68.7, 1.0, 0.0, true, 0.35, 5.0, 4.0, 0], [89.4, 61.5, 1.24, 170.0, true, -0.1, 2.0, 0.0, 0]]
+	[90.4, 81.8, 1.0, 0.0, false, 0.0, 2.0, 0.0, 0], [82.2, 77.6, 1.08, -20.0, false, 0.5, 6.0, 3.0, 1], [84.2, 68.8, 0.94, 15.0, false, -0.25, 1.0, 0.0, 2],
+	[79.8, 60.8, 1.04, 28.0, false, 0.6, 7.0, -3.0, 0], [85.2, 53.2, 0.96, -30.0, false, 0.05, 1.5, 0.0, 2], [93.9, 51.0, 1.0, 20.0, false, 0.4, 7.0, -4.0, 1],
+	[75.6, 73.0, 1.0, 0.0, true, 0.3, 5.0, 4.0, 0], [74.6, 65.8, 1.24, 170.0, true, -0.1, 2.0, 0.0, 0]]
 ## Ngọc dẫn đường: [x, z, cao]
-const GEMS_5 := [[90.2, 82.6, 0.7], [77.8, 71.3, 0.7], [84.6, 55.2, 0.7], [86.0, 68.7, 0.7], [111.5, 52.6, 0.1]]
+const GEMS_5 := [[90.4, 81.8, 0.7], [84.2, 68.8, 0.7], [85.2, 53.2, 0.7], [75.6, 73.0, 0.7], [111.5, 52.6, 0.1]]
 ## dải bão: x, z, bề ngang, dài dọc gió, hướng gió (độ, 0 = thổi về nam, âm = lệch tây)
 const WIND := -24.8            # cả map một hướng gió: xuống phía tây nam
 const STORM_1 := [66.0, 167.0, 38.0, 50.0, WIND]      # cuối khu 1: sâu ~38 m, đi vào được ~4 s rồi bị thổi ra
@@ -1399,8 +1399,8 @@ func _build_khu5(g: Node) -> void:
 		s.small = q[4]
 		_add(steps, s)
 	var last: Array = STEPS_5[7]
-	# rương ở mép đông: chừa lối nhảy vào từ phía tây và lối nhảy tiếp lên phía bắc
-	_chest(k, "Ruong_BacPhu", "silver", Vector2(last[0] + 0.72, last[1] + 0.2), 6, 0.0).transform = (steps.get_child(7) as Node3D).transform * Transform3D(Basis.IDENTITY, Vector3(0.72, 0.0, 0.2))
+	# rương ở góc tây bắc, sát vách: chừa trống nửa nam để đáp xuống (không thì đáp trúng nóc rương) và phía đông để nhảy về bậc 4
+	_chest(k, "Ruong_BacPhu", "silver", Vector2(last[0] - 0.5, last[1] - 0.6), 6, 0.0).transform = (steps.get_child(7) as Node3D).transform * Transform3D(Basis.IDENTITY, Vector3(-0.5, 0.0, -0.6))
 	var pb := _group(g, "PhoNgam_B")
 	var drop := _mark(pb, "ChoRoi", B_DROP)
 	var well := _pit(k, "Gieng_XuongB", WELL_5, 2.0, 3.0, SandPit.Kind.WELL_DOWN)

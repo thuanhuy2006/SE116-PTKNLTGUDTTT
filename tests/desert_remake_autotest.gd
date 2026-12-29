@@ -1440,7 +1440,8 @@ func t_khu5() -> void:
 	var at := main.map(func(q: Node3D) -> Vector3: return q.global_position)
 	var start := Vector3(100.4, 12.0, 82.9)
 	var goal := Vector3(103.4, 12.0, 52.6)
-	check(at[0].x > at[1].x and at[1].x > maxf(at[2].x, at[3].x) and at[3].x < at[4].x and at[4].x < at[5].x and at[5].x < goal.x, "chữ C: từ đuôi dưới sang trái, rồi vòng lại sang phải")
+	check(at[0].x > at[1].x and at[3].x < at[1].x and at[3].x < at[4].x and at[4].x < at[5].x and at[5].x < goal.x, "chữ C lệch: từ đuôi dưới sang trái, rồi vòng lại sang phải")
+	check(side.all(func(q: Node3D) -> bool: return q.global_position.x < at.map(func(v: Vector3) -> float: return v.x).min() - 3.0), "bậc rương nằm phía ngoài các bậc chính")
 	check(absf(at[0].z - start.z) < 1.5 and start.x - at[0].x > 8.0, "cú đầu nhảy ngang từ bãi đáp sang trái")
 	check(range(5).all(func(i: int) -> bool: return at[i + 1].z < at[i].z), "rồi đi từ dưới lên trên")
 	# cao thấp, nghiêng nhẹ như bị bão xô
@@ -1458,8 +1459,8 @@ func t_khu5() -> void:
 	check(slid < 0.05, "đứng yên trên bậc nghiêng không bị trượt (%.2f m)" % slid)
 	# khoảng trống giữa các bậc (mép tới mép)
 	var gaps := []
-	for q in [[at[0], at[1]], [at[1], at[2]], [at[2], at[3]], [at[3], at[4]], [at[4], at[5]]]:
-		gaps.append((q[0] as Vector3).distance_to(q[1]) - 2.0 * main[0].radius())
+	for i in 5:
+		gaps.append((at[i] as Vector3).distance_to(at[i + 1]) - main[i].radius() - main[i + 1].radius())
 	check(gaps.all(func(g: float) -> bool: return g > 3.6 and g < 5.6), "khe giữa các bậc chính %s m" % [gaps.map(func(g: float) -> float: return snappedf(g, 0.1))])
 	# nhảy cả tuyến: đúng mép, nhảy sớm, bấm nhả nhanh; cầm Kiếm và cầm Quạt
 	for mode in [["đúng mép", 0.3, 0.6, &"Sword"], ["nhảy sớm 1,5 m", 1.5, 0.6, &"Sword"], ["cầm Quạt", 0.6, 0.6, &"Fan"]]:
@@ -1479,17 +1480,17 @@ func t_khu5() -> void:
 				put(way[i].x, way[i].z, way[i].y)
 				await secs(0.3)
 			from = way[i]
-			rf = main[0].radius()
+			rf = main[mini(i, 5)].radius()
 		check(miss.is_empty(), "%s: qua hết 6 bậc rồi tới bờ bên kia, %.0f giây (hụt: %s)" % [mode[0], (Engine.get_physics_frames() - t0) / 60.0, miss])
 	check(hp() == 100, "nhảy cả tuyến không mất máu")
-	# nhánh phụ: bậc 3 → phụ 1 → phụ 2 (rương) → bậc 5; và quay ngược lại bậc 3 cũng được
+	# nhánh phụ phía ngoài: bậc 2 → phụ 1 → phụ 2 (rương) → bậc 4; và quay ngược lại bậc 2 cũng được
 	f.switch_weapon(&"Sword")
 	var box := k.get_node("Ruong_BacPhu")
 	var b0: Vector3 = side[0].global_position
-	var b1: Vector3 = side[1].global_position + Vector3(-0.5, 0, 0.0)
-	put(at[2].x, at[2].z, at[2].y)
+	var b1: Vector3 = side[1].global_position + Vector3(0.5, 0, 0.55)
+	put(at[1].x, at[1].z, at[1].y)
 	await secs(0.3)
-	var ok1 := await _leap(at[2], main[2].radius(), b0, 0.4, 0.6)
+	var ok1 := await _leap(at[1], main[1].radius(), b0, 0.4, 0.6)
 	var ok2 := await _leap(b0, side[0].radius(), b1, 0.4, 0.6)
 	check(ok1 and ok2, "nhảy được sang hai bậc phụ")
 	var g0 := _gems()
@@ -1501,10 +1502,10 @@ func t_khu5() -> void:
 	await secs(2.5)
 	check(box.is_open and _gems() >= g0 + 6, "mở được rương trên bậc phụ (+%d Ngọc)" % (_gems() - g0))
 	check(f.global_position.y > 11.5, "chém rương không làm Foxy rơi khỏi bậc nhỏ")
-	check(await _leap(b1, side[1].radius(), at[4], 0.4, 0.6), "từ bậc rương nhảy tiếp về tuyến chính (bậc 5)")
+	check(await _leap(b1, side[1].radius(), at[3], 0.4, 0.6), "từ bậc rương nhảy tiếp về tuyến chính (bậc 4)")
 	put(b1.x, b1.z, b1.y)
 	await secs(0.3)
-	check(await _leap(b1, side[1].radius(), b0, 0.4, 0.6) and await _leap(b0, side[0].radius(), at[2], 0.4, 0.6), "hoặc quay ngược lại bậc 3")
+	check(await _leap(b1, side[1].radius(), b0, 0.4, 0.6) and await _leap(b0, side[0].radius(), at[1], 0.4, 0.6), "hoặc quay ngược lại bậc 2")
 	# rơi xuống bão
 	put(103.6, 83.4)
 	await secs(0.5)
