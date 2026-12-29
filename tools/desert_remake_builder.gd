@@ -37,6 +37,7 @@ const AREAS := [
 	["K3b", 190.0, 119.0, 12.5, 9.5],       # tầng 1 (+4 m)
 	["K3c", 187.0, 101.5, 10.5, 8.5],       # đỉnh (+8 m): lốc đưa lên là tới ngay cầu thang đá xuống hầm dài (khu 4)
 	["K5", 107.0, 83.4, 10.0, 7.6],         # khu 5 (+12 m): trụ cát cuối hầm đưa lên đây, bên phải đuôi dưới chữ C – cú nhảy đầu là nhảy ngang sang trái
+	["K5_Ruong", 66.4, 63.0, 6.2, 4.8],     # khu đất khoét vào vách tây: đặt rương nhánh phụ, sang bằng hai bậc nhỏ rồi nhảy ngược lại
 	["K5_Bo", 109.5, 52.6, 9.0, 6.4],       # bờ bên kia, đầu trên bên phải của chữ C: có giếng xuống khu phố ngầm
 ]
 ## [x0, z0, x1, z1, nửa bề rộng]
@@ -90,11 +91,12 @@ const GORGE_Y := 2.6
 ## chữ C) → bậc 2 → lên phía bắc → bậc 6 (đầu trên chữ C) → nhảy sang phải tới bờ bên kia. Hai bậc cuối nhỏ hơn hẳn: nhánh phụ lấy rương trong lòng chữ C,
 ## rẽ từ bậc 3 rồi nối lại tuyến chính ở bậc 5
 const STEPS_5 := [
-	[90.4, 81.8, 1.0, 0.0, false, 0.0, 2.0, 0.0, 0], [82.2, 77.6, 1.08, -20.0, false, 0.5, 6.0, 3.0, 1], [84.2, 68.8, 0.94, 15.0, false, -0.25, 1.0, 0.0, 2],
-	[79.8, 60.8, 1.04, 28.0, false, 0.6, 7.0, -3.0, 0], [85.2, 53.2, 0.96, -30.0, false, 0.05, 1.5, 0.0, 2], [93.9, 51.0, 1.0, 20.0, false, 0.4, 7.0, -4.0, 1],
-	[75.6, 73.0, 1.0, 0.0, true, 0.3, 5.0, 4.0, 0], [74.6, 65.8, 1.24, 170.0, true, -0.1, 2.0, 0.0, 0]]
+	[91.0, 81.6, 1.0, 0.0, false, 0.0, 2.0, 0.0, 0], [83.0, 77.2, 1.08, -20.0, false, 0.5, 6.0, 3.0, 1], [86.6, 69.0, 0.94, 15.0, false, -0.25, 1.0, 0.0, 2],
+	[82.8, 60.8, 1.04, 28.0, false, 0.6, 7.0, -3.0, 0], [87.0, 52.8, 0.96, -30.0, false, 0.05, 1.5, 0.0, 2], [94.8, 49.8, 1.0, 20.0, false, 0.4, 7.0, -4.0, 1],
+	[75.6, 73.6, 1.0, 0.0, true, 0.3, 5.0, 4.0, 0], [76.6, 66.6, 1.15, 170.0, true, 0.0, 4.0, 3.0, 0]]
+const CHEST_5 := Vector2(64.6, 61.6)        # rương nhánh phụ: trên khu đất bên vách tây (K5_Ruong), xa mép nhảy
 ## Ngọc dẫn đường: [x, z, cao]
-const GEMS_5 := [[90.4, 81.8, 0.7], [84.2, 68.8, 0.7], [85.2, 53.2, 0.7], [75.6, 73.0, 0.7], [111.5, 52.6, 0.1]]
+const GEMS_5 := [[91.0, 81.6, 0.7], [86.6, 69.0, 0.7], [87.0, 52.8, 0.7], [75.6, 73.6, 0.7], [111.5, 52.6, 0.1]]
 ## dải bão: x, z, bề ngang, dài dọc gió, hướng gió (độ, 0 = thổi về nam, âm = lệch tây)
 const WIND := -24.8            # cả map một hướng gió: xuống phía tây nam
 const STORM_1 := [66.0, 167.0, 38.0, 50.0, WIND]      # cuối khu 1: sâu ~38 m, đi vào được ~4 s rồi bị thổi ra
@@ -382,6 +384,9 @@ func height(p: Vector2) -> float:
 	# khu 5: gờ đá giữa bãi đáp và bờ có giếng thoải dần về phía bờ – dựng đứng thì đổ một mảng bóng đen trông như hố
 	if d > 0.0 and p.y > 56.0 and p.y < 108.0 and p.x > 92.0 and p.x < 136.0:
 		y = lerpf(y, minf(y, lerpf(2.25, 4.4, smoothstep(65.0, 77.0, p.y) * smoothstep(92.0, 86.0, p.y)) + 0.35 * _fine.get_noise_2d(q.x * 2.0, q.y * 2.0)), smoothstep(136.0, 124.0, p.x))
+	# khu đất đặt rương: vách tây và nam thấp lại cho nắng chiếu tới (nắng từ tây nam)
+	if d > 0.0 and p.x < 73.0 and p.x > 44.0 and p.y > 56.0 and p.y < 86.0:
+		y = lerpf(y, minf(y, lerpf(1.3, 2.25, smoothstep(65.0, 69.0, p.y)) + 0.35 * _fine.get_noise_2d(q.x * 2.0, q.y * 2.0)), smoothstep(57.0, 61.0, p.y) * smoothstep(86.0, 76.0, p.y) * smoothstep(44.0, 52.0, p.x))
 	# khe đất giữa Bãi xương và chân vách khu 3: cũng hạ gờ cho hết mảng bóng đen
 	if d > 0.0:
 		y = lerpf(y, minf(y, 3.3), smoothstep(9.0, 6.0, absf(p.x - 197.0)) * smoothstep(8.0, 5.5, absf(p.y - 150.0)))
@@ -426,7 +431,7 @@ func gorge(p: Vector2) -> float:
 		return 0.0
 	var land := INF
 	for a in AREAS:
-		if a[0] == "K5" or a[0] == "K5_Bo":
+		if String(a[0]).begins_with("K5"):
 			land = minf(land, _sd_ellipse(p, Vector2(a[1], a[2]), Vector2(a[3], a[4])))
 	return smoothstep(-0.35, 0.35, land + _noise.get_noise_2d(p.x * 2.0, p.y * 2.0) * 1.3)
 
@@ -1398,9 +1403,7 @@ func _build_khu5(g: Node) -> void:
 		s.turn = q[3]
 		s.small = q[4]
 		_add(steps, s)
-	var last: Array = STEPS_5[7]
-	# rương ở góc tây bắc, sát vách: chừa trống nửa nam để đáp xuống (không thì đáp trúng nóc rương) và phía đông để nhảy về bậc 4
-	_chest(k, "Ruong_BacPhu", "silver", Vector2(last[0] - 0.5, last[1] - 0.6), 6, 0.0).transform = (steps.get_child(7) as Node3D).transform * Transform3D(Basis.IDENTITY, Vector3(-0.5, 0.0, -0.6))
+	_chest(k, "Ruong_KhuDat", "silver", CHEST_5, 6, 20.0)
 	var pb := _group(g, "PhoNgam_B")
 	var drop := _mark(pb, "ChoRoi", B_DROP)
 	var well := _pit(k, "Gieng_XuongB", WELL_5, 2.0, 3.0, SandPit.Kind.WELL_DOWN)

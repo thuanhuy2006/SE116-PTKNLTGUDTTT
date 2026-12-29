@@ -1434,7 +1434,7 @@ func t_khu5() -> void:
 	var main := steps.filter(func(q: Node) -> bool: return not q.small)
 	var side := steps.filter(func(q: Node) -> bool: return q.small)
 	check(main.size() == 6 and side.size() == 2, "6 bậc chính, 2 bậc phụ")
-	check(side.all(func(q: Node) -> bool: return q.radius() < main[0].radius() * 0.7), "bậc phụ nhỏ hơn hẳn bậc chính (%.1f so với %.1f m)" % [side[0].radius(), main[0].radius()])
+	check(side.all(func(q: Node) -> bool: return q.radius() < main[0].radius() * 0.7), "bậc phụ nhỏ hơn hẳn bậc chính (%.1f và %.1f so với %.1f m)" % [side[0].radius(), side[1].radius(), main[0].radius()])
 	check(k.find_children("*", "CharacterBody3D", true, false).is_empty(), "khu 5 không có quái")
 	# hình chữ C mở về bên phải: vào từ đuôi dưới, vòng sang trái, lên phía bắc, ra ở đầu trên rồi nhảy sang phải
 	var at := main.map(func(q: Node3D) -> Vector3: return q.global_position)
@@ -1483,29 +1483,32 @@ func t_khu5() -> void:
 			rf = main[mini(i, 5)].radius()
 		check(miss.is_empty(), "%s: qua hết 6 bậc rồi tới bờ bên kia, %.0f giây (hụt: %s)" % [mode[0], (Engine.get_physics_frames() - t0) / 60.0, miss])
 	check(hp() == 100, "nhảy cả tuyến không mất máu")
-	# nhánh phụ phía ngoài: bậc 2 → phụ 1 → phụ 2 (rương) → bậc 4; và quay ngược lại bậc 2 cũng được
+	# nhánh phụ phía ngoài: bậc 2 → phụ 1 → phụ 2 → khu đất có rương, rồi nhảy ngược lại đúng hai bậc đó về bậc 2
 	f.switch_weapon(&"Sword")
-	var box := k.get_node("Ruong_BacPhu")
+	var box := k.get_node("Ruong_KhuDat")
 	var b0: Vector3 = side[0].global_position
-	var b1: Vector3 = side[1].global_position + Vector3(0.5, 0, 0.55)
+	var b1: Vector3 = side[1].global_position
+	var bank := Vector3(68.0, 12.0, 63.8)
 	put(at[1].x, at[1].z, at[1].y)
 	await secs(0.3)
 	var ok1 := await _leap(at[1], main[1].radius(), b0, 0.4, 0.6)
 	var ok2 := await _leap(b0, side[0].radius(), b1, 0.4, 0.6)
 	check(ok1 and ok2, "nhảy được sang hai bậc phụ")
+	check(await _leap(b1, side[1].radius(), bank, 0.4, 0.6), "từ bậc phụ nhảy được sang khu đất có rương")
+	check(side.all(func(q: Node3D) -> bool: return q.global_position.distance_to(box.global_position) > 7.0), "hai bậc nhỏ trống, rương nằm trên khu đất")
 	var g0 := _gems()
+	await walk(box.global_position.x + 0.6, box.global_position.z + 1.5, 3.0, 0.3)
 	f.face_direction(box.global_position - f.global_position)
 	for i in 4:
 		if not box.is_open:
 			await tap("attack")
 			await secs(0.7)
 	await secs(2.5)
-	check(box.is_open and _gems() >= g0 + 6, "mở được rương trên bậc phụ (+%d Ngọc)" % (_gems() - g0))
-	check(f.global_position.y > 11.5, "chém rương không làm Foxy rơi khỏi bậc nhỏ")
-	check(await _leap(b1, side[1].radius(), at[3], 0.4, 0.6), "từ bậc rương nhảy tiếp về tuyến chính (bậc 4)")
-	put(b1.x, b1.z, b1.y)
-	await secs(0.3)
-	check(await _leap(b1, side[1].radius(), b0, 0.4, 0.6) and await _leap(b0, side[0].radius(), at[1], 0.4, 0.6), "hoặc quay ngược lại bậc 2")
+	check(box.is_open and _gems() >= g0 + 6, "mở được rương trên khu đất (+%d Ngọc)" % (_gems() - g0))
+	await walk(bank.x, bank.z, 3.0, 0.3)
+	var ok3 := await _leap(bank, 3.6, b1, 0.3, 0.6)
+	var ok4 := await _leap(b1, side[1].radius(), b0, 0.4, 0.6)
+	check(ok3 and ok4 and await _leap(b0, side[0].radius(), at[1], 0.4, 0.6), "nhảy ngược hai bậc nhỏ về tuyến chính (bậc 2)")
 	# rơi xuống bão
 	put(103.6, 83.4)
 	await secs(0.5)
@@ -1545,16 +1548,16 @@ func t_khu5() -> void:
 	f.switch_weapon(&"Sword")
 	# quanh phía đất liền của bãi đáp và bờ có giếng: đất liền, không có khe tụt xuống đáy vực
 	var deep := []
-	for e: Array in [[Vector2(107.0, 83.4), Vector2(10.0, 7.6)], [Vector2(109.5, 52.6), Vector2(9.0, 6.4)]]:
+	for e: Array in [[Vector2(107.0, 83.4), Vector2(10.0, 7.6)], [Vector2(109.5, 52.6), Vector2(9.0, 6.4)], [Vector2(66.4, 63.0), Vector2(6.2, 4.8)]]:
 		for i in 90:
 			for m in [0.9, 1.0, 1.08, 1.16, 1.25, 1.4]:
 				var p: Vector2 = e[0] + Vector2.from_angle(TAU * i / 90.0) * e[1] * m
-				if p.x > 104.0 and p.y < 92.0 and p.distance_to(Vector2(111.5, 52.6)) > 4.0 and ForestTerrain.height_any(p.x, p.y) < 11.4:
+				if (p.x > 104.0 or p.x < 69.0) and p.y < 92.0 and p.distance_to(Vector2(111.5, 52.6)) > 4.0 and ForestTerrain.height_any(p.x, p.y) < 11.4:
 					deep.append(p.round())
-	check(deep.is_empty(), "không có hố / khe quanh hai bãi %s" % [deep.slice(0, 6)])
+	check(deep.is_empty(), "không có hố / khe quanh ba bãi %s" % [deep.slice(0, 6)])
 	# mép vực và hai bờ: chạy + lướt + nhảy mọi hướng không lọt ra ngoài
 	var out := 0
-	for c: Vector2 in [Vector2(104.0, 84.0), Vector2(at[1].x, at[1].z), Vector2(at[4].x, at[4].z), Vector2(104.0, 53.6)]:
+	for c: Vector2 in [Vector2(104.0, 84.0), Vector2(at[1].x, at[1].z), Vector2(at[4].x, at[4].z), Vector2(104.0, 53.6), Vector2(66.0, 63.0)]:
 		for i in 6:
 			await until(func() -> bool: return not f.cinematic_lock and not lv.is_respawning, 6.0)
 			put(c.x, c.y, 12.7)
@@ -1562,7 +1565,7 @@ func t_khu5() -> void:
 			var d := Vector2.from_angle(TAU * i / 6.0 + 0.2)
 			await _storm_walk(d, 1.3, Vector3(d.x, 0, d.y), true)
 			var q := Vector2(f.global_position.x, f.global_position.z)
-			if q.x < 200.0 and (q.x < 66.0 or q.x > 124.0 or q.y < 20.0 or q.y > 103.0 or f.global_position.y < 3.0):
+			if q.x < 200.0 and (q.x < 57.0 or q.x > 124.0 or q.y < 20.0 or q.y > 103.0 or f.global_position.y < 3.0):
 				out += 1
 				print("    lọt: ", f.global_position)
 	check(out == 0, "không lọt ra ngoài vách vực")
