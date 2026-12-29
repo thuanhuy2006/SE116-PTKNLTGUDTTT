@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://ccd8j82qwa218"]
+
+[ext_resource type="Texture2D" uid="uid://d28ijxh718dmh" path="res://assets/textures/desert/sand_v3.png" id="1_rcbib"]
+
+[resource]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.21, 1.47, 2.36, 1)
+albedo_texture = ExtResource("1_rcbib")
+roughness = 0.92
+uv1_scale = Vector3(0.45, 0.45, 0.45)
+uv1_triplanar = true
+uv1_world_triplanar = true

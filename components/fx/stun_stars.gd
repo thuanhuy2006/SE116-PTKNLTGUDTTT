@@ -10,6 +10,7 @@ const COLOR := Color(1.0, 0.92, 0.35)
 var _host: Node3D
 var _stun_state: Variant
 var _t := 0.0
+var size := 1.0      # > 1: choáng do đập vào vật (dấu hiệu rõ hơn)
 
 
 static func attach(host: Node3D, height: float) -> StunStars:
@@ -59,6 +60,7 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	rotation.y += delta * 6.0
+	scale = Vector3.ONE * size
 	var k := 1.0 + 0.15 * sin(_t * 10.0)
 	for c in get_children():
 		(c as Node3D).scale = Vector3.ONE * k

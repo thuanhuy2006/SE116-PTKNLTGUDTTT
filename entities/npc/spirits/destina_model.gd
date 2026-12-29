@@ -15,11 +15,20 @@ extends Node3D
 			_apply_strength()
 @export var animate := true
 
-## Model gốc cao 1 m → ~1,6 m
-@export var model_scale := 1.6
+## Model gốc cao 1 m → ~2,5 m (nhỏ hơn thì giữa cát không nhận ra dáng người)
+@export var model_scale := 2.5
+## Ngả người ra sau, mặt nhìn lên: camera chúc từ trên xuống, đứng thẳng thì chỉ thấy đỉnh đầu
+@export var tilt_deg := 42.0
+## Đỉnh vòng mặt trời – bong bóng thoại nổi trên điểm này (`SpiritPresence`)
+var head_height := 3.6
+## Chỗ bay so với Foxy, và quay mặt về Foxy bao nhiêu (0 = luôn nhìn thẳng camera) – `SpiritPresence` đọc
+var stand := Vector3(2.1, 0.25, 0.3)
+var turn := 0.12
 
 const MODEL := "res://assets/models/npc/destina/Destina_2Sided.glb"
 const GLOW := Color(1.0, 0.82, 0.38)
+## Kéo màu gốc (gần trắng) xuống: dưới nắng sa mạc để nguyên thì cháy trắng cả người
+const TINT := 0.82
 
 var _mats: Array[StandardMaterial3D] = []
 var _body: Node3D
@@ -42,6 +51,8 @@ func _build() -> void:
 	_mats.clear()
 	_body = Node3D.new()
 	_body.name = "Body"
+	_body.rotation.x = -deg_to_rad(tilt_deg)
+	head_height = model_scale * 1.42
 	add_child(_body)
 	var ps := load(MODEL) as PackedScene
 	if ps == null:
@@ -61,6 +72,8 @@ func _build() -> void:
 			var m := src.duplicate() as StandardMaterial3D
 			m.set_meta("base_alpha", m.albedo_color.a)
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.albedo_color = Color(TINT, TINT, TINT, m.albedo_color.a)
+			m.metallic_specular = 0.1
 			mi.set_surface_override_material(i, m)
 			_mats.append(m)
 	var h := model_scale
@@ -162,13 +175,13 @@ func _apply_strength() -> void:
 		m.albedo_color = c
 		m.emission_enabled = true
 		m.emission = GLOW
-		m.emission_energy_multiplier = 0.15 + (1.0 - a) * 1.8
+		m.emission_energy_multiplier = (1.0 - a) * 0.8
 	if _ring_mat:
 		_ring_mat.albedo_color.a = lerpf(0.35, 0.85, a)
 	if _light:
-		_light.light_energy = lerpf(1.3, 0.9, a)
+		_light.light_energy = lerpf(0.8, 0.25, a)
 	if _halo_mat:
-		_halo_mat.albedo_color.a = lerpf(0.7, 0.14, a)
+		_halo_mat.albedo_color.a = lerpf(0.5, 0.06, a)
 	if _motes:
 		_motes.amount = int(lerpf(12.0, 36.0, a))
 

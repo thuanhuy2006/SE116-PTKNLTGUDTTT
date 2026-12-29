@@ -58,6 +58,8 @@ var _bounds_t := 0.0
 ## 5–23 s và khựng khi quái / hiệu ứng hiện ra lần đầu). Game tạm dừng tới khi xong. Autotest (--script) bỏ qua, trừ
 ## khi SceneTree có meta "warmup_test".
 @export var warmup_shaders := true
+## Tắt = màn này không ghi / không đọc tiến trình (checkpoint, quái đã hạ, vật đã phá) – vào lại luôn như mới. Dùng khi đang dựng, thử map
+@export var save_progress := true
 ## Đèn điểm chỉ chiếu mặt đất, Foxy và Boss / quái (`FlashLight`), không chiếu lên hiệu ứng – bớt biến thể shader phải dịch.
 ## Phòng có đèn đặt sẵn (đuốc, dung nham) thì bật thêm `room_lit`.
 @export var flash_lights_marked := false
@@ -248,7 +250,10 @@ func _start_checkpoint() -> void:
 		if not is_inside_tree():
 			return
 	await get_tree().create_timer(0.35, false).timeout
-	if is_instance_valid(best) and is_instance_valid(player) and best.is_inside_tree() and not best.is_current():
+	if not is_instance_valid(best) or not is_instance_valid(player) or not best.is_inside_tree() or best.is_current():
+		return
+	# Foxy đã được đưa đi chỗ khác trong lúc chờ (DebugStart) → đừng kéo điểm hồi sinh về chỗ xuất phát
+	if best.global_position.distance_to(player.global_position) < START_CHECKPOINT_RANGE:
 		best.activate(player)
 
 
@@ -329,7 +334,7 @@ func _apply_resume() -> void:
 	if has_meta(&"via_portal"):      # bước vào từ màn bên cạnh (RegionTravel) – đã đứng đúng chỗ ở cổng
 		return
 	var sm := _save_manager()
-	if sm == null:
+	if sm == null or not save_progress:
 		return
 	var r: Array = sm.call("checkpoint_of", scene_file_path)
 	if r.size() < 2 or str(r[0]) != scene_file_path:
@@ -481,7 +486,7 @@ func _on_checkpoint_reached(checkpoint: Node3D) -> void:
 	# checkpoint trong màn boss chỉ dùng tại chỗ – điểm lưu vẫn là checkpoint của map chứa nó
 	if get_tree().current_scene == self and scene_file_path != "" and map_path() == scene_file_path:
 		var sm := _save_manager()
-		if sm:
+		if sm and save_progress:
 			sm.call("save_checkpoint", scene_file_path, String(checkpoint.name))
 	respawn_position = Vector3(checkpoint.global_position.x, checkpoint.global_position.y + 0.5, checkpoint.global_position.z)
 	if checkpoint.has_method("get_respawn_position"):
@@ -595,7 +600,7 @@ func _fall_with_fade(body: Node3D, dest: Variant = null) -> void:
 		body.remove_meta(&"fall_kind")
 	if "cinematic_lock" in body:
 		body.set("cinematic_lock", true)
-	if kind == "water" or kind == "lava":
+	if kind == "water" or kind == "lava" or kind == "sand":
 		body.set_physics_process(false)
 		if body is CharacterBody3D:
 			(body as CharacterBody3D).velocity = Vector3.ZERO

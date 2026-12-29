@@ -105,7 +105,7 @@ func is_flipped() -> bool:
 
 ## Lật ngửa: choáng `flip_time` giây, chân chổng lên trời
 func flip() -> void:
-	if _flipped or state == State.DEAD or not active:
+	if _flipped or is_steady() or state == State.DEAD or not active:
 		return
 	_release_token()
 	velocity = Vector3.ZERO

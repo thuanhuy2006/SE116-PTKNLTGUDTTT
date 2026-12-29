@@ -105,9 +105,10 @@ func pop_screen(
 
 
 ## Hiện một dòng chữ nổi tại tọa độ màn hình; trả về entry_id để host cập nhật vị trí.
-func text_screen(screen_pos: Vector2, in_front: bool, msg: String, col: Color, base_size := 20) -> int:
+## `big`: dấu hiệu quan trọng (CHOÁNG!) – to, tia lóe phía sau, giữ dấu "!".
+func text_screen(screen_pos: Vector2, in_front: bool, msg: String, col: Color, base_size := 20, big := false) -> int:
 	var scaled_size := maxi(8, roundi(float(base_size + 2) * (_viewport_size.y / maxf(reference_height, 1.0))))
-	var lbl := _acquire_label(msg.trim_suffix("!"), col, scaled_size)
+	var lbl := _acquire_label(msg if big else msg.trim_suffix("!"), col, scaled_size, big)
 	if lbl == null:
 		return -1
 	var entry_id := _next_entry_id

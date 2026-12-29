@@ -74,7 +74,7 @@ func _fill() -> void:
 	for q: Array in targets(get_parent()):
 		_button(str(q[0]), func() -> void:
 			_close()
-			warp_to(get_parent(), q[1]))
+			go(get_parent(), q))
 	_list.add_child(HSeparator.new())
 	_god = CheckBox.new()
 	_god.text = "Foxy bất tử"
@@ -117,6 +117,19 @@ static func targets(lv: Node) -> Array:
 		if lv.is_ancestor_of(cp):
 			out.append([str(cp.name), str(cp.name)])
 	return out
+
+
+## Tới một mục của `DebugStart.points`: dịch chuyển, rồi gọi hàm kèm theo nếu mục đó có
+static func go(lv: Node, point: Array) -> bool:
+	if not warp_to(lv, point[1]):
+		return false
+	if point.size() >= 4:
+		var n := lv.get_node_or_null(NodePath(str(point[2])))
+		if n == null or not n.has_method(str(point[3])):
+			push_warning("DebugWarp: '%s' không có hàm %s" % [point[2], point[3]])
+			return false
+		n.call(str(point[3]))
+	return true
 
 
 ## Đưa Foxy tới checkpoint (tên) hoặc toạ độ. Trận đang đánh dở được trả về như lúc chưa vào.

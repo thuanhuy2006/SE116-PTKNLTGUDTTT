@@ -35,12 +35,17 @@ func add_play_area(air: Dictionary, falls: Dictionary, floor_y: PackedFloat32Arr
 		var b := Vector2i(floori(x / BUCKET), floori(z / BUCKET))
 		var r: Vector2 = boxes.get(b, Vector2(INF, -INF))
 		boxes[b] = Vector2(minf(r.x, lo), maxf(r.y, hi))
+	add_boxes(boxes)
+
+
+## `boxes`: ô vuông cạnh `cell` m (Vector2i) → (thấp nhất, cao nhất) chỗ Foxy đứng. `zoom`: camera lùi xa mấy lần (`Foxy3D.set_camera_zoom`)
+func add_boxes(boxes: Dictionary, zoom := 1.0, jump := JUMP, cell := BUCKET) -> void:
 	var normals := _planes(Basis(Vector3.RIGHT, deg_to_rad(-CAM_PITCH)), CAM_FOV)
 	var levels := PackedFloat32Array()
 	for b: Vector2i in boxes:
 		var r: Vector2 = boxes[b]
-		var lo := Vector3(b.x * BUCKET, r.x, b.y * BUCKET) + CAM
-		var hi := Vector3((b.x + 1) * BUCKET, r.y + JUMP, (b.y + 1) * BUCKET) + CAM
+		var lo := Vector3(b.x * cell, r.x, b.y * cell) + CAM * zoom
+		var hi := Vector3((b.x + 1) * cell, r.y + jump, (b.y + 1) * cell) + CAM * zoom
 		for n in normals:
 			levels.append(-_max_dot(-n, lo, hi))
 	_normals.append(normals)

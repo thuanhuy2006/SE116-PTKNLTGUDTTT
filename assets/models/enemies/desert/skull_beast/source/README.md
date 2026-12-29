@@ -1,0 +1,5 @@
+# Thú đội sọ – tinh anh cuối hầm khu 4 map Sa mạc (27/12/2026)
+Đã vào game (`entities/enemies/desert/desert_skull_beast.gd`). Dựng trong Blender: `qlib.py` → `socat.py` (hình) → `socat_rig2.py` (giảm mặt, 39 xương, có hàm dưới `Ham`) → `socat_mot.py` (chân IK bám đất, lò xo quán tính cho đầu / đuôi / giáp) → `socat_clip.py` (7 clip) → `socat_check.py` (đo cú giật, độ lún nền) → `expa()` trong `socat_util.py` (xuất glb). Biến `d` = thư mục này. Sau đó `python ra_godot.py thu_doi_so.glb ../skull_beast.glb`, import, rồi chạy `tools/build_enemy_bodies.gd` để dựng lại `skull_beast_body0.res`.
+Clip: Idle 3,6 s · Move 0,9 s (chân bám nền khi đi 1,48 m/s × cỡ) · Telegraph 1,2 s (hút cát) · Attack 1,6 s (nối liền từ Telegraph, khối cát rời miệng ở 0,10 s) · Hurt 0,55 s · Stun 4,5 s (lõi `Loi` đập mỗi 0,86 s, game canh tiếng tim theo nhịp này) · Faint 2,4 s. Mặt trước quay +Z, cỡ thử 1,12.
+Mọi kênh có rung cực nhỏ: kênh đứng yên bị bộ nhập bỏ đi thì mắt / giáp giữ lại tư thế của clip trước.
+`xem_hoat_anh.html` là bản hoạt ảnh trước khi có hàm và đòn bắn cát.

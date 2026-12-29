@@ -25,6 +25,7 @@ const BGM_BY_SCENE: Dictionary = {
 	"res://levels/forest/forest_night_2.tscn": BGM_FOREST_NIGHT,
 	"res://levels/forest/forest_boss.tscn": "Action 1 (Loop).ogg",
 	"res://levels/desert/desert.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",
+	"res://levels/desert/desert_remake.tscn": "JDSherbert - Ambiences Music Pack - Desert Sirocco.ogg",  # scene chơi thử map làm lại
 	"res://levels/desert/pyramid_boss_room.tscn": "Sultan Madness.ogg",
 	"res://levels/swamp/swamp.tscn": "JDSherbert - Ambiences Music Pack - Swamp of Digeridoos.ogg",
 	"res://levels/swamp/swamp_boss.tscn": "Action 3 (Loop).ogg",

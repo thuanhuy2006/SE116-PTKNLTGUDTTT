@@ -33,6 +33,8 @@ const WAKE_HIDDEN_AFTER := 1.5
 ## Đợt toàn quái phục kích chưa con nào bị hạ: cho người chơi thời gian tự sập bẫy
 const WAKE_HIDDEN_FRESH := 8.0
 
+## Cách quái xuất hiện: hàm nhận (ForestEnemy) thay cho `spawn_in` – vd trồi từ dưới cát (`SandStormAmbush.rise`). Trống = như thường
+var spawner := Callable()
 var running := false
 var done := false
 ## Nguồn cho rương khóa / cổng (đã thắng)
@@ -131,8 +133,15 @@ func _next_wave() -> void:
 			if late > 0.0:
 				_spawn_late(fe, wave, late)
 			else:
-				fe.spawn_in()
+				_spawn(fe)
 		return
+
+
+func _spawn(fe: ForestEnemy) -> void:
+	if spawner.is_valid():
+		spawner.call(fe)
+	else:
+		fe.spawn_in()
 
 
 func _spawn_late(fe: ForestEnemy, w: int, sec: float) -> void:
@@ -218,7 +227,7 @@ func _resume() -> void:
 			var fe := e as ForestEnemy
 			_ensure_enemy_died_connected(fe)
 			_apply_arena_radii(fe)
-			fe.spawn_in()
+			_spawn(fe)
 
 
 func _apply_arena_radii(fe: ForestEnemy) -> void:

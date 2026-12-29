@@ -201,6 +201,8 @@ func uncover() -> void:
 	if not _covered:
 		return
 	_covered = false
+	if is_steady():
+		return
 	_release_token()
 	_set_state(State.STUN)
 	_burst(SAND, 18)

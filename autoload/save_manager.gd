@@ -142,12 +142,26 @@ static func scene_path_of(node: Node) -> String:
 	return sc.scene_file_path if sc else ""
 
 
+## Màn chứa `node` đang tắt lưu tiến trình (`Level.save_progress` = false)
+static func _not_saved(node: Node) -> bool:
+	var n := node
+	while n != null:
+		if &"save_progress" in n:      # node gốc màn (Level) – không gọi tên lớp ở autoload
+			return not bool(n.get(&"save_progress"))
+		n = n.get_parent()
+	return false
+
+
 func is_cleared(node: Node) -> bool:
+	if _not_saved(node):
+		return false
 	var list: Array = get_value("progress_world", "cleared_nodes", [])
 	return list.has(node_key(node))
 
 
 func mark_cleared(node: Node) -> void:
+	if _not_saved(node):
+		return
 	var list: Array = (get_value("progress_world", "cleared_nodes", []) as Array).duplicate()
 	var k := node_key(node)
 	if not list.has(k):
@@ -156,12 +170,16 @@ func mark_cleared(node: Node) -> void:
 
 
 func get_node_state(node: Node, default: Variant = null) -> Variant:
+	if _not_saved(node):
+		return default
 	var dict: Dictionary = get_value("progress_world", "node_states", {})
 	var k := node_key(node)
 	return dict.get(k, default)
 
 
 func set_node_state(node: Node, value: Variant) -> void:
+	if _not_saved(node):
+		return
 	var dict: Dictionary = (get_value("progress_world", "node_states", {}) as Dictionary).duplicate()
 	var k := node_key(node)
 	if value == null:

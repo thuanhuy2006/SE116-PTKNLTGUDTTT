@@ -33,7 +33,8 @@ const TIER_COLLIDER_SIZES := {
 ## sa thạch, Đầm lầy Vảy đầm); `material_kind` khác "auto" thì dùng loại đó
 @export var amber := 10
 @export_enum("auto", "amber", "sand_gem", "swamp_scale") var material_kind := "auto"
-## Viên rơi ra tự bay về Foxy (rương học chiêu – thiếu một viên là không đủ mở chiêu)
+## Viên rơi ra tự bay về Foxy (rương học chiêu – thiếu một viên là không đủ mở chiêu; rương trong bão, cạnh hố – khỏi
+## phải đứng lại nhặt)
 @export var magnet := false
 ## Thêm một bình máu khi mở
 @export var heal := false
@@ -90,7 +91,7 @@ func _ready() -> void:
 	add_to_group("chest")
 	_build_visuals()
 	var sm := get_tree().root.get_node_or_null("SaveManager")
-	if sm:
+	if sm and not SAVE_MANAGER_SCRIPT._not_saved(self):      # màn tắt lưu tiến trình thì rương cũng không nhớ
 		var opened_list: Array = sm.call("get_value", "progress_chests", "opened", [])
 		if opened_list.has(_chest_save_id()):
 			is_locked = false
@@ -565,7 +566,7 @@ func open() -> void:
 		_leak_halo.visible = false
 	remove_from_group("tail_hittable")
 	var sm := get_tree().root.get_node_or_null("SaveManager")
-	if sm:
+	if sm and not SAVE_MANAGER_SCRIPT._not_saved(self):      # màn tắt lưu tiến trình thì rương cũng không nhớ
 		var opened_list: Array = (sm.call("get_value", "progress_chests", "opened", []) as Array).duplicate()
 		var cid := _chest_save_id()
 		if not opened_list.has(cid):

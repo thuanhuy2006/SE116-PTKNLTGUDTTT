@@ -46,7 +46,7 @@ const STEPS := {
 	"ult": {"action": &"ultimate", "touch": &"ultimate"},
 	"book": {"action": &"", "key": KEY_K, "touch": &"bag"},
 }
-## Độ rõ tối thiểu của tinh linh lúc hướng dẫn nút bấm
+## Độ rõ tối thiểu của tinh linh lúc hướng dẫn nút bấm (speakers.json "guide_strength" ghi đè – Destina sáng vàng, còn mờ thì chìm vào cát)
 const GUIDE_STRENGTH := 0.65
 
 ## {mã} trong câu thoại → [tên phím trên máy tính, tên nút trên điện thoại]
@@ -96,6 +96,7 @@ var _active_pages: Array = []
 var _guide_active := false
 var _guide_step := ""
 var _guide_target_node: Node3D   # "target" của bước đang mở
+var _guide_target_r := 0.0       # bán kính vùng khoanh sáng (m); 0 = cỡ mặc định
 var _vp_bound := false
 var _veteran := false            # save có từ trước khi có hướng dẫn nút bấm, đã qua bìa rừng
 var _scene: Node
@@ -313,6 +314,29 @@ func start(id: String, force := false, over_focus := false) -> bool:
 	return true
 
 
+## Script của màn mở một bước hướng dẫn NGAY LÚC NÀY, cả khi đang đánh trong đấu trường (`start` thì hoãn tới khi đánh xong).
+## `target` + `radius` (m): vùng được khoanh sáng. Trả về false = chưa mở được (đang thoại, đang dừng, Foxy ở trên không…) → gọi lại sau.
+func guide_now(id: String, target: Node3D = null, radius := 0.0) -> bool:
+	if not is_active() or not lines.has(id) or get_tree().paused or is_guiding() or (is_instance_valid(_box) and _box.is_open()) or not _guide_ok(id):
+		return false
+	var p := get_tree().get_first_node_in_group(&"player")
+	if p == null or p.get("cinematic_lock") == true:
+		return false
+	_start_guide(id, lines[id])
+	if not is_guiding():
+		return false
+	if target:
+		_guide_target_node = target
+		_guide_target_r = radius
+		# thứ cần nhìn ở bên phải Foxy → tinh linh đứng bên trái, khỏi che
+		if is_instance_valid(_spirit) and target.global_position.x > (p as Node3D).global_position.x + 0.5:
+			_spirit.side = -1.0
+			_spirit.follow(p as Node3D)
+			_guide.side = -1.0
+		_sync_guide_places()
+	return true
+
+
 func _open(id: String, e: Dictionary) -> void:
 	if str(e.get("mode", "play")) == "guide":
 		_start_guide(id, e)
@@ -393,16 +417,18 @@ func _start_guide(id: String, e: Dictionary) -> void:
 	get_tree().call_group("hud", "hide_notice")
 	_show_spirit(pages[0][0])
 	if is_instance_valid(_spirit):
-		_spirit.strength = maxf(_spirit.strength, GUIDE_STRENGTH)   # đang chỉ việc thì phải nhìn rõ, dù chương này còn mờ
+		_spirit.strength = maxf(_spirit.strength, float((pages[0][0] as Dictionary).get("guide_strength", GUIDE_STRENGTH)))   # đang chỉ việc thì phải nhìn rõ, dù chương này còn mờ
 	get_tree().paused = true
 	_paused_by_us = true
 	var guide := _ensure_guide()
 	var touch := _touch_host() != null
 	var target: StringName = STEPS[step]["touch"]
-	guide.set_dim(_night_dim())
+	guide.side = 1.0
+	guide.set_dim(float(e.get("dim", _night_dim())))
 	var sp := _guide_spotlight(target)
 	guide.set_spotlight(sp[0] as Vector2, float(sp[1]))
 	_guide_target_node = _guide_target(str(e.get("target", "")))
+	_guide_target_r = 0.0
 	_sync_guide_places()
 	guide.open_step(step, target, pages[0][0], str(pages[0][1]), "Bỏ qua ›" if touch else "Esc – bỏ qua")
 	_guide_active = true
@@ -449,6 +475,8 @@ func _sync_guide_places() -> void:
 		if not cam.is_position_behind(w) and Rect2(Vector2.ZERO, vs).has_point(cam.unproject_position(w)):
 			at = cam.unproject_position(w)
 			r = vs.y * 0.105
+			if _guide_target_r > 0.0:
+				r = at.distance_to(cam.unproject_position(w + cam.global_basis.x * _guide_target_r))
 	_guide.set_mark(at, r)
 
 
