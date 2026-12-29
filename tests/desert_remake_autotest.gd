@@ -1173,7 +1173,8 @@ func t_khu4() -> void:
 			m.set_physics_process(false)
 			m.global_position.y -= 60.0
 	var lid := ham.get_node("Ruong") as Node3D
-	check(not lid.is_open and not lid.is_locked, "rương cuối hầm không khóa, kể cả khi tinh anh còn sống")
+	lid.call("open")
+	check(not lid.is_open and lid.is_locked, "chưa hạ tinh anh thì rương cuối hầm không mở được")
 	# Foxy đứng góc nào trong phòng nó cũng bắn, và không giật tới giật lui
 	f.get_node("Health").set("immune", true)
 	e.set_physics_process(true)
@@ -1345,6 +1346,13 @@ func t_khu4() -> void:
 	await hit.call(e, &"Sword", mid, Vector3(0, 0, -1), 2.0)
 	check(e.state == ForestEnemy.State.DEAD and e.collision_layer == 0, "hạ được tinh anh")
 	var eid: int = e.get_instance_id()
+	f.camera_focus_enabled = true
+	var pan := false
+	for i in 90:
+		await physics_frame
+		pan = pan or f.is_focusing()
+	f.camera_focus_enabled = false
+	check(not lid.is_locked and not lid.is_open and not pan, "hạ tinh anh xong thì rương mở được ngay, camera không lia")
 	check(await until(func() -> bool: return not is_instance_id_valid(eid), 6.0), "xác chìm vào cát rồi biến mất")
 	f.get_node("Health").set("immune", false)
 	f.get_node("Health").call("heal_full")

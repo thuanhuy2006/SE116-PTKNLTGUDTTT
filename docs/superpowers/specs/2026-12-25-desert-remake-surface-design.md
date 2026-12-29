@@ -145,7 +145,7 @@ mỗi bên một vùng bão với đường lát đá và hàng cờ gãy nối 
 - **Cảnh:** cổng thành đổ, cát rơi từ trần, một vệt nắng rọi xuống.
 - **Checkpoint** cạnh chỗ rơi (~3 m): chạm đất là tự bật.
 - **Thấy** (đổi 28/12): rương vàng ở giữa phòng, bên cạnh nó (phía đông) là thềm đá lát cũ, nứt vỡ (đổi 28/12, bỏ hoa văn xoáy: đá trơn không đều, màu dịu gần nền hầm) với miệng gió tối ở giữa, trống không, chưa có chút cát nào.
-- **Dùng** (đổi 28/12): mở rương → 10 Ngọc bay vào người → trụ cát mọc lên trên sàn đá bên cạnh, rương ở lại. Camera đứng yên (góp ý: bỏ zoom). Người chơi tự bước vào trụ cát thì được đẩy lên, đứng cạnh rương không bị hút. Phòng cuối hầm khu 4 cũng vậy; rương không khóa (góp ý 28/12), mở được cả khi chưa hạ Thú đội sọ.
+- **Dùng** (đổi 28/12): mở rương → 10 Ngọc bay vào người → trụ cát mọc lên trên sàn đá bên cạnh, rương ở lại. Camera đứng yên (góp ý: bỏ zoom). Người chơi tự bước vào trụ cát thì được đẩy lên, đứng cạnh rương không bị hút. Phòng cuối hầm khu 4 cũng vậy, nhưng rương ở đó bị phong ấn tới khi hạ Thú đội sọ (góp ý 29/12): hạ tinh anh → mở rương → trụ cát mọc. Không lia camera.
 - **Bất ngờ:** Foxy bay vọt lên khỏi mặt đất **ở bên kia cơn bão**; camera nhìn lại dải bão và đoàn buôn phía xa.
 - **Quái:** không. **Làm sai:** không có cách làm sai; chưa mở rương thì cát chưa phun; đi xa rồi thì lốc đứng chờ.
 - **Đã hiểu khi:** đi thẳng tới rương trong 10 s.

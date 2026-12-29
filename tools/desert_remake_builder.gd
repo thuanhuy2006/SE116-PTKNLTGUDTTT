@@ -1199,8 +1199,17 @@ func _build_gameplay() -> void:
 	box4.position = Vector3(CHEST_B1.x, ground(CHEST_B1.x, CHEST_B1.y), CHEST_B1.y)
 	box4.set("amber", 12)
 	box4.set("heal", false)
-	# không khóa (góp ý 28/12): mở được cả khi chưa hạ tinh anh, mở ra là trụ cát mọc lên
+	# thứ tự bắt buộc (góp ý 29/12): hạ tinh anh → rương hết phong ấn → mở rương → trụ cát mọc lên. Không lia camera
+	var clear4 := Node.new()
+	clear4.name = "HaTinhAnh"
+	clear4.set_script(load("res://components/desert/foe_down_source.gd"))
+	_add(ham, clear4)
+	var foes4: Array[NodePath] = [clear4.get_path_to(fb.get_node("TinhAnh"))]
+	clear4.set("foes", foes4)
 	_add(ham, box4)
+	var src4: Array[NodePath] = [box4.get_path_to(clear4)]
+	box4.set("unlock_sources", src4)
+	box4.set("locked_hint", "Hạ Thú đội sọ trước đã!")
 	lift4.set("chest", lift4.get_path_to(box4))
 	_storm(k4, "DaiBao_2", STORM_2)
 
