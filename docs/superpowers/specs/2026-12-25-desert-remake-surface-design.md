@@ -187,18 +187,21 @@ Góp ý: đơn giản, ưu tiên giải đố, không lồng nhiều cơ quan; h
 - **Phòng cuối (28/12):** không theo chủ đề nào (người dùng chọn, sau khi xem ba kiểu hang ổ / sân đấu / phòng mộ): hai đuốc ở cửa, một cột gãy, hai tảng đá, một cụm bình gốm, tất cả sát mép. Trụ cát sát mép đông (361,2; 101), rương đứng cạnh nó về phía nam (361,4; 104,8). Vòng trống giữa sân ~12 m (trước ~8 m), quanh chỗ con thú đứng 6 m không có vật nào.
 - **Đòn đánh: Gầm cát, dạng bắn (27/12, người dùng chọn; bỏ đòn húc)** – há miệng hút cát trên nền vào (0,2–0,9 s), ngả người ra sau, quăng đầu bắn một khối cát nén bay thẳng, bị giật lùi rồi gục đầu thở. Khối cát trúng Foxy thì **cuốn Foxy đi** tối đa 7,5 m: đập vào vật thì mất 14 máu + choáng 0,9 s, sau lưng trống thì chỉ mất 6. Lướt ngang / núp sau cột là thoát. **Quạt trúng khối cát thì cát bay ngược, hất chính nó** (mạnh hơn nhát quạt thường), sau lưng nó có vật là bung giáp. Đang vung quạt về phía khối cát thì tính là đỡ được; 0,22 s đầu khối cát chưa trúng ai để đứng gần vẫn kịp. Code: `skull_beast_shot.gd`, shader `desert_sand_ball` / `desert_sand_stream`.
 
-### Khu 5. Miệng giếng – bài 6
-(40; 78), 22 × 16 m
-- **Cảnh:** khoảng đất lặng gió, bão sừng sững phía bắc, đường mòn đi thẳng vào bão.
-- **Thấy:** một thùng hàng lăn vào bão rồi **bị thổi ngược ra**.
-- **Thử:** tự đi vào → bị gió đẩy lùi, mất ~15 máu nếu cố tới 9 s.
-- **Dùng:** giếng vành đá nằm cạnh mép bão, cùng khung hình. Hàng Ngọc rải dần vào tâm. **Lần đầu người chơi tự nhảy xuống.**
+### Khu 5. Miệng giếng – bài 6 (đã dựng, 29/12)
+(95; 83,4), ~24 × 15 m, trên gờ +12 m: chính là chỗ trụ cát cuối hầm khu 4 đưa lên. Không quái, không rương.
+- **Cảnh:** khoảng đất lặng gió, bão chắn cả phía bắc, đường lát đá đi thẳng vào bão. Bão, giếng và thùng hàng cùng lọt khung hình ngay lúc đáp xuống.
+- **Thấy:** ~1 s sau khi đáp, một thùng gỗ (từ chiếc xe gãy bên cạnh) lăn vào bão rồi **bị ném bổng ngược ra**, nằm lại trên bãi; 12 s lặp lại một lần tới khi xuống giếng (`StormWellLesson`). Không khóa điều khiển, không lia camera.
+- **Thử:** tự đi vào → luật bão chung (4 s, lần hai 1,7 s, từ lần ba 0,9 s; mất 8 máu), vào sâu tối đa 9 m.
+- **Dùng:** giếng vành đá, ánh xanh ngọc tỏa lên khỏi miệng (`SandPit.light` 1,5), sát mép bão, cách đường lát ~7 m. Đứng cạnh không bị kéo. 5 Ngọc rải từ đường lát tới giữa miệng giếng: đi theo là tự rơi xuống.
 - **Bất ngờ:** bên dưới không phải một căn phòng mà là cả một khu phố.
-- **Quái:** không. Destina nói một câu nếu đứng ~20 s chưa xuống.
+- **Kẹt:** ở bãi 20 s chưa xuống thì Destina nhắc "Bão chặn trên, thử đi bên dưới!" (`desert.well_below`).
 - **Đã hiểu khi:** tự nhảy trong 20 s.
+
+  ![Khu 5 – Miệng giếng](2026-12-25-desert-remake/khu-5.jpg)
 
 ### B. Phố cát chảy (ngầm) – bài 7
 44 × 30 m
+- **Đã dựng tạm (29/12):** mới có cảnh – chỗ đáp, hai dãy nhà chìm trong cát, cổng vòm, trụ hồi sinh, phòng 31 × 22 m; chưa có cơ chế, chưa có đường ra. Phần dưới đây là bản cũ, **phải viết lại** vì hố không còn phun cát.
 - **Cảnh:** bốn con phố cát đổ về một hố lớn ở quảng trường, mái nhà nhô lên bốn góc.
 - **Thấy:** cát từ phố đông đổ xuống, **lấp kín giếng ra**, chỉ hở một mẩu vành đá. Bình gốm trôi về hố.
 - **Thử:** đứng mép quảng trường, thổi hố lớn → nó phun, **bốn dòng chảy đổi chiều 8 s**.

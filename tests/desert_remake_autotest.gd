@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Tự chơi scene thử map Sa mạc làm lại. Chạy từng phần (chạy song song được nếu mỗi phần một thư mục APPDATA riêng):
-##   godot --headless --fixed-fps 60 --path . --script res://tests/desert_remake_autotest.gd -- story|pits|lesson|storm|fight|sink|debug|cliff|nosave|slam|khu4|reward|guide
+##   godot --headless --fixed-fps 60 --path . --script res://tests/desert_remake_autotest.gd -- story|pits|lesson|storm|fight|sink|debug|cliff|nosave|slam|khu4|khu5|reward|guide
 ## fight: luật lúc đang đánh ở khu 1 (quái không vào bão, hố chờ, lia camera)
 ## story: khu 1 → bão → quái trồi → cát lún → phố ngầm A → lốc → khu 2 · pits: luật hố cát (chỉ nuốt) · lesson: gió làm mẫu, tự đẩy quái xuống hố · storm: luật dải bão
 
@@ -549,16 +549,6 @@ func t_storm() -> void:
 	check(-r.far > 92.0, "bão sau lưng khu 2 cũng không băng qua được (xa nhất x %.1f, hết đất ~88)" % -r.far)
 	await secs(4.0)
 	check(f.global_position.x > 118.0 and s2.depth_in(f.global_position) < 2.0, "bị thổi về đúng phía khu 2 (x %.1f)" % f.global_position.x)
-	# hết khu 4: lối sang khu 5 cũng bị chặn
-	full.call()
-	var s3 := lv.get_node("Gameplay/Khu4/DaiBao_2") as Node3D
-	check(absf(s3.global_position.y - 12.0) < 0.1, "bão trên gờ khu 4 nằm ngang mặt đất (y %.1f)" % s3.global_position.y)
-	put(84.0, 86.4)
-	await secs(0.5)
-	r = await _storm_walk(Vector2(-1, 0), 11.0, Vector3.LEFT, true)
-	check(-r.far > 66.0, "lối sang khu 5 bị bão chặn (xa nhất x %.1f, hết đất ~58)" % -r.far)
-	await secs(3.0)
-	check(f.is_on_floor() and s3.depth_in(f.global_position) < 1.5 and f.global_position.y > 11.5, "đứng lại trên gờ khu 4 (%.1f; %.1f; %.1f)" % [f.global_position.x, f.global_position.y, f.global_position.z])
 
 
 ## Đi vào bão khu 1 rồi để gió thổi ra
@@ -695,7 +685,7 @@ func t_debug() -> void:
 	var warp: GDScript = load("res://components/debug/debug_warp.gd")
 	var ds := lv.get_node("DebugStart")
 	var pts: Array = warp.call("targets", lv)
-	check(pts.size() == 14 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
+	check(pts.size() == 15 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
 	# từng lựa chọn trong Inspector: mở lại màn từ đầu như bấm F6
 	for i in range(1, pts.size() + 1):
 		var q: Array = pts[i - 1]
@@ -1401,7 +1391,122 @@ func t_khu4() -> void:
 	check(await until(func() -> bool: return f.global_position.x < 230.0, 7.0) and await until(func() -> bool: return f.is_on_floor() and not f.cinematic_lock, 4.0) and f.global_position.y > 11.5, "lốc đưa thẳng lên gờ trên (cao %.1f)" % f.global_position.y)
 	await secs(0.8)
 	check(lv.respawn_position.distance_to(f.global_position) < 6.0 and hp() == 100, "có điểm hồi sinh ngay chỗ lên")
-	check(await walk(88.0, 85.8, 3, 0.8) and await walk(83.0, 86.2, 5, 0.8), "đi được tới cuối gờ, sát bão")
+	check(await walk(93.8, 80.0, 3, 0.8), "đi được tới đường lát khu 5")
+
+
+# ---------------------------------------------------------------- khu 5: bão chặn trên thì đi bên dưới
+func t_khu5() -> void:
+	no_foes()
+	var k := lv.get_node("Gameplay/Khu5")
+	var storm := k.get_node("DaiBao_5") as Node3D
+	var well := k.get_node("Gieng_XuongB") as Node3D
+	var les := k.get_node("BaiHoc_Bao")
+	var barrel := les.get_node("Thung") as Node3D
+	var health: Node = f.get_node("Health")
+	health.call("heal_full")
+	var land := lv.get_node("Gameplay/Khu4/ChoDap").global_position as Vector3
+	check(absf(storm.global_position.y - 12.0) < 0.1 and absf(land.y - 12.0) < 0.3, "bãi và bão cùng nằm trên gờ +12 m")
+	check(k.find_children("*", "CharacterBody3D", true, false).is_empty(), "khu 5 không có quái")
+	# thùng hàng lăn vào bão rồi bị ném ra, Foxy vẫn đi lại được
+	put(land.x, land.z)
+	var deep := -INF
+	var locked := false
+	var high := 0.0
+	for i in 60 * 6:
+		await physics_frame
+		deep = maxf(deep, storm.depth_in(barrel.global_position))
+		high = maxf(high, barrel.position.y)
+		locked = locked or f.cinematic_lock
+		if les.throws > 0:
+			break
+	check(les.throws == 1 and deep > 1.0 and high > 2.0, "thùng lăn vào bão (sâu %.1f m) rồi bị ném bổng ra" % deep)
+	check(storm.depth_in(barrel.global_position) < -1.5 and absf(barrel.position.y - 0.47) < 0.3, "thùng nằm lại trên bãi, ngoài bão")
+	check(not locked, "trong lúc đó không khóa điều khiển")
+	check(lv.respawn_position.distance_to(land) < 6.0, "đáp xuống là có điểm hồi sinh")
+	await secs(0.2)
+	check(not (les.get_node("Thung/Body/Shape") as CollisionShape3D).disabled, "thùng nằm yên là vật đặc")
+	# đứng cạnh giếng không bị hút
+	put(well.global_position.x - 3.4, well.global_position.z + 0.8)
+	await secs(0.4)
+	var p0: Vector3 = f.global_position
+	await secs(1.5)
+	check(p0.distance_to(f.global_position) < 0.1, "đứng cạnh giếng: không bị kéo")
+	# bão không băng qua được
+	put(93.7, 79.4)
+	await secs(0.5)
+	var r := await _storm_walk(Vector2(0, -1), 11.0, Vector3(0, 0, -1), true)
+	var reach: float = load("res://tools/desert_remake_builder.gd").STORM_REACH["K5"]
+	check(-r.far > reach + 0.5, "chạy + lướt + nhảy vẫn không qua được bão (xa nhất z %.1f, đất giữ tới %.1f)" % [-r.far, reach])
+	check(hp() < 100 and hp() > 50, "bị thổi ra thì mất ít máu (còn %d)" % hp())
+	await secs(3.0)
+	check(f.is_on_floor() and storm.depth_in(f.global_position) < 1.5 and f.global_position.y > 11.5, "đứng lại trên bãi (%.1f; %.1f)" % [f.global_position.x, f.global_position.z])
+	# mép bãi: chạy + lướt + nhảy mọi hướng không lọt ra ngoài
+	var out := 0
+	for i in 8:
+		put(95.0, 84.6)
+		await secs(0.1)
+		var d := Vector2.from_angle(TAU * i / 8.0 + 0.2)
+		if d.y < -0.6:
+			continue
+		await _storm_walk(d, 1.6, Vector3(d.x, 0, d.y), true)
+		if f.global_position.x < 200.0 and (f.global_position.y < 11.0 or Vector2(f.global_position.x - 95.0, f.global_position.z - 83.4).length() > 16.0):
+			out += 1
+		await until(func() -> bool: return not f.cinematic_lock, 6.0)
+	check(out == 0, "không lọt ra ngoài mép bãi")
+	health.call("heal_full")
+	# câu nhắc của Destina: chỉ khi đứng mãi chưa xuống
+	les.done = false
+	les._said = false
+	les._stay = 0.0
+	var said := [false]
+	les.hinted.connect(func() -> void: said[0] = true)
+	put(land.x, land.z)
+	await secs(17.0)
+	check(not said[0], "17 giây: chưa nhắc")
+	check(await until(func() -> bool: return said[0], 5.0), "đứng 20 giây chưa xuống thì Destina nhắc")
+	check(les.throws >= 2, "thùng lại lăn vào bão lần nữa (%d lượt)" % les.throws)
+	var line: Array = root.get_node("DialogueManager").lines["desert.well_below"]["pages"]
+	check(String(line[0][1]).split(" ").size() <= 8, "câu nhắc không quá 8 chữ")
+	# màn mới: đi dọc hàng Ngọc là tự rơi xuống giếng
+	await _fresh()
+	no_foes()
+	k = lv.get_node("Gameplay/Khu5")
+	les = k.get_node("BaiHoc_Bao")
+	var gems := k.get_node("Ngoc").get_children()
+	var g0 := _gems()
+	put(94.0, 82.6)
+	await secs(0.3)
+	for g in gems:
+		var at: Vector3 = g.global_position
+		if g == gems[3]:
+			tap("jump")
+		await walk(at.x, at.z, 2.0, 0.35)
+	var t := 0.0
+	while f.global_position.x < 200.0 and t < 5.0:
+		await physics_frame
+		t += 1.0 / 60.0
+	check(f.global_position.x > 280.0, "theo hàng Ngọc là rơi xuống giếng")
+	check(await until(func() -> bool: return f.is_on_floor() and not f.cinematic_lock, 4.0), "chạm đất ở khu phố, điều khiển lại được")
+	check(_gems() == g0 + 5, "nhặt đủ 5 Ngọc (+%d, còn sót: %s)" % [_gems() - g0, k.get_node("Ngoc").get_children().map(func(q: Node) -> String: return q.name)])
+	check(hp() == 100, "nhảy xuống giếng không mất máu")
+	await secs(1.0)
+	check(lv.respawn_position.distance_to(f.global_position) < 6.0, "điểm hồi sinh chuyển xuống khu phố")
+	check(lv.get_node("Environment/Underground").underground and les.done, "không khí tối bật, bài học khu 5 xong")
+	# khu phố: đi quanh không kẹt, không lọt ra ngoài
+	check(await walk(300.0, 25.0, 3.0) and await walk(300.0, 19.6, 3.0), "đi qua giữa hai dãy nhà tới cổng vòm")
+	out = 0
+	for i in 8:
+		put(300.0, 28.0)
+		await secs(0.1)
+		var d := Vector2.from_angle(TAU * i / 8.0)
+		await _storm_walk(d, 2.6, Vector3(d.x, 0, d.y), true)
+		await secs(0.8)
+		if absf(f.global_position.x - 300.0) > 17.5 or absf(f.global_position.z - 24.0) > 13.0 or f.global_position.y < -0.6:
+			out += 1
+			print("    lọt: ", f.global_position)
+	check(out == 0, "không lọt ra ngoài khu phố")
+
+
 
 
 # ---------------------------------------------------------------- hướng dẫn dừng game: con quái đầu, Destina dạy quạt vào vật cản

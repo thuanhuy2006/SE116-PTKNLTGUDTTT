@@ -28,6 +28,8 @@ const WELL_GLOW := Color(0.16, 0.62, 0.55)
 @export var target: NodePath
 ## Sắc cát của nền quanh hố (phố ngầm tối hơn mặt đất) – đen = lấy theo địa hình Sa mạc
 @export var ground_tint := Color.BLACK
+## Ánh xanh ngọc hắt lên từ lòng giếng (chỉ WELL_DOWN). > 1: thêm quầng sáng tỏa lên khỏi miệng – giếng mà người chơi phải TỰ nhảy xuống
+@export var light := 0.55
 @export_group("Cảm giác")
 ## Lực kéo vào tâm (m/s) ở mép và ở tâm
 @export var pull_edge := 1.6
@@ -134,7 +136,7 @@ func _build() -> void:
 			p["shaft_depth"] = 5.5
 			p["swirl_speed"] = 1.6
 			p["shade"] = 0.55
-			p["glow"] = WELL_GLOW * 0.55
+			p["glow"] = WELL_GLOW * light
 	_mat = sand_material(p)
 	_disc.material_override = _mat
 	_disc.position.y = 0.03 if kind != Kind.WELL_DOWN else -0.85      # giếng: mặt cát tụt sâu dưới miệng
@@ -149,12 +151,46 @@ func _build() -> void:
 		rim.scale = Vector3.ONE * (radius / 2.0)
 		_dress_rim(rim, ground_tint)
 		add_child(rim)
+		if light > 1.0:
+			_glow_up()
 	if Engine.is_editor_hint():
 		return
 	# vệt bụi bị hút xoáy vào tâm
 	_drift = SandFx.dust(self, 6, {"period": 2.8, "radius": Vector2(radius * 1.05, radius * 0.45), "rise": Vector2(0.15, -depth * 0.25),
 			"puff": Vector2(radius * 0.62, radius * 0.4), "alpha": 0.2 if kind == Kind.PIT else 0.0, "swirl": -0.6, "ground": Vector2(-3.0, -2.5)}, 1)
 	_drift.set_meta(&"gen", true)
+
+
+## Quầng sáng loe dần lên khỏi miệng giếng (không dùng đèn thật – điện thoại tắt đèn điểm)
+func _glow_up() -> void:
+	const N := 24
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# [bán kính, cao, độ đậm]
+	var rings := [[0.70, -0.9, 0.95], [0.84, 0.1, 0.50], [1.0, 1.0, 0.16], [1.12, 2.0, 0.0]]
+	for k in rings.size() - 1:
+		for i in N:
+			for q: Array in [[k, i], [k + 1, i], [k + 1, i + 1], [k, i], [k + 1, i + 1], [k, i + 1]]:
+				var g: Array = rings[q[0]]
+				var a: float = TAU * q[1] / N
+				st.set_color(Color(1, 1, 1, g[2]))
+				st.add_vertex(Vector3(cos(a) * g[0] * radius, g[1], sin(a) * g[0] * radius))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(0.10, 0.62, 0.52, 0.55)
+	st.set_material(m)
+	var mi := MeshInstance3D.new()
+	mi.name = "Quang"
+	mi.set_meta(&"gen", true)
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for g in ["xray_ignore", "no_highlight", "no_hit_flash"]:
+		mi.add_to_group(g)
+	add_child(mi)
 
 
 ## Cát vun quanh vành: tô đúng màu cát của nền
