@@ -1435,11 +1435,13 @@ func t_khu5() -> void:
 	check(main.size() == 6 and side.size() == 2, "6 bậc chính, 2 bậc phụ")
 	check(side.all(func(q: Node) -> bool: return q.radius() < main[0].radius() * 0.7), "bậc phụ nhỏ hơn hẳn bậc chính (%.1f so với %.1f m)" % [side[0].radius(), main[0].radius()])
 	check(k.find_children("*", "CharacterBody3D", true, false).is_empty(), "khu 5 không có quái")
-	# hình chữ C: từ chỗ lấy đà lên phía bắc rồi vòng sang phải
+	# hình chữ C mở về bên phải: vào từ đuôi dưới, vòng sang trái, lên phía bắc, ra ở đầu trên rồi nhảy sang phải
 	var at := main.map(func(q: Node3D) -> Vector3: return q.global_position)
-	check(at[1].z < at[0].z and at[2].z < at[1].z and at[3].z < at[2].z and at[3].x > at[2].x and at[4].x > at[3].x and at[5].x > at[4].x, "đường nhảy hình chữ C: lên phía bắc rồi sang phải")
-	var start := Vector3(87.0, 12.0, 78.4)
-	var goal := Vector3(114.4, 12.0, 45.6)
+	var start := Vector3(100.4, 12.0, 82.9)
+	var goal := Vector3(103.4, 12.0, 52.6)
+	check(at[0].x > at[1].x and at[1].x > maxf(at[2].x, at[3].x) and at[3].x < at[4].x and at[4].x < at[5].x and at[5].x < goal.x, "chữ C: từ đuôi dưới sang trái, rồi vòng lại sang phải")
+	check(absf(at[0].z - start.z) < 1.5 and start.x - at[0].x > 8.0, "cú đầu nhảy ngang từ bãi đáp sang trái")
+	check(range(5).all(func(i: int) -> bool: return at[i + 1].z < at[i].z), "rồi đi từ dưới lên trên")
 	# khoảng trống giữa các bậc (mép tới mép)
 	var gaps := []
 	for q in [[at[0], at[1]], [at[1], at[2]], [at[2], at[3]], [at[3], at[4]], [at[4], at[5]]]:
@@ -1448,13 +1450,13 @@ func t_khu5() -> void:
 	# nhảy cả tuyến: đúng mép, nhảy sớm, bấm nhả nhanh; cầm Kiếm và cầm Quạt
 	for mode in [["đúng mép", 0.3, 0.6, &"Sword"], ["nhảy sớm 1,5 m", 1.5, 0.6, &"Sword"], ["cầm Quạt", 0.6, 0.6, &"Fan"]]:
 		f.switch_weapon(mode[3])
-		put(95.6, 84.6)
+		put(103.6, 83.4)
 		await secs(0.4)
-		await walk(start.x + 2.0, start.z + 1.6, 3.0)
+		await walk(start.x, start.z, 3.0)
 		var miss := []
 		var t0 := Engine.get_physics_frames()
-		var from := start + Vector3(2.0, 0, 1.6)
-		var rf := 2.5
+		var from := start
+		var rf := 3.3
 		var way := at + [goal]
 		for i in way.size():
 			if not await _leap(from, rf, way[i], mode[1], mode[2]):
@@ -1490,22 +1492,45 @@ func t_khu5() -> void:
 	await secs(0.3)
 	check(await _leap(b1, side[1].radius(), b0, 0.4, 0.6) and await _leap(b0, side[0].radius(), at[2], 0.4, 0.6), "hoặc quay ngược lại bậc 3")
 	# rơi xuống bão
-	put(95.6, 84.6)
+	put(103.6, 83.4)
 	await secs(0.5)
 	var n0: int = gorge.falls
-	put(95.0, 60.0, 12.0)
+	put(95.0, 66.0, 12.0)
 	var low := INF
+	var drift := 0.0
 	for i in 60 * 5:
 		await physics_frame
 		low = minf(low, f.global_position.y)
+		if gorge.falls > n0 and f.cinematic_lock and f.global_position.y < 10.0:
+			drift = maxf(drift, f.global_position.z - 66.0)
 		if gorge.falls > n0 and not f.cinematic_lock and not lv.is_respawning and f.is_on_floor():
 			break
 	check(gorge.falls == n0 + 1 and low > 3.0, "rơi xuống vực thì bị bão cuốn đi")
+	check(drift > 2.0, "bão cuốn Foxy về phía nam (%.1f m)" % drift)
 	check(f.global_position.distance_to(lv.respawn_position) < 3.0 and f.global_position.z > 80.0, "về lại trụ hồi sinh ở bãi đáp")
 	check(hp() == 100 and f.visual_root.rotation.x == 0.0, "không mất máu, đứng thẳng lại")
+	# vách đá giữa bãi đáp và bờ có giếng: cầm Quạt chạy + lướt + nhảy cũng không vượt được
+	f.switch_weapon(&"Fan")
+	var near_goal := INF
+	for x in [99.0, 103.0, 107.0, 111.0]:
+		await until(func() -> bool: return not f.cinematic_lock and not lv.is_respawning, 6.0)
+		put(x, 80.0, 12.0)
+		await secs(0.1)
+		steer(Vector2(0, -1))
+		for i in 150:
+			if i % 20 == 0:
+				tap("dash")
+			if i % 45 == 10:
+				tap("jump")
+			await physics_frame
+			if f.global_position.y > 11.0:
+				near_goal = minf(near_goal, f.global_position.z)
+		steer(Vector2.ZERO)
+	check(near_goal > 64.0, "không đi tắt qua vách đá được (lên bắc xa nhất z %.1f, bờ có giếng ở z 59)" % near_goal)
+	f.switch_weapon(&"Sword")
 	# mép vực và hai bờ: chạy + lướt + nhảy mọi hướng không lọt ra ngoài
 	var out := 0
-	for c: Vector2 in [Vector2(95.0, 84.6), Vector2(at[1].x, at[1].z), Vector2(at[4].x, at[4].z), Vector2(118.0, 48.4)]:
+	for c: Vector2 in [Vector2(104.0, 84.0), Vector2(at[1].x, at[1].z), Vector2(at[4].x, at[4].z), Vector2(104.0, 53.6)]:
 		for i in 6:
 			await until(func() -> bool: return not f.cinematic_lock and not lv.is_respawning, 6.0)
 			put(c.x, c.y, 12.0)
@@ -1513,7 +1538,7 @@ func t_khu5() -> void:
 			var d := Vector2.from_angle(TAU * i / 6.0 + 0.2)
 			await _storm_walk(d, 1.3, Vector3(d.x, 0, d.y), true)
 			var q := Vector2(f.global_position.x, f.global_position.z)
-			if q.x < 200.0 and (q.x < 70.0 or q.x > 131.0 or q.y < 35.0 or q.y > 93.0 or f.global_position.y < 3.0):
+			if q.x < 200.0 and (q.x < 66.0 or q.x > 124.0 or q.y < 20.0 or q.y > 103.0 or f.global_position.y < 3.0):
 				out += 1
 				print("    lọt: ", f.global_position)
 	check(out == 0, "không lọt ra ngoài vách vực")
@@ -1524,13 +1549,13 @@ func t_khu5b() -> void:
 	var k := lv.get_node("Gameplay/Khu5")
 	var health: Node = f.get_node("Health")
 	health.call("heal_full")
-	put(114.4, 45.6)
+	put(102.8, 52.6)
 	await secs(1.0)
 	check(lv.respawn_position.distance_to(f.global_position) < 6.0, "tới bờ bên kia là có điểm hồi sinh")
 	var p0: Vector3 = f.global_position
 	await secs(0.6)
 	check(p0.distance_to(f.global_position) < 0.1, "đứng cạnh giếng: không bị kéo")
-	await walk(118.4, 46.4, 2.0, 0.4)
+	await walk(107.5, 52.6, 2.0, 0.4)
 	tap("jump")
 	steer(Vector2(1, 0))
 	await secs(0.42)

@@ -23,7 +23,7 @@ const DECOR_X1 := 216.0          # vùng rải cây đá (đổi số này là c
 ## Khu 2, 3 dời sang đông thành vùng riêng (26/12): khu 1 và khu 2 không nối nhau, mỗi bên một vùng bão. Đông của SEAM là phần đã dời
 const DX := 64.0
 const SEAM := 86.0
-const Z0 := 8.0
+const Z0 := -10.0
 const Z1 := 204.0
 ## [tên, x, z, bán kính x, bán kính z]
 const AREAS := [
@@ -36,13 +36,15 @@ const AREAS := [
 	["K3a", 192.0, 137.5, 11.0, 8.5],       # chân vách
 	["K3b", 190.0, 119.0, 12.5, 9.5],       # tầng 1 (+4 m)
 	["K3c", 187.0, 101.5, 10.5, 8.5],       # đỉnh (+8 m): lốc đưa lên là tới ngay cầu thang đá xuống hầm dài (khu 4)
-	["K5", 95.0, 83.4, 12.0, 7.6],          # khu 5 Vượt bão (+12 m): trụ cát cuối hầm đưa lên đây
-	["K5_Vuc", 95.0, 58.0, 23.0, 20.5],     # vực đầy bão cát: khoét sâu, chỉ có các cột đá để nhảy qua (STEPS_5)
-	["K5_Bo", 120.5, 46.4, 9.0, 6.4],       # bờ bên kia, đầu trên bên phải của chữ C: có giếng xuống khu phố ngầm
+	["K5", 107.0, 83.4, 10.0, 7.6],         # khu 5 (+12 m): trụ cát cuối hầm đưa lên đây, bên phải đuôi dưới chữ C – cú nhảy đầu là nhảy ngang sang trái
+	["K5_Bo", 109.5, 52.6, 9.0, 6.4],       # bờ bên kia, đầu trên bên phải của chữ C: có giếng xuống khu phố ngầm
 ]
 ## [x0, z0, x1, z1, nửa bề rộng]
 const PATHS := [
-	[88.0, 78.0, 82.6, 70.0, 5.4],      # khu 5: vực mở rộng ở góc lấy đà, khỏi vướng vách
+	# khu 5: lòng vực kéo dài lên bắc quá tầm nhìn (bão từ đó đổ về) và xuống nam qua phía tây bãi đáp
+	# Bờ đông của vực là vách đá liền từ bãi đáp tới bờ có giếng: không đi tắt được, phải nhảy vòng qua các cột đá (STEPS_5)
+	[88.0, -12.0, 86.0, 48.0, 15.5],
+	[85.6, 48.0, 84.0, 100.0, 14.2],
 	# từ chỗ xuất phát uốn vào bãi đánh quái
 	[-14.0, 170.0, -3.0, 166.4, 3.6],
 	[-3.0, 166.4, 16.0, 168.0, 3.8],
@@ -60,7 +62,7 @@ const TIER_H := 4.0
 ## Bậc thứ ba, chỉ ở khu 5 (đầu tây map): phía bắc đường z này và phía tây hoành độ TIER_W_X
 const TIER_W := 93.0
 const TIER_W_X := 150.0
-const ROAD_5 := [[95.4, 85.2, 87.6, 78.8], [111.8, 45.4, 120.5, 46.2]]      # đường lát khu 5: tới chỗ lấy đà, và từ mép bờ bên kia tới giếng
+const ROAD_5 := [[104.0, 84.4, 97.4, 82.8], [100.8, 52.6, 109.5, 52.6]]      # đường lát khu 5: tới chỗ lấy đà, và từ mép bờ bên kia tới giếng
 const SINK := Vector2(26.0, 168.0)          # tâm chỗ sập = tâm bãi đánh khu 1
 const SINK_R := Vector2(12.4, 9.6)           # phủ kín chỗ đi lại của bãi – đánh xong đứng đâu cũng bị hút
 const SINK_DEPTH := 3.2
@@ -76,21 +78,22 @@ const PITS := [
 const STAIRS_4 := Vector2(186.4, 102.0)
 const ROOM_STAIRS := {"B1": Vector2(295.0, 98.0)}
 ## chỗ lốc cuối hầm đưa lên: bãi khu 5 [trồi lên, đáp]
-const OUT_4 := [Vector2(98.8, 86.0), Vector2(95.6, 84.6)]
+const OUT_4 := [Vector2(108.0, 85.6), Vector2(103.6, 83.4)]
 const RIM_K2 := Vector2(138.5, 168.0)        # miệng giếng lên từ phố ngầm
 const LAND_K2 := Vector2(143.6, 169.2)
-const WELL_5 := Vector2(122.4, 46.4)         # giếng khu 5: ở bờ bên kia vực, nhảy xuống là tới khu phố ngầm B
+const WELL_5 := Vector2(111.5, 52.6)         # giếng khu 5: ở bờ bên kia vực, nhảy xuống là tới khu phố ngầm B
 const WELLS := [RIM_K2, WELL_5]
 ## Vực bão khu 5: đáy vực (độ cao thật), mặt bão nằm dưới chân Foxy ~4 m
 const GORGE_Y := 2.6
-## Bậc nhảy khu 5: [x, z, cỡ, xoay, nhỏ?]. Sáu bậc chính đi theo hình chữ C: lấy đà ở đầu tây bãi đáp → lên phía bắc → vòng sang phải tới bờ bên kia.
-## Hai bậc cuối nhỏ hơn hẳn: nhánh phụ lấy rương, rẽ từ bậc 3 rồi nối lại tuyến chính ở bậc 5
+## Bậc nhảy khu 5: [x, z, cỡ, xoay, nhỏ?]. Sáu bậc chính xếp thành chữ C mở về bên phải: từ bãi đáp nhảy NGANG sang trái qua bậc 1 (đuôi dưới
+## chữ C) → bậc 2 → lên phía bắc → bậc 6 (đầu trên chữ C) → nhảy sang phải tới bờ bên kia. Hai bậc cuối nhỏ hơn hẳn: nhánh phụ lấy rương trong lòng chữ C,
+## rẽ từ bậc 3 rồi nối lại tuyến chính ở bậc 5
 const STEPS_5 := [
-	[82.6, 70.9, 1.0, 0.0, false], [79.6, 62.0, 1.0, 100.0, false], [81.2, 52.9, 1.05, 215.0, false],
-	[87.4, 45.9, 1.0, 300.0, false], [96.1, 42.9, 1.0, 50.0, false], [105.0, 44.2, 1.0, 160.0, false],
-	[89.3, 55.4, 1.0, 20.0, true], [96.4, 51.6, 1.24, 130.0, true]]
+	[90.2, 82.6, 1.0, 0.0, false], [81.4, 79.8, 1.0, 100.0, false], [77.8, 71.3, 1.0, 215.0, false],
+	[78.4, 62.1, 1.0, 300.0, false], [84.6, 55.2, 1.0, 50.0, false], [93.6, 52.6, 1.0, 160.0, false],
+	[86.0, 68.7, 1.0, 20.0, true], [89.4, 61.5, 1.24, 130.0, true]]
 ## Ngọc dẫn đường: [x, z, cao]
-const GEMS_5 := [[82.6, 70.9, 0.7], [81.2, 52.9, 0.7], [96.1, 42.9, 0.7], [89.3, 55.4, 0.7], [122.4, 46.4, 0.1]]
+const GEMS_5 := [[90.2, 82.6, 0.7], [77.8, 71.3, 0.7], [84.6, 55.2, 0.7], [86.0, 68.7, 0.7], [111.5, 52.6, 0.1]]
 ## dải bão: x, z, bề ngang, dài dọc gió, hướng gió (độ, 0 = thổi về nam, âm = lệch tây)
 const WIND := -24.8            # cả map một hướng gió: xuống phía tây nam
 const STORM_1 := [66.0, 167.0, 38.0, 50.0, WIND]      # cuối khu 1: sâu ~38 m, đi vào được ~4 s rồi bị thổi ra
@@ -192,10 +195,10 @@ const PROPS_4 := [
 	["pyramid_torch", 183.6, 100.6, 0, 1.0, 0.0, 0, 0],
 	["pyramid_torch", 189.2, 100.6, 0, 1.0, 0.0, 0, 0],
 	# khu 5: xe chở thùng gãy bánh dừng ở mép vực, hai cờ đánh dấu chỗ lấy đà và bờ bên kia, cây khô
-	["desert_cart_barrel", 100.6, 79.6, 60, 1.1, 0.35, 4, 12],
-	["desert_waymarker_banner", 90.4, 76.9, -8, 1.1, 0.0, 0, -4],      # chỗ lấy đà
-	["desert_waymarker_banner", 114.2, 41.8, 10, 1.1, 0.0, 0, -4],      # bờ bên kia
-	["dead_tree", 105.0, 85.4, 40, 1.15, 0.05, 0, 0],
+	["desert_cart_barrel", 111.4, 79.6, 60, 1.1, 0.35, 4, 12],
+	["desert_waymarker_banner", 99.6, 79.7, -8, 1.1, 0.0, 0, -4],      # chỗ lấy đà
+	["desert_waymarker_banner", 102.2, 50.2, 10, 1.1, 0.0, 0, -4],      # bờ bên kia
+	["dead_tree", 114.4, 85.2, 40, 1.15, 0.05, 0, 0],
 ]
 ## đồ trong khu phố ngầm B, tọa độ lệch so với tâm phòng. Nhà chìm trong cát tới gần mái
 const PROPS_B := [
@@ -400,7 +403,7 @@ static func pit_y(r: float, radius: float, depth: float) -> float:
 
 ## Vực bão khu 5: 0 = đất thường, 1 = đáy vực. Bờ đáp và bờ bên kia giữ nguyên, còn lại trong khoảng trống là vách dựng xuống đáy
 func gorge(p: Vector2) -> float:
-	if p.y > 92.0 or p.x < 60.0 or p.x > 140.0 or edge(p) > 0.75:
+	if p.y > 112.0 or p.x < 60.0 or p.x > 140.0 or edge(p) > 0.75:
 		return 0.0
 	var land := INF
 	for a in AREAS:
@@ -520,6 +523,8 @@ const VISIBILITY := preload("res://tools/mountain_visibility.gd")
 
 
 func _reachable(p: Vector2) -> bool:
+	if p.x < 150.0 and p.y < 124.0 and gorge(p) > 0.5:
+		return p.y > 37.0 and p.y < 96.0        # trên vực: chỉ tính chỗ còn nhảy / bị thổi văng tới được
 	return p.y < 124.0 or p.x < STORM_REACH["K1"] or p.x > STORM_REACH["K2"]
 
 
@@ -1270,7 +1275,7 @@ func _build_gameplay() -> void:
 	var cps := _group(g, "Checkpoints")
 	for c in [["Checkpoint_1", -19.6, 172.4], ["Checkpoint_A", 292.4, 165.8], ["Checkpoint_2", 144.4, 174.0],
 			["Checkpoint_3", 195.8, 141.0], ["Checkpoint_3c", 183.8, 106.2], ["Checkpoint_4b", 349.4, 75.7],
-			["Checkpoint_5", 93.4, 87.8], ["Checkpoint_5b", 117.0, 42.2], ["Checkpoint_B", 303.4, 31.6]]:
+			["Checkpoint_5", 103.6, 87.2], ["Checkpoint_5b", 105.6, 49.5], ["Checkpoint_B", 303.4, 31.6]]:
 		var n := (load("res://assets/models/checkpoint/checkpoint.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		n.name = c[0]
 		n.position = Vector3(c[1], ground(c[1], c[2]), c[2])
@@ -1278,12 +1283,82 @@ func _build_gameplay() -> void:
 
 
 # ---------------------------------------------------------------- khu 5: nhảy qua các cột đá trên vực đầy bão cát
+const GORGE_C := Vector2(94.0, 50.0)
+const OUT_GORGE := "res://levels/desert/desert_remake_gorge.res"
+
+
+## Vật chắn dòng cát: x, z, bán kính – cột đá, bãi đáp, bờ bên kia
+func _gorge_blocks() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for q: Array in STEPS_5:
+		out.append(Vector3(q[0], q[1], 1.3 if q[4] else 1.75))
+	out.append(Vector3(107.0, 84.0, 9.0))
+	out.append(Vector3(110.0, 52.6, 8.0))
+	return out
+
+
+## Lưới mặt bão trong lòng vực (tọa độ quanh GORGE_C). UV = tọa độ theo dòng: nước chảy qua cọc tròn (x ngang dòng, y xuôi dòng) nên vân cát tự tách
+## qua hai bên vật chắn. Màu đỉnh: r = cát dồn mặt đón gió, g = vệt khuất phía sau, b = càng gần vách càng lớn, a = sát vật chắn
+func _gorge_surface() -> ArrayMesh:
+	const C := 1.0
+	var blocks := _gorge_blocks()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ids := {}
+	var vert := func(i: int, j: int) -> int:
+		var key := Vector2i(i, j)
+		if ids.has(key):
+			return ids[key]
+		var p := Vector2(64.0 + i * C, -10.0 + j * C)
+		var uv := p
+		var heap := 0.0
+		var lee := 0.0
+		var touch := 0.0
+		for b in blocks:
+			var d := p - Vector2(b.x, b.y)
+			var r2 := maxf(d.length_squared(), b.z * b.z * 0.8)
+			uv += Vector2(-d.x, d.y) * (b.z * b.z / r2)
+			var side := absf(d.x) / b.z
+			touch = maxf(touch, smoothstep(b.z + 1.9, b.z + 0.7, d.length()))
+			heap = maxf(heap, smoothstep(1.7, 0.4, side) * smoothstep(-b.z - 2.6, -b.z - 0.3, d.y) * smoothstep(b.z * 0.4, -b.z * 0.4, d.y))
+			if b.z < 5.0:
+				lee = maxf(lee, smoothstep(1.3, 0.3, side) * smoothstep(0.0, b.z, d.y) * smoothstep(b.z * 6.0, b.z * 1.5, d.y))
+		var wall := 0.0
+		for q: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			for far: float in [1.2, 2.6, 4.2]:
+				wall = maxf(wall, (1.0 - gorge(p + q * far)) * (1.0 - far / 5.4))
+		st.set_uv(uv)
+		st.set_color(Color(heap, lee, clampf(wall, 0.0, 1.0), clampf(touch, 0.0, 1.0)))
+		st.add_vertex(Vector3(p.x - GORGE_C.x, 0, p.y - GORGE_C.y))
+		ids[key] = ids.size()
+		return ids[key]
+	for j in 122:
+		for i in 62:
+			var p := Vector2(64.5 + i * C, -9.5 + j * C)
+			if gorge(p) + gorge(p + Vector2(1.2, 0)) + gorge(p - Vector2(1.2, 0)) + gorge(p + Vector2(0, 1.2)) + gorge(p - Vector2(0, 1.2)) <= 0.0:
+				continue
+			var a: int = vert.call(i, j)
+			var b: int = vert.call(i + 1, j)
+			var c: int = vert.call(i, j + 1)
+			var d: int = vert.call(i + 1, j + 1)
+			for n in [a, b, c, b, d, c]:
+				st.add_index(n)
+	var m := st.commit()
+	m.custom_aabb = m.get_aabb().grow(3.0)
+	ResourceSaver.save(m, OUT_GORGE, ResourceSaver.FLAG_COMPRESS)
+	return load(OUT_GORGE)
+
+
 func _build_khu5(g: Node) -> void:
 	var k := _group(g, "Khu5")
 	var fall := StormGorge.new()
 	fall.name = "VucBao"
-	fall.position = Vector3(95.0, tier(Vector2(95.0, 59.0)), 59.0)
-	fall.size = Vector2(52.0, 48.0)
+	fall.position = Vector3(GORGE_C.x, tier(GORGE_C), GORGE_C.y)
+	fall.surface = _gorge_surface()
+	var stops := PackedVector3Array()
+	for b in _gorge_blocks():
+		stops.append(b - Vector3(GORGE_C.x, GORGE_C.y, 0))
+	fall.blocks = stops
 	_add(k, fall)
 	var steps := _group(k, "BacNhay")
 	for i in STEPS_5.size():
@@ -1396,7 +1471,7 @@ func _build_decor() -> void:
 		busy.append(Vector2(v[1], v[2]))
 	for k in 4:
 		busy.append(STAIRS_4 + Vector2(0, 1.5 - 2.2 * k))
-	busy.append_array([OUT_4[0], OUT_4[1], CHEST_2, Vector2(113.0, 45.4), Vector2(87.4, 78.6)])
+	busy.append_array([OUT_4[0], OUT_4[1], CHEST_2, Vector2(102.6, 52.6), Vector2(99.4, 82.8), Vector2(98.0, 82.8)])
 	for v in GEMS_5:
 		busy.append(Vector2(v[0], v[1]))
 	for v in VORTEX_3:
@@ -1456,7 +1531,7 @@ func _build_decor() -> void:
 
 
 ## Khu 5 (góc tây bắc) rải riêng bằng dãy số riêng: sửa bố cục khu 5 thì cây đá các khu khác không bị xếp lại
-const DECOR_5 := Rect2(-10.0, 10.0, 156.0, 102.0)
+const DECOR_5 := Rect2(-10.0, -6.0, 156.0, 118.0)
 const DECOR_Z0 := 40.0
 var _scatter_zone := 0
 

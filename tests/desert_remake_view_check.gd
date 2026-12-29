@@ -62,6 +62,9 @@ func _run() -> void:
 				var p := Vector2(x, z)
 				if b.edge(p) > 0.4 or not b._reachable(p):
 					continue
+				# trên vực khu 5: chiêu R chỉ tung được khi còn ở quanh các cột đá, rơi xa hơn là bị bão cuốn
+				if mode[4] and p.y < 124.0 and p.x < 150.0 and b.gorge(p) > 0.5 and not b.STEPS_5.any(func(q: Array) -> bool: return Vector2(q[0], q[1]).distance_to(p) < 7.0):
+					continue
 				var y := maxf(ForestTerrain.height_any(x, z), b.tier(p) - 1.0)
 				cam.global_position = Vector3(x, y + mode[2], z) + Vector3(0, 16.2, 12.9) * float(mode[1])
 				await RenderingServer.frame_post_draw
