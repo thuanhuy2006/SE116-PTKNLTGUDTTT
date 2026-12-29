@@ -375,6 +375,9 @@ func height(p: Vector2) -> float:
 		y += lerpf(-0.16, 0.10, north) * minf(far, 16.0) * dune + 0.75 * _fine.get_noise_2d(q.x * 2.2, q.y * 2.2) * smoothstep(0.0, 6.0, far)
 	else:
 		y += 0.42 * smoothstep(-2.4, 0.0, d)               # chân vách thoải lên
+	# khu 5: gờ đá giữa bãi đáp và bờ có giếng thoải dần về phía bờ – dựng đứng thì đổ một mảng bóng đen trông như hố
+	if d > 0.0 and p.y > 56.0 and p.y < 80.0 and p.x > 92.0 and p.x < 136.0:
+		y = lerpf(y, minf(y, lerpf(0.9, 4.4, smoothstep(58.0, 76.0, p.y)) + 0.35 * _fine.get_noise_2d(q.x * 2.0, q.y * 2.0)), smoothstep(136.0, 124.0, p.x))
 	return y
 
 
@@ -405,6 +408,14 @@ static func pit_y(r: float, radius: float, depth: float) -> float:
 ## Vực bão khu 5: 0 = đất thường, 1 = đáy vực. Bờ đáp và bờ bên kia giữ nguyên, còn lại trong khoảng trống là vách dựng xuống đáy
 func gorge(p: Vector2) -> float:
 	if p.y > 112.0 or p.x < 60.0 or p.x > 140.0 or edge(p) > 0.75:
+		return 0.0
+	# chỉ khoét trong lòng vực: quanh phía đất liền của hai bờ, mép bờ và rìa vùng chơi gồ ghề lệch nhau – khoét cả đó thì thành khe hẹp sâu
+	var bed := INF
+	for i in 2:
+		var s: Array = PATHS[i]
+		bed = minf(bed, _sd_seg(p, Vector2(s[0], s[1]), Vector2(s[2], s[3]), s[4]))
+	var q := _local(p)
+	if bed + _noise.get_noise_2d(q.x, q.y) * 1.7 > 0.75:
 		return 0.0
 	var land := INF
 	for a in AREAS:

@@ -1542,6 +1542,15 @@ func t_khu5() -> void:
 		steer(Vector2.ZERO)
 	check(near_goal > 64.0, "không đi tắt qua vách đá được (lên bắc xa nhất z %.1f, bờ có giếng ở z 59)" % near_goal)
 	f.switch_weapon(&"Sword")
+	# quanh phía đất liền của bãi đáp và bờ có giếng: đất liền, không có khe tụt xuống đáy vực
+	var deep := []
+	for e: Array in [[Vector2(107.0, 83.4), Vector2(10.0, 7.6)], [Vector2(109.5, 52.6), Vector2(9.0, 6.4)]]:
+		for i in 90:
+			for m in [0.9, 1.0, 1.08, 1.16, 1.25, 1.4]:
+				var p: Vector2 = e[0] + Vector2.from_angle(TAU * i / 90.0) * e[1] * m
+				if p.x > 104.0 and p.y < 92.0 and p.distance_to(Vector2(111.5, 52.6)) > 4.0 and ForestTerrain.height_any(p.x, p.y) < 11.4:
+					deep.append(p.round())
+	check(deep.is_empty(), "không có hố / khe quanh hai bãi %s" % [deep.slice(0, 6)])
 	# mép vực và hai bờ: chạy + lướt + nhảy mọi hướng không lọt ra ngoài
 	var out := 0
 	for c: Vector2 in [Vector2(104.0, 84.0), Vector2(at[1].x, at[1].z), Vector2(at[4].x, at[4].z), Vector2(104.0, 53.6)]:
