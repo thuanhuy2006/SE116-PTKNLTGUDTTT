@@ -56,7 +56,12 @@ func _set_burrowed(on: bool, instant := false) -> void:
 func _emerge() -> void:
 	super()
 	Sfx.play_3d(&"hammer_shockwave", global_position, -2.5, 0.08, 1.25)
+	ENEMY_SFX.cry(self)
 	DirtHole.spawn(get_parent(), global_position, hole_life, hole_slow)
+
+
+func _emerge_sfx() -> void:
+	ENEMY_SFX.act(self, ENEMY_SFX.SAND, 1.2, -4.0)
 
 
 func _force_out() -> void:

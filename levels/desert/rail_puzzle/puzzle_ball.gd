@@ -130,6 +130,7 @@ func try_push_from_player(player_pos: Vector3) -> bool:
 		return false
 
 	_start_roll(waypoints)
+	Sfx.play_3d(&"enemy_roll", global_position, -5.0, 0.04, 0.8)
 	return true
 
 

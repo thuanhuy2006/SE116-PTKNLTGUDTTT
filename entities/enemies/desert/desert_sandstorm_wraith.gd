@@ -316,6 +316,7 @@ func damage_multiplier(_hit_dir: Vector3) -> float:
 func _blink_vanish() -> void:
 	_blink_cd = blink_cooldown
 	_blinking = 0.6
+	ENEMY_SFX.act(self, ENEMY_SFX.MIST, 0.8, -1.0)
 	_release_token()
 	_set_state(State.CHASE)
 	_burst(Color(0.95, 0.82, 0.55), 18)

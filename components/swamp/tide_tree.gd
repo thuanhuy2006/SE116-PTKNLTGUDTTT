@@ -120,8 +120,27 @@ func force_phase(p: String) -> void:
 	_drive()
 
 
+var _roaring := false
+
+
+## Tiếng nước dâng ở bãi đấu nhịp triều
+func _tide_sfx(on: bool) -> void:
+	if on == _roaring:
+		return
+	_roaring = on
+	if on:
+		Sfx.start_loop(&"flood_rush", -5.0, 0.85)
+	else:
+		Sfx.stop_loop(&"flood_rush", 1.5)
+
+
+func _exit_tree() -> void:
+	_tide_sfx(false)
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
+	_tide_sfx(phase == "rise")
 	var c := _c()
 	if c == null:
 		return

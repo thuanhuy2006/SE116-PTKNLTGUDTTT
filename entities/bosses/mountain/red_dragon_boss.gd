@@ -42,6 +42,7 @@ signal fire_charging(count: int)
 
 const MODEL := "res://assets/models/enemies/mountain/red_dragon/red_dragon.glb"
 const FLAME_SHADER := preload("res://assets/shaders/dragon_flame.gdshader")
+const ENEMY_SFX := preload("res://entities/enemies/enemy_sfx.gd")
 const FLAME_NOISE := preload("res://assets/textures/wind_noise_16_6.png")
 const TAIL_BEND := preload("res://entities/bosses/mountain/dragon_tail_bend.gd")
 const METEOR_RAIN := preload("res://entities/bosses/mountain/dragon_meteor_rain.gd")
@@ -261,6 +262,7 @@ var _air_steps: Array[StringName] = []   # các đòn còn lại của lượt b
 var _rage := false                       # pha 2, máu ≤ 50%
 var _sweep := 0.0                        # góc lệch hiện tại của cú phun lửa quét rộng (rad)
 var _sweep_side := 1.0
+var _flame_t := 0.0                      # đếm tới lần phát tiếng phun lửa kế tiếp
 var _struck := false
 var _blocked_rocks: Array = []
 var _fire_fx: CPUParticles3D
@@ -376,7 +378,7 @@ func play_intro(emerge: Vector3, land: Vector3) -> void:
 	_set_act(Act.INTRO)
 	_sub = 0
 	_play("air_climb_loop", 0.0)
-	Sfx.play_3d(&"boss_roar", global_position, 2.0, 0.04, 0.8)
+	Sfx.play_3d(&"roar_dragon", global_position, 0.0, 0.04, 1.0)
 	intro_step.emit(0)
 
 
@@ -393,7 +395,7 @@ func fly_in(from: Vector3, land: Vector3) -> void:
 	_set_act(Act.INTRO)
 	_sub = 1
 	_play("air_hover_loop", 0.0)
-	Sfx.play_3d(&"boss_roar", land, 2.0, 0.04, 0.8)
+	Sfx.play_3d(&"roar_dragon", land, 0.0, 0.04, 1.0)
 
 
 ## Bỏ qua cắt cảnh (đánh lại sau khi thua): đứng sẵn ở `land`
@@ -482,7 +484,9 @@ func take_hit(amount: float, hit_dir: Vector3, part: Node = null) -> void:
 		_last_hit_frame = frame
 	if act == Act.STAGGER or _refill_t >= 0.0:
 		_spark_at(focus_point(), Color(1.0, 0.9, 0.5), 6)
+		ENEMY_SFX.hit(self, true)
 		return
+	ENEMY_SFX.hit(self)
 	_flash = 0.1
 	if _tint:
 		_tint.set_shader_parameter("tint", Color(1, 1, 1, 0.55))
@@ -613,7 +617,7 @@ func _dying_update(delta: float) -> void:
 				_sub = 0
 				_play("air_hurt_fall", 0.15)
 				_anim.seek(1.5, true)
-				Sfx.play_3d(&"boss_roar", focus_point(), 2.0, 0.0, 0.7)
+				Sfx.play_3d(&"roar_dragon", focus_point(), 0.0, 0.0, 0.8)
 			elif quick_death:
 				_sub = 3
 				_struck = false
@@ -670,7 +674,7 @@ func _dying_rear() -> void:
 	_t = 0.0
 	_play("ground_death", 0.45, 0.85)
 	_anim.seek(0.75, false)
-	Sfx.play_3d(&"boss_roar", focus_point(), 3.0, 0.0, 0.6)
+	Sfx.play_3d(&"roar_dragon", focus_point(), 1.0, 0.0, 0.7)
 	if _die_embers == null:
 		_die_embers = _death_embers()
 	_die_embers.global_position = global_position + Vector3.UP * 1.5
@@ -856,7 +860,7 @@ func _intro_update(delta: float) -> void:
 			if _t >= _clip_len("ground_takeoff") / _intro_k:
 				_settle_ground()
 				_play("ground_idle_loop", 0.25)
-				Sfx.play_3d(&"boss_roar", focus_point(), 3.0, 0.0, 0.9)
+				Sfx.play_3d(&"roar_dragon", focus_point(), 1.0, 0.0, 1.0)
 				_sub = 3
 				_t = 0.0
 		3:
@@ -1072,7 +1076,7 @@ func _start_meteor() -> void:
 	_set_act(Act.METEOR)
 	_sub = 0
 	_play("ground_attack_wind_blast", 0.2, 0.9)
-	Sfx.play_3d(&"boss_roar", _mouth_pos(), 2.0, 0.03, 0.85)
+	Sfx.play_3d(&"roar_dragon", _mouth_pos(), 0.0, 0.03, 0.85)
 	_meteor_seen += 1
 	if not quick_death:
 		get_tree().call_group("hud", "flash_message", "Mưa thiên thạch! Đá không đỡ được – chạy khỏi vòng đỏ!", 3.0)
@@ -1162,7 +1166,7 @@ func _start_claw(lunge := false) -> void:
 	_begin_warned("ground_attack_claw_swipe_r", 1.0, hit, _windup - hit)
 	if lunge:   # rướn người lấy đà
 		_pitch_to(0.07, _windup - _dash_len - 0.05)
-		Sfx.play_3d(&"boss_roar", focus_point(), -3.0, 0.05, 1.25)
+		Sfx.play_3d(&"roar_dragon", focus_point(), -3.0, 0.05, 1.3)
 
 
 func _claw_update(delta: float) -> void:
@@ -1245,7 +1249,7 @@ func _start_tail() -> void:
 		_tail.active = true
 	_play("ground_idle_loop", 0.2)
 	_pitch_to(-0.07, tail_windup * 0.6)      # chúi người trước, hông + đuôi nhấc lên
-	Sfx.play_3d(&"boss_roar", focus_point(), -1.0, 0.04, 1.35)
+	Sfx.play_3d(&"roar_dragon", focus_point(), -4.0, 0.04, 1.35)
 	_tail_seen += 1
 	if _tail_seen <= 2:
 		get_tree().call_group("hud", "flash_message", "Rồng quật đuôi – NHẢY lên để né!", 1.8)
@@ -1407,7 +1411,7 @@ func _start_fire() -> void:
 	_sweep = 0.0
 	_sweep_side = 1.0 if _rng.randf() < 0.5 else -1.0
 	_set_mouth_charge_fx(true, 0.0)
-	Sfx.play_3d(&"boss_roar", _mouth_pos(), -2.0, 0.05, 1.18)
+	Sfx.play_3d(&"roar_dragon", _mouth_pos(), -3.0, 0.05, 1.2)
 	if demo:
 		_fire_demo_done = true
 		first_fire_demo_started.emit()
@@ -1459,7 +1463,7 @@ func _fire_update(delta: float) -> void:
 		_set_mouth_charge_fx(false)
 		if _anim:
 			_anim.speed_scale = 1.0
-		Sfx.play_3d(&"fan_tornado", _mouth_pos(), 2.0, 0.04, 0.65)
+		_flame_t = 0.0
 	if _player:
 		var wide := _half_done
 		var track := fire_track_speed_low if wide else fire_track_speed
@@ -1472,6 +1476,7 @@ func _fire_update(delta: float) -> void:
 			rotation.y += _sweep
 	var on := _fire_ct >= on_t and _fire_ct <= L * fire_off_ratio
 	if on:
+		_flame_sfx(delta)
 		var origin := _mouth_pos()
 		_fire_dir = _fwd()
 		var rock: Node3D = null
@@ -1500,6 +1505,7 @@ func _start_takeoff() -> void:
 	_begin_clip_motion(_alt)
 	_play("ground_takeoff", 0.2)
 	Sfx.play_3d(&"fan_wind_wave", focus_point(), 2.0, 0.0, 0.6)
+	ENEMY_SFX.act(self, ENEMY_SFX.FLAP, 0.6, 0.0)
 
 
 func _takeoff_update(delta: float) -> void:
@@ -1570,6 +1576,14 @@ func _start_air_fire() -> void:
 	_patch.visible = false
 
 
+## Tiếng phun lửa dài ~2,4 s: còn đang phun thì phát gối đầu
+func _flame_sfx(delta: float) -> void:
+	_flame_t -= delta
+	if _flame_t <= 0.0:
+		_flame_t = 1.8
+		Sfx.play_3d(ENEMY_SFX.FIRE, _mouth_pos(), 0.0, 0.04, 0.8)
+
+
 func _air_fire_update(delta: float) -> void:
 	_alt = move_toward(_alt, hover_height * model_scale, climb_speed * delta)
 	if _player:
@@ -1584,10 +1598,12 @@ func _air_fire_update(delta: float) -> void:
 		_sub = 1
 		_t = 0.0
 		_play("air_fire_breath_loop", 0.0)
-		Sfx.play_3d(&"fan_tornado", _mouth_pos(), 2.0, 0.04, 0.68)
+		_flame_t = 0.0
 		if _patch:
 			_patch.visible = true
 	if _sub == 1:
+		if dur - _t > 0.6:
+			_flame_sfx(delta)
 		# vệt lửa trên đất bò dần về phía Foxy
 		if _player:
 			var to := _flat(_player.global_position - _patch_pos)
@@ -1621,7 +1637,7 @@ func _start_dive() -> void:
 	_sub = 0
 	_play("air_dive_start", 0.2)
 	_dive_target = Vector3(_player.global_position.x, arena_center.y, _player.global_position.z)
-	Sfx.play_3d(&"boss_roar", focus_point(), 0.0, 0.05, 1.2)
+	Sfx.play_3d(&"roar_dragon", focus_point(), -3.0, 0.05, 1.3)
 
 
 func _dive_update(delta: float) -> void:

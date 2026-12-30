@@ -233,6 +233,7 @@ size = Vector3(3.8, 5.8, 0.7)
 
 [node name="DesertRootGate" type="Node3D" unique_id=1005510206]
 script = ExtResource("1_45jn8")
+open_sfx = &"stone_door"
 
 [node name="Frame" type="MeshInstance3D" parent="." unique_id=2088614403]
 mesh = SubResource("ArrayMesh_nrv7h")

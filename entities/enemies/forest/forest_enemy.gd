@@ -30,6 +30,8 @@ enum SizeClass { SMALL, MEDIUM, LARGE, ELITE }
 const MAX_ATTACKERS := 2
 const HEALTH_PICKUP := preload("res://components/pickups/health_pickup.gd")
 const SUPPORT_FX := preload("res://entities/enemies/support_fx.gd")
+## Tiếng trúng đòn / kêu / báo đòn / thanh tẩy của từng loài (bảng `VOICE`)
+const ENEMY_SFX := preload("res://entities/enemies/enemy_sfx.gd")
 const DAMAGE_NUMBERS := preload("res://ui/hud/damage_numbers.gd")
 
 @export_group("Thông số")
@@ -1252,6 +1254,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _set_state(s: State) -> void:
+	if s == State.WINDUP and state != State.WINDUP:
+		ENEMY_SFX.windup(self)
+	elif s == State.ATTACK and state != State.ATTACK:
+		ENEMY_SFX.attack(self)
 	if state == State.WINDUP and s != State.WINDUP:
 		_ring.visible = false
 	if s != State.WINDUP:
@@ -1551,6 +1557,7 @@ func forward() -> Vector3:
 func _do_patrol(_delta: float) -> Vector3:
 	if _player_in_range(detect_radius) and _player_reachable():
 		_set_state(State.CHASE)
+		ENEMY_SFX.detect(self)
 		_on_detect()
 		return Vector3.ZERO
 	if patrol_radius <= 0.0:
@@ -1783,6 +1790,10 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	_damage_number(dmg, absorbed, blocked, weak, bonus > 1.01)
 	if blocked:
 		_bar_pulse(Color(0.6, 0.7, 0.85))
+	if absorbed > 0.0 and dmg <= 0.0:
+		ENEMY_SFX.shield_hit(self)
+	else:
+		ENEMY_SFX.hit(self, blocked)
 	var heavy := mult >= 0.99 and absorbed <= 0.0
 	flash(Color.WHITE if heavy else Color(0.6, 0.8, 1.0), 0.12)
 	_freeze = 0.07 if heavy else 0.04
@@ -2392,6 +2403,7 @@ func _die(hit_dir: Vector3) -> void:
 	_hurt_area.collision_layer = 0
 	remove_from_group("enemy")
 	died.emit(self)
+	ENEMY_SFX.purify(self)
 	_burst(Color(0.75, 0.3, 1.0), 14)
 	shake_camera(0.18)
 	if _rng.randf() < heal_drop_chance:

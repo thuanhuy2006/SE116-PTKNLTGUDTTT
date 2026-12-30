@@ -82,6 +82,7 @@ func _on_enter(b: Node3D) -> void:
 		b.call("set_camera_zoom", camera_zoom, 1.0)
 	if not _boss.has_method("handles_intro_camera"):
 		CameraFocus.show(_boss, (_boss as Node3D).global_position + Vector3.UP * 2.5, 2.2)
+	Sfx.play(&"wave_horn", 0.0, 0.02, 0.8)
 	_boss.call("start_fight")
 	fight_started.emit()
 
@@ -113,6 +114,7 @@ func _on_defeated() -> void:
 	fighting = false
 	done = true
 	boss_defeated.emit()
+	get_tree().create_timer(1.2).timeout.connect(Sfx.play.bind(&"jingle_victory", 0.0, 0.0))   # sau tiếng gục của boss
 	var bpos := (_boss as Node3D).global_position
 	var rematch := reward_weapon != &"" and reward_save_key != "" and WeaponPickup.has_weapon(reward_save_key)
 	var line := rematch_text if rematch else defeat_text

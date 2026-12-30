@@ -327,7 +327,7 @@ func _start_latch() -> void:
 	_latch_angle = randf() * TAU
 	collision_mask = 0
 	velocity = Vector3.ZERO
-	Sfx.play_3d(&"enemy_spit", global_position, -4.0, 0.1)
+	ENEMY_SFX.act(self, ENEMY_SFX.SQUELCH, 1.4, -4.0)
 	if _hint == null:
 		_hint = Label3D.new()
 		_hint.text = "Lướt / nhảy để rũ!"

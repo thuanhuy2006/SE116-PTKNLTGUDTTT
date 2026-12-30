@@ -109,7 +109,6 @@ func _attack_start() -> void:
 	_travel = 0.0
 	_last_drop = Vector3.INF
 	_hit_body = false
-	Sfx.play_3d(&"fan_tornado", global_position, -8.0, 0.1)
 
 
 func attack_controls_velocity() -> bool:

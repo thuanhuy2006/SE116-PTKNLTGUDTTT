@@ -281,7 +281,7 @@ func _go(m: Mode) -> void:
 			_ball = MothOrb.make_ball()
 			_ball.scale = Vector3.ONE * 0.05
 			add_child(_ball)
-			Sfx.play_3d(&"gun_kameha_charge", global_position, -3.0, 0.03, 0.8)
+			Sfx.play_3d(&"magic_charge", global_position, -3.0, 0.03, 0.75)
 		Mode.GONE:
 			visible = false
 			SUPPORT_FX.burst(self, _chest(), Color(0.45, 0.2, 0.7), 22, 4.5, 0.35)

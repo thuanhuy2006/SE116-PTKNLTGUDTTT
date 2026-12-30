@@ -220,7 +220,6 @@ func _windup_update(delta: float) -> void:
 func _attack_start() -> void:
 	super()
 	_ring.position = Vector3(0, 0.05, 0)
-	Sfx.play_3d(&"gun_kameha_charge", global_position, -6.0, 0.1)
 
 
 func attack_controls_velocity() -> bool:

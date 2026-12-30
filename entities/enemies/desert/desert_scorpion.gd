@@ -251,10 +251,16 @@ func _emerge() -> void:
 	_hurt_area.collision_layer = 16
 	_emerging = 0.0
 	Sfx.play_3d(&"hammer_shockwave", global_position, -2.0, 0.08, 1.15)
+	_emerge_sfx()
 	_burst(Color(0.9, 0.75, 0.5), 10)
 	shake_camera(0.08)
 	if anim and anim.has_animation(&"Emerge"):
 		play_once(&"Emerge", emerge_time, anim.get_animation(&"Emerge").length / emerge_time)
+
+
+## Cát bung lúc trồi lên (lớp con đổi theo chỗ nó chui)
+func _emerge_sfx() -> void:
+	ENEMY_SFX.act(self, ENEMY_SFX.SAND, 1.0, 0.0)
 
 
 func _do_return(delta: float) -> Vector3:

@@ -52,11 +52,19 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	super(amount, hit_dir)
 
 
+func slam_pitch() -> float:
+	return 1.15
+
+func slam_db() -> float:
+	return -1.0
+
+
 func _reflect_shard(hit_dir: Vector3) -> void:
 	flash(CRYSTAL, 0.08)
 	if _reflect_cd > 0.0:
 		return
 	_reflect_cd = 0.35
+	ENEMY_SFX.act(self, ENEMY_SFX.CRYSTAL, 1.35, -4.0)
 	float_text("PHẢN XẠ!", CRYSTAL, global_position + Vector3.UP * 2.4)
 	var p := _player if _player else _find_player()
 	if p == null:

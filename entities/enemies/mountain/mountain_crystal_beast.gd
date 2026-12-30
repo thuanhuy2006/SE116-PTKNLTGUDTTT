@@ -130,7 +130,7 @@ func _attack_update(_delta: float) -> Vector3:
 			_spike_t = 0.0
 			_spike_from = global_position + forward() * 0.6
 			_spike_dir = forward()
-			Sfx.play_3d(&"armor_break", global_position, -3.0, 0.06, 1.4)
+			ENEMY_SFX.act(self, ENEMY_SFX.CRYSTAL, 1.1, -2.0)
 		else:
 			_shoot()
 	var dur := 0.1 + spike_step * (spike_len / 0.9) + 0.2 if _move_kind == 0 else 0.45

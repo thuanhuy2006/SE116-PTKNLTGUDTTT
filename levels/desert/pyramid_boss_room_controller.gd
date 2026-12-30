@@ -220,6 +220,8 @@ func trigger_awakening() -> void:
 
 
 func _run_awakening_sequence() -> void:
+	if not in_arena:   # Vô Tận: EndlessBossSet.rise() thổi tù và
+		Sfx.play(&"wave_horn", 0.0, 0.02, 0.8)
 	var ts := maxf(cinematic_time_scale, 0.02)
 	if _boss != null:
 		_boss.cinematic_time_scale = ts
@@ -469,6 +471,7 @@ func _on_boss_died(_enemy: ForestEnemy) -> void:
 		boss_defeated.emit()
 		return
 
+	get_tree().create_timer(1.2).timeout.connect(Sfx.play.bind(&"jingle_victory", 0.0, 0.0))
 	var ts := maxf(cinematic_time_scale, 0.02)
 	_set_doors_closed(false, true, ts)
 	_set_tomb_seal_active(false, true, ts)
@@ -529,6 +532,8 @@ func _set_doors_closed(closed: bool, animate: bool = false, ts: float = 1.0) -> 
 	doors_closed = closed
 	var left_z := DOOR_LEFT_CLOSED_Z if closed else DOOR_LEFT_OPEN_Z
 	var right_z := DOOR_RIGHT_CLOSED_Z if closed else DOOR_RIGHT_OPEN_Z
+	if animate and _door_left != null and is_inside_tree():
+		Sfx.play_3d(&"stone_door", _door_left.global_position, -2.0, 0.03)
 
 	if _return_portal != null:
 		if _return_portal.has_method("set_trigger_enabled"):

@@ -146,6 +146,7 @@ func _attack_update(_delta: float) -> Vector3:
 	if _flick and not _done and _state_time >= 0.12:
 		_done = true
 		_burst(Color(0.79, 0.84, 0.48), 10)
+		ENEMY_SFX.act(self, ENEMY_SFX.SQUELCH, 0.75, -1.0)
 		try_hit_player(flick_range)      # quái cỡ vừa: không hất văng (25/12/2026)
 	if _state_time >= 0.45:
 		end_attack()

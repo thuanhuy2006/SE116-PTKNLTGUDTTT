@@ -82,6 +82,8 @@ func _windup_start() -> void:
 	super()
 	_volley = _charge >= volley_from
 	_ring.visible = not _volley
+	if not _volley:   # bật từ trường hút Foxy
+		ENEMY_SFX.act(self, ENEMY_SFX.ZAP, 0.7, -1.0)
 	if _player:
 		_aim = _player.global_position
 

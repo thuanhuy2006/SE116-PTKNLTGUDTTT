@@ -269,7 +269,7 @@ func _clip_events() -> void:
 
 func _on_detect() -> void:
 	super()
-	Sfx.play_3d(&"boss_roar", global_position, -9.0, 0.04, 1.35)
+	Sfx.play_3d(&"roar_pharaoh", global_position, -6.0, 0.04, 1.35)
 
 
 ## Mỗi lúc chỉ có MỘT chỗ muốn tới (`_spot`), đi tới nơi mới dừng, chỗ đó dời xa hẳn mới đi tiếp. Trước đây "đuổi theo Foxy" và
@@ -344,7 +344,7 @@ func _attack_update(_delta: float) -> Vector3:
 		fx.puff(m - Vector3.UP * 0.4, 1.7, forward() * 4.0, 0.5, 0.6)
 		fx.puff(_foot(&"Sau3P"), 1.7, -forward() * 2.0, 0.7, 0.6)      # bốn chân trượt lùi vì sức giật
 		fx.puff(_foot(&"Sau3T"), 1.7, -forward() * 2.0, 0.7, 0.6)
-		Sfx.play_3d(&"boss_roar", global_position, -2.0, 0.05, 1.15)
+		Sfx.play_3d(&"roar_pharaoh", global_position, -3.0, 0.05, 1.2)
 		Sfx.play_3d(&"hammer_shockwave", global_position, -5.0, 0.05, 1.3)
 		shake_camera(0.12)
 	if _state_time >= ATTACK_LEN:
@@ -471,7 +471,7 @@ func _bar_broken(left: int, dead: bool) -> void:
 	_stars.stop()
 	fx.set_glow(0.0, 3.0)
 	_state_time = maxf(_state_time, CLOSE_AT)
-	Sfx.play_3d(&"boss_roar", global_position, -5.0, 0.04, 1.3)
+	Sfx.play_3d(&"roar_pharaoh", global_position, -5.0, 0.04, 1.3)
 
 
 # ba vạch rời nhau thay cho một thanh liền
@@ -579,7 +579,7 @@ func _purify_model(_hit_dir: Vector3) -> void:
 	var at := func(t: float, f: Callable) -> void: tw.parallel().tween_callback(f).set_delay(t)
 	tw.tween_interval(0.01)
 	at.call(0.20, func() -> void:
-		Sfx.play_3d(&"boss_roar", global_position, -3.0, 0.03, 1.05))
+		Sfx.play_3d(&"roar_pharaoh", global_position, -3.0, 0.03, 1.05))
 	at.call(0.82, func() -> void:
 		fx.puff(_foot(&"Truoc3T"), 2.4, forward() * 1.2, 0.9, 0.65)
 		fx.chips(g + up * 0.5, Fx.BONE, 10, 0.18)

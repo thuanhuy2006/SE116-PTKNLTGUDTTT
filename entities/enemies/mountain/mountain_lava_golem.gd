@@ -134,6 +134,10 @@ func _attack_start() -> void:
 	_thrown = false
 
 
+func slam_pitch() -> float:
+	return 0.8
+
+
 func _attack_update(delta: float) -> Vector3:
 	if not _throw:
 		# đấm đất chỉ khi Foxy trong tầm sóng – xa thì sóng vẫn nổ (vòng đỏ đã báo)
@@ -145,7 +149,7 @@ func _attack_update(delta: float) -> Vector3:
 		if _throw_ring:
 			_throw_ring.visible = false
 		LavaBlob.launch(self, global_position + Vector3.UP * 2.2, _throw_target, 0.9, damage, fire_life)
-		Sfx.play_3d(&"enemy_spit", global_position, 0.0, 0.08, 0.6)
+		ENEMY_SFX.act(self, ENEMY_SFX.FIRE, 1.5, -5.0)
 	if _state_time >= 0.6:
 		end_attack()
 	return Vector3.ZERO

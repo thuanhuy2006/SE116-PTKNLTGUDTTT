@@ -426,6 +426,7 @@ func _go(m: Mode) -> void:
 			_alt_speed = 5.5
 			_clip(&"Move", 1.2)
 			Sfx.play_3d(&"fan_wind_wave", global_position, 2.0, 0.03, 0.7)
+			ENEMY_SFX.act(self, ENEMY_SFX.ROAR_MOTH, 1.0, 0.0)
 		Mode.HOVER:
 			_alt_to = fly_alt
 			_alt_speed = 6.0
@@ -435,7 +436,7 @@ func _go(m: Mode) -> void:
 			_alt_to = 1.6
 			_alt_speed = 6.0
 			_clip(&"Move", 1.35)
-			Sfx.play_3d(&"fan_swing", global_position, 1.0, 0.05, 0.7)
+			ENEMY_SFX.act(self, ENEMY_SFX.FLAP, 0.85, -1.0)
 		Mode.COVER:
 			_alt_to = 0.35
 			_alt_speed = 6.0
@@ -466,6 +467,10 @@ func _go(m: Mode) -> void:
 			_clip(&"Stun")
 			StunStars.attach(self, scaled_height() + 0.5)
 			Sfx.play_3d(&"armor_break", global_position, 1.0, 0.03, 0.8)
+			if _by_moon:
+				ENEMY_SFX.act(self, ENEMY_SFX.ROAR_MOTH, 0.8, -1.0)
+			else:
+				ENEMY_SFX.act(self, ENEMY_SFX.SCREECH, 0.7, -2.0)
 		Mode.RISE:
 			_alt_to = fly_alt
 			_alt_speed = 5.0
@@ -495,7 +500,7 @@ func _go(m: Mode) -> void:
 				var o := global_position - _player.global_position
 				_orbit = atan2(o.z, o.x)
 			_clip(&"Move", 0.7)
-			Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.02, 0.7)
+			Sfx.play_3d(ENEMY_SFX.ROAR_MOTH, global_position, 0.0, 0.02, 0.8)
 			shake_camera(0.3)
 		Mode.EXECUTE:
 			_alt = 9.0
@@ -503,7 +508,7 @@ func _go(m: Mode) -> void:
 			_alt_speed = 10.0
 			_eye_to = 9.0
 			_clip(&"Telegraph", 1.4)
-			Sfx.play(&"boss_roar", 0.0, 0.02, 1.2)
+			Sfx.play(ENEMY_SFX.ROAR_MOTH, 0.0, 0.02)
 	_update_hittable()
 
 
@@ -844,7 +849,7 @@ func turn_roar() -> void:
 	_eye_to = 10.0
 	_jerk = 1.0
 	_clip(&"Alert", 1.4, 0.1)
-	Sfx.play(&"boss_roar", 1.0, 0.02, 1.3)
+	Sfx.play(ENEMY_SFX.ROAR_MOTH, 0.0, 0.02)
 	shake_camera(0.35)
 
 
