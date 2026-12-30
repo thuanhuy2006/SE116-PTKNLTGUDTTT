@@ -1,0 +1,365 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/sandstone_paving_v3.png" id="2_paving"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/dirt_cracked_v3.png" id="3_dirt"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_normal.png" id="4_brick_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_albedo.png" id="5_brick_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_roughness.png" id="6_brick_r"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_cover_pillar.tscn" id="7_cover_pillar"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/desert_anubis_statue.tscn" id="8_anubis"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/desert_waymarker_banner.tscn" id="9_banner"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/desert_brazier.tscn" id="10_brazier"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/desert_hieroglyph_stele.tscn" id="11_stele"]
+[ext_resource type="PackedScene" path="res://entities/objects/desert/pyramid_torch.tscn" id="12_torch"]
+[ext_resource type="PackedScene" path="res://entities/objects/chests/gold_chest.tscn" id="13_chest"]
+[ext_resource type="Script" path="res://entities/enemies/desert/desert_winged_sphinx.gd" id="14_sphinx"]
+[ext_resource type="Script" path="res://levels/desert/sphinx_boss_room_controller.gd" id="15_ctrl"]
+[ext_resource type="Script" path="res://components/kill_zone.gd" id="16_killzone"]
+[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="17_hud"]
+[ext_resource type="Script" path="res://ui/hud/hud_host.gd" id="18_hudhost"]
+[ext_resource type="PackedScene" path="res://entities/player_3d/foxy_3d.tscn" id="19_foxy"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_desert"]
+sky_top_color = Color(0.28, 0.56, 0.88, 1)
+sky_horizon_color = Color(0.95, 0.82, 0.62, 1)
+ground_bottom_color = Color(0.62, 0.48, 0.30, 1)
+ground_horizon_color = Color(0.88, 0.74, 0.52, 1)
+sun_angle_max = 18.0
+energy_multiplier = 1.05
+
+[sub_resource type="Sky" id="Sky_desert"]
+sky_material = SubResource("SkyMat_desert")
+
+[sub_resource type="Environment" id="Env_desert_arena"]
+background_mode = 2
+sky = SubResource("Sky_desert")
+ambient_light_source = 3
+ambient_light_color = Color(0.92, 0.78, 0.58, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.58
+glow_bloom = 0.16
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.88, 0.74, 0.54, 1)
+fog_density = 0.18
+fog_depth_begin = 28.0
+fog_depth_end = 110.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.88, 0.74, 0.54, 1)
+albedo_texture = ExtResource("2_paving")
+roughness = 0.88
+normal_enabled = true
+normal_scale = 0.62
+normal_texture = ExtResource("4_brick_n")
+detail_enabled = true
+detail_blend_mode = 3
+detail_albedo = ExtResource("3_dirt")
+uv1_scale = Vector3(0.22, 0.22, 0.22)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.78, 0.64, 0.44, 1)
+albedo_texture = ExtResource("5_brick_a")
+roughness = 0.90
+roughness_texture = ExtResource("6_brick_r")
+normal_enabled = true
+normal_scale = 1.15
+normal_texture = ExtResource("4_brick_n")
+detail_enabled = true
+detail_blend_mode = 3
+detail_albedo = ExtResource("3_dirt")
+uv1_scale = Vector3(0.22, 0.22, 0.22)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_carpet"]
+albedo_color = Color(0.46, 0.22, 0.44, 1)
+albedo_texture = ExtResource("2_paving")
+roughness = 0.84
+detail_enabled = true
+detail_blend_mode = 3
+detail_albedo = ExtResource("3_dirt")
+uv1_scale = Vector3(0.32, 0.32, 0.32)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_gold_trim"]
+albedo_color = Color(0.92, 0.72, 0.26, 1)
+metallic = 0.78
+roughness = 0.34
+emission_enabled = true
+emission = Color(0.95, 0.70, 0.22, 1)
+emission_energy_multiplier = 0.16
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark_dais"]
+albedo_color = Color(0.48, 0.36, 0.26, 1)
+albedo_texture = ExtResource("5_brick_a")
+roughness = 0.92
+normal_enabled = true
+normal_scale = 0.80
+normal_texture = ExtResource("4_brick_n")
+uv1_scale = Vector3(0.26, 0.26, 0.26)
+uv1_triplanar = true
+
+[sub_resource type="BoxMesh" id="Mesh_floor"]
+size = Vector3(38, 1, 38)
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(38, 1, 38)
+
+[sub_resource type="BoxMesh" id="Mesh_wall_ew"]
+size = Vector3(36, 7.5, 2)
+
+[sub_resource type="BoxShape3D" id="Shape_wall_ew"]
+size = Vector3(36, 7.5, 2)
+
+[sub_resource type="BoxMesh" id="Mesh_wall_ns"]
+size = Vector3(2, 7.5, 36)
+
+[sub_resource type="BoxShape3D" id="Shape_wall_ns"]
+size = Vector3(2, 7.5, 36)
+
+[sub_resource type="BoxMesh" id="Mesh_carpet"]
+size = Vector3(30, 0.03, 4.8)
+
+[sub_resource type="BoxMesh" id="Mesh_carpet_trim"]
+size = Vector3(30, 0.036, 0.28)
+
+[sub_resource type="CylinderMesh" id="Mesh_sun_dais"]
+top_radius = 5.4
+bottom_radius = 5.7
+height = 0.04
+radial_segments = 32
+
+[sub_resource type="TorusMesh" id="Mesh_sun_ring"]
+inner_radius = 4.85
+outer_radius = 5.35
+rings = 32
+ring_segments = 8
+
+[sub_resource type="BoxShape3D" id="Shape_killzone"]
+size = Vector3(90, 2, 90)
+
+[node name="SphinxBossRoom" type="Node3D" node_paths=PackedStringArray("player", "spawn_point")]
+script = ExtResource("1_level")
+player = NodePath("Player")
+spawn_point = NodePath("Gameplay/SpawnPoint")
+restart_on_death = true
+restart_scene = "res://levels/desert/sphinx_boss_room.tscn"
+complete_message = "Đã đánh bại Nhân Sư Hộ Mộ!"
+warmup_shaders = false
+save_progress = false
+
+[node name="Environment" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Environment"]
+environment = SubResource("Env_desert_arena")
+
+[node name="SunLight" type="DirectionalLight3D" parent="Environment"]
+transform = Transform3D(0.766044, -0.454519, 0.454519, 0, 0.707107, 0.707107, -0.642788, -0.541675, 0.541675, 0, 18, 0)
+light_color = Color(1, 0.92, 0.76, 1)
+light_energy = 1.38
+shadow_enabled = true
+shadow_bias = 0.04
+directional_shadow_max_distance = 75.0
+
+[node name="WarmFillLight" type="OmniLight3D" parent="Environment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.5, 0)
+light_color = Color(1, 0.78, 0.44, 1)
+light_energy = 2.4
+omni_range = 34.0
+omni_attenuation = 1.2
+
+[node name="Architecture" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Architecture/Floor"]
+material_override = SubResource("Mat_floor")
+mesh = SubResource("Mesh_floor")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Architecture/Floor"]
+shape = SubResource("Shape_floor")
+
+[node name="RoyalCarpet" type="MeshInstance3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
+material_override = SubResource("Mat_carpet")
+mesh = SubResource("Mesh_carpet")
+
+[node name="CarpetTrimN" type="MeshInstance3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -2.45)
+material_override = SubResource("Mat_gold_trim")
+mesh = SubResource("Mesh_carpet_trim")
+
+[node name="CarpetTrimS" type="MeshInstance3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 2.45)
+material_override = SubResource("Mat_gold_trim")
+mesh = SubResource("Mesh_carpet_trim")
+
+[node name="CenterSunDais" type="MeshInstance3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+material_override = SubResource("Mat_dark_dais")
+mesh = SubResource("Mesh_sun_dais")
+
+[node name="CenterGoldRing" type="MeshInstance3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 0.14, 0, 0, 0, 1, 0, 0.04, 0)
+material_override = SubResource("Mat_gold_trim")
+mesh = SubResource("Mesh_sun_ring")
+
+[node name="WallNorth" type="StaticBody3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.75, -17.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Architecture/WallNorth"]
+material_override = SubResource("Mat_wall")
+mesh = SubResource("Mesh_wall_ew")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Architecture/WallNorth"]
+shape = SubResource("Shape_wall_ew")
+
+[node name="WallSouth" type="StaticBody3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.75, 17.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Architecture/WallSouth"]
+material_override = SubResource("Mat_wall")
+mesh = SubResource("Mesh_wall_ew")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Architecture/WallSouth"]
+shape = SubResource("Shape_wall_ew")
+
+[node name="WallWest" type="StaticBody3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 3.75, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Architecture/WallWest"]
+material_override = SubResource("Mat_wall")
+mesh = SubResource("Mesh_wall_ns")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Architecture/WallWest"]
+shape = SubResource("Shape_wall_ns")
+
+[node name="WallEast" type="StaticBody3D" parent="Architecture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 3.75, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Architecture/WallEast"]
+material_override = SubResource("Mat_wall")
+mesh = SubResource("Mesh_wall_ns")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Architecture/WallEast"]
+shape = SubResource("Shape_wall_ns")
+
+[node name="CoverPillars" type="Node3D" parent="Architecture"]
+
+[node name="CoverPillar_NW" parent="Architecture/CoverPillars" groups=["solar_cover_pillar"] instance=ExtResource("7_cover_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0, -9.5)
+
+[node name="CoverPillar_SW" parent="Architecture/CoverPillars" groups=["solar_cover_pillar"] instance=ExtResource("7_cover_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0, 9.5)
+
+[node name="CoverPillar_NE" parent="Architecture/CoverPillars" groups=["solar_cover_pillar"] instance=ExtResource("7_cover_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, -9.5)
+
+[node name="CoverPillar_SE" parent="Architecture/CoverPillars" groups=["solar_cover_pillar"] instance=ExtResource("7_cover_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, 9.5)
+
+[node name="Decor" type="Node3D" parent="."]
+
+[node name="Anubis_NW" parent="Decor" instance=ExtResource("8_anubis")]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -14.8, 0, -14.8)
+
+[node name="Anubis_SW" parent="Decor" instance=ExtResource("8_anubis")]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, -14.8, 0, 14.8)
+
+[node name="Anubis_NE" parent="Decor" instance=ExtResource("8_anubis")]
+transform = Transform3D(-0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707107, 14.8, 0, -14.8)
+
+[node name="Anubis_SE" parent="Decor" instance=ExtResource("8_anubis")]
+transform = Transform3D(-0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707107, 14.8, 0, 14.8)
+
+[node name="Brazier_NW" parent="Decor" instance=ExtResource("10_brazier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.0, 0, -5.0)
+
+[node name="Brazier_SW" parent="Decor" instance=ExtResource("10_brazier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.0, 0, 5.0)
+
+[node name="Brazier_NE" parent="Decor" instance=ExtResource("10_brazier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.0, 0, -5.0)
+
+[node name="Brazier_SE" parent="Decor" instance=ExtResource("10_brazier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.0, 0, 5.0)
+
+[node name="Banner_N1" parent="Decor" instance=ExtResource("9_banner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 0, -15.8)
+
+[node name="Banner_N2" parent="Decor" instance=ExtResource("9_banner")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, -15.8)
+
+[node name="Banner_S1" parent="Decor" instance=ExtResource("9_banner")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.5, 0, 15.8)
+
+[node name="Banner_S2" parent="Decor" instance=ExtResource("9_banner")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.5, 0, 15.8)
+
+[node name="Stele_N" parent="Decor" instance=ExtResource("11_stele")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -15.8)
+
+[node name="Stele_S" parent="Decor" instance=ExtResource("11_stele")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 15.8)
+
+[node name="Torch_E1" parent="Decor" instance=ExtResource("12_torch")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 15.8, 0, -9.5)
+
+[node name="Torch_E2" parent="Decor" instance=ExtResource("12_torch")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 15.8, 0, 9.5)
+
+[node name="Gameplay" type="Node3D" parent="."]
+
+[node name="WingedSphinxBoss" type="CharacterBody3D" parent="Gameplay"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 6.5, 0.05, 0)
+script = ExtResource("14_sphinx")
+arena_center = Vector3(0, 0, 0)
+arena_min = Vector2(-15.2, -15.2)
+arena_max = Vector2(15.2, 15.2)
+front_dir = Vector3(-1, 0, 0)
+max_hp = 300.0
+damage = 16
+move_speed = 5.4
+start_active = false
+
+[node name="VictoryChest" parent="Gameplay" instance=ExtResource("13_chest")]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 12.0, 0.0, 0)
+amber = 20
+label_text = "Kho Báu Nhân Sư"
+
+[node name="KillZone" type="Area3D" parent="Gameplay"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, 0)
+script = ExtResource("16_killzone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Gameplay/KillZone"]
+shape = SubResource("Shape_killzone")
+
+[node name="SpawnPoint" type="Marker3D" parent="Gameplay"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.25, 0)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="GameHud" parent="HUD" instance=ExtResource("17_hud")]
+
+[node name="HudHost" type="Node" parent="." node_paths=PackedStringArray("hud", "player")]
+script = ExtResource("18_hudhost")
+hud = NodePath("../HUD/GameHud")
+player = NodePath("../Player")
+
+[node name="Player" parent="." instance=ExtResource("19_foxy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.25, 0)
+show_passive_hud = false
+max_health = 100
+base_movement_speed = 9.0
+
+[node name="SphinxBossRoomController" type="Node3D" parent="."]
+script = ExtResource("15_ctrl")
+boss_path = NodePath("../Gameplay/WingedSphinxBoss")
+hud_path = NodePath("../HUD/GameHud")
+reward_chest_path = NodePath("../Gameplay/VictoryChest")
