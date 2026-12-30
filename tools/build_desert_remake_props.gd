@@ -40,6 +40,9 @@ func _initialize() -> void:
 	# vải rách, dây thừng khu 5
 	for n in ["step_deco_a", "step_deco_b", "step_deco_c", "tatter_snag", "rope_mess"]:
 		_kit_mesh(n, load(KIT + "tatter_material.tres"))
+	# mái nhà khu hầm cuối: Rooftop tự lắp mesh + va chạm
+	for n in ["roof_l", "roof_l2", "roof_m", "roof_s", "roof_crack", "roof_crack_high", "roof_high", "roof_tower", "roof_temple"]:
+		_kit_mesh(n, load(KIT + ("well_stone_material.tres" if n == "roof_temple" else "ruin_material.tres")))
 	var leaf := stone.duplicate() as StandardMaterial3D        # lá, cỏ là tấm mỏng: thấy cả hai mặt
 	leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ResourceSaver.save(leaf, KIT + "edge_plant_material.tres")

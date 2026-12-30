@@ -79,6 +79,11 @@ class Kit:
     def export(self, name, mat):
         me = bpy.data.meshes.new(name)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        if name.startswith("roof_"):                 # đụn cát trên mái là tấm hở: ép ngửa lên
+            for f in self.bm.faces:
+                f.normal_update()
+                if f.smooth and f.normal.z < 0:
+                    f.normal_flip()
         self.bm.to_mesh(me)
         self.bm.free()
         me.color_attributes.active_color_index = 0
@@ -87,7 +92,7 @@ class Kit:
         bpy.context.collection.objects.link(ob)
         me.materials.append(mat)
         for p in me.polygons:
-            p.use_smooth = name in ("ancient_well_drift", "vortex_floor", "rope_mess", "tatter_snag") or name.startswith("step_deco")
+            p.use_smooth = p.use_smooth if name.startswith("roof_") else name in ("ancient_well_drift", "vortex_floor", "rope_mess", "tatter_snag") or name.startswith("step_deco")
         bpy.ops.object.select_all(action="DESELECT")
         ob.select_set(True)
         bpy.context.view_layer.objects.active = ob
@@ -1113,6 +1118,307 @@ def edge_tumble(k, rng, cz=0.48):
                lambda co, f, h=rng.uniform(-0.15, 0.15): mix(mix(DARK, MID, (co - Vector((0, 0, cz))).length / (R * 0.85) + h), PALE, ((co.z - cz) / (2 * R) + 0.13) * 1.1 + h), cap=False)
 
 
+# ---------------------------------------------------------------- khu hầm cuối: mái nhà chìm trong cát lún
+ADOBE, ADOBE_D, TILE_A, TILE_B, WOOD = (0.76, 0.65, 0.49), (0.46, 0.35, 0.25), (0.74, 0.67, 0.56), (0.66, 0.53, 0.40), (0.50, 0.35, 0.23)
+
+
+def rooftop(k, rng, w, d, h, crack=False, awning=None):
+    """Mái bằng của nhà đất nung, đứng được. Gốc = giữa mặt mái; tường ăn sâu xuống `h` m (chân chìm trong cát). Nam = -y."""
+    def tile(tone, c0):
+        def fn(co, f):
+            c = mix(tuple(v * 0.66 for v in c0), c0, (f.normal.z + 0.1) / 0.9)
+            c = mix(c, (0.74, 0.60, 0.42), 0.55 * max(0.0, noise.noise(co * 0.55 + Vector((3, 1, 0))) + 0.12))      # cát bám từng mảng
+            return tuple(v * tone for v in c)
+        return fn
+    def plaster(tone):
+        def fn(co, f):
+            c = mix(ADOBE, ADOBE_D, 0.35 * max(0.0, noise.noise(co * 0.8)) + 0.55 * max(0.0, min(1.0, (-co.z - 0.4) / max(1.4, h * 0.7))))
+            return tuple(v * tone for v in c)
+        return fn
+    bad = 0.80 if crack else 1.0
+    CUT = {(-1, 1): 4.6, (1, 1): 2.6, (1, -1): 4.8, (-1, -1): 3.2}         # đền: bốn góc sụp, mỗi góc một kiểu (Rooftop.CUTS trong game)
+    def cutoff(x, y, g=0.0):
+        return w > 12 and any(x * sx + y * sy > w / 2 + d / 2 - c + g for (sx, sy), c in CUT.items())
+    # đá lát lệch hàng, mỗi viên một cỡ; vài góc vỡ, cát dồn vào góc mái
+    ny = max(3, round(d / 1.30))
+    ys = [-d / 2 + d * q / ny + (rng.uniform(-0.12, 0.12) if 0 < q < ny else 0.0) for q in range(ny + 1)]
+    for j in range(ny):
+        x, row = -w / 2, []
+        while x < w / 2 - 0.01:
+            L = rng.uniform(1.05, 2.0) * (0.8 if crack else 1.0)
+            if w / 2 - x - L < 0.75:
+                L = w / 2 - x
+            row.append((x, x + L))
+            x += L
+        gone = {rng.randrange(len(row))} if crack and j in (1, 2) else set()
+        for q, (x0, x1) in enumerate(row):
+            if q in gone or cutoff((x0 + x1) / 2, (ys[j] + ys[j + 1]) / 2):
+                continue
+            m = Matrix.Translation(((x0 + x1) / 2, (ys[j] + ys[j + 1]) / 2, -0.12 + (rng.uniform(-0.08, 0.0) if crack else rng.uniform(-0.03, 0.0))))
+            if crack:
+                m = m @ Matrix.Rotation(rng.uniform(-0.08, 0.08), 4, "X") @ Matrix.Rotation(rng.uniform(-0.08, 0.08), 4, "Y") @ Matrix.Rotation(rng.uniform(-0.07, 0.07), 4, "Z")
+            g = 0.10 if crack else 0.045
+            k.block(m, (x1 - x0 - g, ys[j + 1] - ys[j] - g, 0.24), tile(rng.uniform(0.92, 1.06) * bad, mix(TILE_A, TILE_B, rng.random() ** 1.3)), 0.04, 0.02, rng)
+    if not crack:              # cát gió dồn vào góc mái, mỏng dần vào trong
+        spots = [(-1, 1), (1, -1)] if w < 12 else []
+        for q, (sx, sy) in enumerate(spots):
+            rx, ry = rng.uniform(1.7, 2.4) * (0.62 if w < 5 else 1.7 if w > 12 else 1.0), rng.uniform(1.2, 1.8) * (0.62 if w < 5 else 1.7 if w > 12 else 1.0)
+            N = 14
+            V = {}
+            def hh(u, v, q=q):
+                n = noise.noise(Vector((u * 2.3 + q * 5.1 + w, v * 2.3, 0.0)))
+                return 0.30 * (1.0 - math.hypot(u, v) - 0.30 * n) - 0.02
+            for a in range(N + 1):
+                for c in range(N + 1):
+                    u, v = 1.3 * a / N, 1.3 * c / N
+                    V[a, c] = k.bm.verts.new((sx * (w / 2 - 0.16 - u * rx), sy * (d / 2 - 0.16 - v * ry), hh(u, v)))
+            fs = []
+            for a in range(N):
+                for c in range(N):
+                    if max(hh(1.3 * (a + s) / N, 1.3 * (c + t) / N) for s in (0, 1) for t in (0, 1)) > -0.02:
+                        f = k.bm.faces.new([V[a, c], V[a + 1, c], V[a + 1, c + 1], V[a, c + 1]])
+                        f.normal_update()
+                        if f.normal.z < 0:
+                            f.normal_flip()
+                        f.smooth = True
+                        fs.append(f)
+            k.paint(fs, lambda co, f: mix((0.66, 0.52, 0.36), (0.82, 0.67, 0.47), co.z / 0.16))
+            for vv in V.values():
+                if not vv.link_faces:
+                    k.bm.verts.remove(vv)
+    # nền tối dưới khe gạch
+    if w > 12:
+        hw, hd = w / 2 - 0.15, d / 2 - 0.15
+        plate(k, [(-hw + CUT[-1, -1], -hd), (hw - CUT[1, -1], -hd), (hw, -hd + CUT[1, -1]), (hw, hd - CUT[1, 1]), (hw - CUT[1, 1], hd), (-hw + CUT[-1, 1], hd), (-hw, hd - CUT[-1, 1]), (-hw, -hd + CUT[-1, -1])],
+              -0.6, -0.24, lambda co, f: (0.20, 0.14, 0.10), 0.02)
+        for (sx, sy), c in CUT.items():       # mép gãy: đá xây lởm chởm theo đường chéo
+            n = max(3, round(c * 1.42 / 1.1))
+            for r in range(4):
+                for q in range(n):
+                    t = (q + 0.5) / n
+                    px, py = sx * (w / 2 - c * t), sy * (d / 2 - c * (1 - t))
+                    off = rng.uniform(-0.25, 0.30)
+                    z = -0.22 - 1.05 * r
+                    k.block(Matrix.Translation((px - sx * (0.35 - off), py - sy * (0.35 - off), z)) @ Matrix.Rotation(-sx * sy * math.pi / 4 + rng.uniform(-0.15, 0.15), 4, "Z"), (c * 1.42 / n + 0.05, 0.9, 1.02 if r else 0.44),
+                            worn(rng.uniform(0.82, 1.02) * (1 - 0.10 * r), -9), 0.09, 0.05, rng)
+    else:
+        k.block(Matrix.Translation((0, 0, -0.42)), (w - 0.3, d - 0.3, 0.30), lambda co, f: (0.16, 0.10, 0.07), 0.02, 0.0, rng)
+    # gờ mái: đá dài lát quanh mép, nhô ra khỏi tường
+    for ax, L, off in ((0, w, d / 2), (0, w, -d / 2), (1, d, w / 2), (1, d, -w / 2)):
+        n = max(2, round(L / 1.5))
+        for q in range(n):
+            if rng.random() < (0.42 if crack else 0.09):
+                continue
+            u = -L / 2 + (q + 0.5) * L / n
+            o = off + (0.05 if off > 0 else -0.05)
+            if cutoff(*((u, o) if ax == 0 else (o, u)), -0.2):
+                continue
+            sz = (L / n - 0.05, 0.40, 0.36) if ax == 0 else (0.40, L / n - 0.05, 0.36)
+            k.block(Matrix.Translation((u, o, -0.11) if ax == 0 else (o, u, -0.11)) @ Matrix.Rotation(rng.uniform(-0.012, 0.012), 4, "Z"), sz,
+                    worn(rng.uniform(0.94, 1.06) * bad, -9), 0.06, 0.02, rng)
+    # tường đất nung xây lớp to
+    rows = max(2, round((h - 0.3) / 0.85))
+    rh = (h - 0.3) / rows
+    for r in range(rows):
+        z = -0.32 - (r + 0.5) * rh
+        for ax, L, off in ((0, w - 0.5, d / 2 - 0.38), (0, w - 0.5, -d / 2 + 0.38), (1, d - 0.5, w / 2 - 0.38), (1, d - 0.5, -w / 2 + 0.38)):
+            n = max(2, round(L / 1.9))
+            for q in range(n):
+                u = -L / 2 + (q + 0.5) * L / n + (0.0 if r % 2 else 0.22)
+                if cutoff(*((u, off) if ax == 0 else (off, u)), 0.3):
+                    continue
+                sz = (L / n - 0.02, 0.40, rh - 0.02) if ax == 0 else (0.40, L / n - 0.02, rh - 0.02)
+                k.block(Matrix.Translation((u, off, z) if ax == 0 else (off, u, z)), sz, plaster(rng.uniform(0.94, 1.05) * bad), 0.035, 0.012, rng)
+    # đầu xà gỗ thò ra dưới gờ mái
+    for sy in (-1, 1):
+        n = max(2, round(w / 1.45))
+        for q in range(n):
+            x = -w / 2 + (q + 0.5) * w / n + rng.uniform(-0.06, 0.06)
+            y0 = sy * (d / 2 - 0.4)
+            k.tube([Vector((x, y0, -0.56)), Vector((x + rng.uniform(-0.02, 0.02), y0 + sy * rng.uniform(0.78, 1.0), -0.57))], [0.115, 0.105], 7,
+                   lambda co, f, t=rng.uniform(0.85, 1.1): tuple(v * t * (1.25 if abs(f.normal.y) > 0.8 else 1.0) for v in WOOD))
+    if w > 12:                # đền: hàng cột đỡ mái ở mặt nam
+        for q in range(7):
+            x = -w / 2 + 1.1 + (w - 2.2) * q / 6
+            if cutoff(x, -d / 2, 0.2):
+                continue
+            k.block(Matrix.Translation((x, -d / 2 - 0.10, -0.52)), (1.35, 0.95, 0.42), worn(1.0, -9), 0.06, 0.02, rng)
+            k.tube([Vector((x, -d / 2 - 0.10, -0.7)), Vector((x, -d / 2 - 0.10, -2.2)), Vector((x, -d / 2 - 0.10, -h))], [0.44, 0.48, 0.54], 12, lambda co, f: mix((0.80, 0.68, 0.50), (0.46, 0.35, 0.25), max(0.0, min(1.0, (-co.z - 0.9) / 2.4))))
+    # cửa sổ mặt nam
+    if 3.0 < h and w < 12:
+        for x in (-w * 0.27, w * 0.27):
+            k.block(Matrix.Translation((x, -d / 2 + 0.16, -1.75)), (1.0, 0.10, 1.15), lambda co, f: (0.07, 0.05, 0.045), 0.01, 0.0, rng)
+            k.block(Matrix.Translation((x, -d / 2 + 0.10, -1.08)), (1.45, 0.24, 0.20), lambda co, f: WOOD, 0.03, 0.01, rng)
+            k.block(Matrix.Translation((x, -d / 2 + 0.10, -2.42)), (1.35, 0.26, 0.16), worn(0.95, -9), 0.03, 0.01, rng)
+        if awning:
+            for q in range(6):         # mái hiên vải sọc
+                x = -0.95 + 0.38 * q
+                c = awning if q % 2 == 0 else (0.84, 0.76, 0.60)
+                k.block(Matrix.Translation((x, -d / 2 - 0.42, -1.26 - 0.03 * (q % 2))) @ Matrix.Rotation(0.42, 4, "X"), (0.37, 1.35, 0.05), lambda co, f, c=c: tuple(v * (0.72 + 0.3 * max(0, f.normal.z)) for v in c), 0.01, 0.0, rng)
+
+
+# Phế tích: màu đỉnh là dữ liệu cho desert_ruin.gdshader (R = còn bao nhiêu vữa, G = sáng tối, B = loại)
+def dat(r, g=0.75, t=0.0):
+    return lambda co, f: (r, g, t)
+
+
+WOODD, HOLED, DECK = dat(0.0, 0.8, 0.5), dat(0.0, 0.5, 1.0), 0.25
+
+
+def prism(k, poly, to3, fn):
+    """Khối phẳng: đa giác (u, z) kéo dày; to3(u, z, s) → điểm 3D, s = 0 mặt ngoài, 1 mặt trong."""
+    A = [k.bm.verts.new(to3(u, z, 0)) for u, z in poly]
+    B = [k.bm.verts.new(to3(u, z, 1)) for u, z in poly]
+    n = len(poly)
+    fs = [k.bm.faces.new([A[q], A[(q + 1) % n], B[(q + 1) % n], B[q]]) for q in range(n)]
+    for R in (A, list(reversed(B))):
+        fs += bmesh.ops.triangulate(k.bm, faces=[k.bm.faces.new(R)])["faces"]
+    k.paint([f for f in fs if f.is_valid], fn)
+
+
+def ruin(k, rng, w, d, h, cuts, north=0.55, floors=1, plaster=0.55, deck=True):
+    """Nhà đá cổ sập dở. Gốc = giữa mặt mái (z = 0 là chỗ đứng), nam = -y. cuts = góc sụp [tây bắc, đông bắc, đông nam, tây nam] (m)."""
+    hw, hd, T = w / 2, d / 2, 0.52
+    nw, ne, se, sw = cuts
+    P = [Vector(v) for v in ((-hw + sw, -hd), (hw - se, -hd), (hw, -hd + se), (hw, hd - ne), (hw - ne, hd), (-hw + nw, hd), (-hw, hd - nw), (-hw, -hd + sw))]
+    corner = {1: se, 3: ne, 5: nw, 7: sw}
+    for e in range(8):
+        a, b_ = P[e], P[(e + 1) % 8]
+        L = (b_ - a).length
+        dr = (b_ - a) / L
+        inn = Vector((-dr.y, dr.x))
+        broken = e in corner and corner[e] > 1.0
+        side = {0: "s", 2: "e", 4: "n", 6: "w"}.get(e, "c")
+        # đỉnh tường gãy theo từng lớp đá
+        u, top = 0.0, []
+        s0 = rng.uniform(0, 90)
+        while u < L - 0.01:
+            du = min(L - u, rng.uniform(0.32, 0.85))
+            if L - u - du < 0.3:
+                du = L - u
+            n = noise.noise(Vector((s0 + u * 0.55, 0.3, 0.0)))
+            if broken:
+                z = -0.05 - 1.1 * max(0.0, 0.35 + n) * math.sin(math.pi * (u + du / 2) / L)
+            elif side == "n":
+                z = north * (0.75 + 1.0 * n) if north > 0.3 else 0.12 + 0.12 * n
+            else:
+                z = 0.10 + 0.22 * n
+            z = max(-1.2, round(z / 0.11) * 0.11) + 0.02
+            top.append((u, u + du, z))
+            u += du
+        def to3(u, z, s, a=a, dr=dr, inn=inn):
+            bat = 0.05 * max(0.0, -z)           # chân tường choãi nhẹ
+            v = a + dr * u + inn * (T * s - (bat if s == 0 else 0.0))
+            return Vector((v.x, v.y, z))
+        pl = plaster * (0.55 if broken else 1.0)
+        fn = lambda co, f, pl=pl: (pl * (0.35 if f.normal.z > 0.6 else 1.0), 0.78 + 0.22 * max(0.0, f.normal.z), 0.0)
+        ops = []
+        if side == "s":
+            for lv in range(floors):
+                z0 = -1.02 - 2.75 * lv
+                xs = [L * 0.22, L * 0.80] if L > 5 else [L * 0.5]
+                ops += [(x - 0.36, x + 0.36, z0 - 0.42, z0 + 0.40, "w") for x in xs]
+                if L > 5 and lv == floors - 1:
+                    ops.append((L * 0.50 - 0.55, L * 0.50 + 0.55, -h, z0 + 0.36, "d"))
+        elif side in "ew" and L > 3.5:
+            ops = [(L * 0.5 - 0.34, L * 0.5 + 0.34, -1.44 - 2.75 * lv, -0.64 - 2.75 * lv, "w") for lv in range(floors)]
+        cutsu = sorted({0.0, L} | {v for o in ops for v in o[:2]})
+        for u0, u1 in zip(cutsu, cutsu[1:]):
+            mid = (u0 + u1) / 2
+            here = sorted([o for o in ops if o[0] < mid < o[1]], key=lambda o: o[2])
+            prof = [(max(u0, x0), min(u1, x1), z) for x0, x1, z in top if x1 > u0 + 1e-4 and x0 < u1 - 1e-4]
+            up = []
+            for x0, x1, z in prof:
+                up += [(x0, z), (x1, z)]
+            zlow = -h
+            for o in here:
+                if o[2] > zlow + 0.01:
+                    prism(k, [(u0, zlow), (u1, zlow), (u1, o[2]), (u0, o[2])], to3, fn)
+                zlow = o[3]
+            prism(k, [(u0, zlow), (u1, zlow)] + list(reversed(up)), to3, fn)
+        for o in ops:
+            m = (o[0] + o[1]) / 2
+            wd = o[1] - o[0]
+            prism(k, [(o[0] - 0.1, o[2]), (o[1] + 0.1, o[2]), (o[1] + 0.1, o[3]), (o[0] - 0.1, o[3])], lambda u, z, s: to3(u, z, 0.72 + 0.1 * s), HOLED)
+            prism(k, [(o[0] - 0.26, o[3] - 0.02), (o[1] + 0.26, o[3] - 0.02), (o[1] + 0.24, o[3] + 0.17), (o[0] - 0.24, o[3] + 0.17)], lambda u, z, s: to3(u, z, -0.12 + 1.0 * s), WOODD if o[4] == "d" or rng.random() < 0.5 else dat(0.0, 0.95))
+            if o[4] == "w":
+                prism(k, [(o[0] - 0.14, o[2] - 0.13), (o[1] + 0.14, o[2] - 0.13), (o[1] + 0.14, o[2]), (o[0] - 0.14, o[2])], lambda u, z, s: to3(u, z, -0.14 + 0.9 * s), dat(0.0, 0.95))
+        if side == "s":          # đầu xà gỗ, chỗ còn chỗ gãy
+            n = max(3, round(L / 1.25))
+            for q in range(n):
+                x = L * (q + 0.5) / n + rng.uniform(-0.1, 0.1)
+                if rng.random() < 0.25:
+                    continue
+                p0, p1 = to3(x, -0.36, 0.5), to3(x, -0.37, -rng.uniform(0.35, 0.95))
+                k.tube([p0, p1], [0.10, 0.09], 6, WOODD)
+        if broken:              # góc sụp: xà gãy chìa ra, đá đổ chất đống dưới cát
+            n = max(2, round(L / 0.95))
+            for q in range(n):
+                x = L * (q + 0.5) / n
+                p0, p1 = to3(x, -0.24, 2.2), to3(x + rng.uniform(-0.25, 0.25), -0.24 - rng.uniform(0.0, 0.5), -rng.uniform(-0.3, 1.5))
+                k.tube([p0, p1], [0.11, 0.08], 6, WOODD)
+            for q in range(int(5 + L * 2.2)):
+                p = to3(rng.uniform(0.0, L), 0.0, -rng.uniform(0.4, 3.0))
+                s = rng.uniform(0.22, 0.62)
+                m = Matrix.Translation((p.x, p.y, -h + (1.55 if h < 5 else 1.45) + rng.uniform(-0.15, 0.25))) @ Matrix.Rotation(rng.uniform(0, 3), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.5, 0.5), 4, "X")
+                k.block(m, (s * 1.35, s, s * 0.8), dat(0.0, rng.uniform(0.6, 0.95)), 0.05, 0.05, rng)
+    if not deck:
+        return
+    # mặt mái đất nện: lồi lõm nhẹ, cát dồn chân tường
+    C = []
+    for q in range(8):
+        a, b_ = P[q] * (1 - 0.30 / P[q].length), P[(q + 1) % 8] * (1 - 0.30 / P[(q + 1) % 8].length)
+        m = max(1, round((b_ - a).length / 0.7))
+        C += [a.lerp(b_, t / m) for t in range(m)]
+    def hz(p):
+        e = max(abs(p.x) / hw, abs(p.y) / hd)
+        v = Vector((p.x, p.y, 0.0))
+        return 0.022 * noise.noise(v * 0.9) + 0.13 * max(0.0, (e - 0.80) / 0.2) * (0.5 + noise.noise(v * 0.8 + Vector((5, 0, 0))))
+    R = []
+    for s in (1.0, 0.93, 0.85, 0.74, 0.60, 0.44, 0.26):
+        R.append([k.bm.verts.new((p.x * s, p.y * s, hz(p * s))) for p in C])
+    o = k.bm.verts.new((0, 0, 0))
+    n = len(C)
+    fs = [k.bm.faces.new([A[q], A[(q + 1) % n], B[(q + 1) % n], B[q]]) for A, B in zip(R, R[1:]) for q in range(n)]
+    fs += [k.bm.faces.new([R[-1][q], R[-1][(q + 1) % n], o]) for q in range(n)]
+    for f in fs:
+        f.normal_update()
+        f.smooth = True
+    k.paint(fs, lambda co, f: (0.5, 0.80, DECK))
+    # đá rơi rải rác sát chân tường, vài thanh gỗ
+    for q in range(int(w * 1.6)):
+        a = rng.uniform(0, 6.28)
+        rr = rng.uniform(0.80, 0.90)
+        x, y = max(-1, min(1, math.cos(a) * 1.35)) * hw * rr, max(-1, min(1, math.sin(a) * 1.35)) * hd * rr
+        if any(x * sx + y * sy > hw + hd - c - 0.5 for (sx, sy), c in (((-1, 1), nw), ((1, 1), ne), ((1, -1), se), ((-1, -1), sw))):
+            continue
+        s = rng.uniform(0.10, 0.27)
+        k.block(Matrix.Translation((x, y, s * 0.25)) @ Matrix.Rotation(rng.uniform(0, 3), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.3, 0.3), 4, "X"), (s * 1.5, s, s * 0.8), dat(0.0, rng.uniform(0.7, 1.0)), 0.03, 0.02, rng)
+
+
+def ruin_crack(k, rng, w, d, h):
+    """Mái gỗ mục: tường đá bốn phía, trên gác ván khô cong vênh, hở lỗ nhìn xuống hố tối."""
+    ruin(k, rng, w, d, h, (0.3, 0.3, 0.3, 0.3), 0.0, 1, 0.3, False)
+    for q in range(4):
+        y = -d / 2 + 0.6 + (d - 1.2) * q / 3
+        k.tube([Vector((-w / 2 - 0.3, y, -0.16)), Vector((w / 2 + 0.3, y + rng.uniform(-0.1, 0.1), -0.16))], [0.11, 0.10], 6, WOODD)
+    x, q = -w / 2 + 0.12, 0
+    while x < w / 2 - 0.2:
+        ww = rng.uniform(0.24, 0.40)
+        a, b_ = -d / 2 + rng.uniform(-0.12, 0.35), d / 2 - rng.uniform(-0.12, 0.35)
+        parts = [(a, b_)]
+        if q % 3 == 1:
+            m = rng.uniform(-0.9, 0.9)
+            parts = [(a, m - rng.uniform(0.25, 0.6)), (m + rng.uniform(0.25, 0.6), b_)]
+        g = rng.uniform(0.62, 1.0)
+        for y0, y1 in parts:
+            k.block(Matrix.Translation((x + ww / 2, (y0 + y1) / 2, -0.03 + rng.uniform(-0.02, 0.03))) @ Matrix.Rotation(rng.uniform(-0.07, 0.07), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.03, 0.03), 4, "X"),
+                    (ww - 0.05, y1 - y0, 0.07), dat(0.0, g, 0.5), 0.012, 0.015, rng)
+        x += ww
+        q += 1
+    k.block(Matrix.Translation((0, 0, -1.2)), (w - 0.9, d - 0.9, 0.1), HOLED, 0.01, 0.0, rng)
+
+
 # ---------------------------------------------------------------- phòng tập đánh Thú đội sọ: cột cụt + vòng đá giữa phòng
 PAINT_B, PAINT_G = (0.13, 0.46, 0.58), (0.98, 0.70, 0.22)
 
@@ -1134,6 +1440,11 @@ for name, build, mat in (("giant_ribcage", ribcage, bone), ("giant_skull", lambd
                          ("edge_saguaro_a", lambda k, r: edge_saguaro(k, r, [(1.25, 0.35, 0.72, 1.05, 0.20), (1.72, 3.35, 0.60, 0.72, 0.18)], 3.3, 0.36), rock),
                          ("edge_saguaro_b", lambda k, r: edge_saguaro(k, r, [(0.95, 2.6, 0.58, 0.66, 0.18)], 2.3, 0.33), rock),
                          ("edge_agave", edge_agave, rock), ("edge_tumble", edge_tumble, rock),
+                         ("roof_l", lambda k, r: ruin(k, random.Random(3), 8.0, 7.4, 4.2, (0.5, 0.5, 2.3, 0.7)), rock), ("roof_l2", lambda k, r: ruin(k, random.Random(9), 8.0, 7.2, 4.2, (2.5, 0.5, 0.6, 1.5), 0.0, 1, 0.62), rock),
+                         ("roof_m", lambda k, r: ruin(k, random.Random(5), 6.8, 7.6, 4.2, (0.5, 2.0, 0.5, 1.6), 0.5, 1, 0.42), rock),
+                         ("roof_s", lambda k, r: ruin(k, random.Random(8), 4.6, 4.9, 4.2, (0.4, 1.2, 0.4, 1.1), 0.0, 1, 0.5), rock), ("roof_crack", lambda k, r: ruin_crack(k, random.Random(12), 4.3, 4.8, 4.2), rock),
+                         ("roof_crack_high", lambda k, r: ruin_crack(k, random.Random(12), 4.3, 4.8, 8.0), rock), ("roof_high", lambda k, r: ruin(k, random.Random(17), 8.0, 6.8, 8.0, (2.6, 0.6, 0.6, 1.2), 0.6, 2, 0.6), rock), ("roof_tower", lambda k, r: ruin(k, random.Random(23), 4.4, 4.2, 6.0, (0.5, 0.5, 0.5, 0.5), 0.5, 1, 0.35), rock),
+                         ("roof_temple", lambda k, r: rooftop(k, random.Random(21), 19.0, 19.0, 4.2), rock),
                          ("edge_tumble_roll", lambda k, r: edge_tumble(k, r, 0.0), rock)):      # gốc ở tâm: cỏ lăn theo gió
     if ONLY and name not in ONLY:
         continue

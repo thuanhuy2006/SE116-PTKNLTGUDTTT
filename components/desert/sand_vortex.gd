@@ -35,6 +35,10 @@ const LOOT_WAIT := 2.5               # chờ nhặt đồ trong rương lâu nh�
 @export var catch_radius := 1.25
 ## Hút nhẹ về tâm khi lốc đã thành (m/s)
 @export var pull := 1.4
+## Dòng chữ lúc vừa đặt chân lên trên
+@export var arrive_text := ""
+## Cỡ sàn đá quanh miệng gió (trên mái nhà thì nhỏ lại cho lọt mái)
+@export var floor_scale := 1.0
 var power := 0.0
 var is_open := false              # đang / đã mọc lên
 var is_on := false                # lốc đã thành
@@ -71,6 +75,7 @@ func _ready() -> void:
 	fl.mesh = FLOOR
 	fl.material_override = STONE
 	fl.position.y = 0.05
+	fl.scale = Vector3(floor_scale, 1.0, floor_scale)
 	fl.set_meta(&"gen", true)
 	add_child(fl)
 	if Engine.is_editor_hint():
@@ -238,4 +243,6 @@ func _carry(f: Foxy3D) -> void:
 	var lv := SandTravel.level_of(self)
 	if lv:
 		lv.respawn_position = land.global_position + Vector3.UP * 0.4
+	if arrive_text != "":
+		get_tree().call_group("hud", "flash_message", arrive_text, 4.0)
 	_grab = false

@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Tự chơi scene thử map Sa mạc làm lại. Chạy từng phần (chạy song song được nếu mỗi phần một thư mục APPDATA riêng):
-##   godot --headless --fixed-fps 60 --path . --script res://tests/desert_remake_autotest.gd -- story|pits|lesson|storm|fight|sink|debug|cliff|nosave|slam|khu4|khu5|khu5b|reward|guide
+##   godot --headless --fixed-fps 60 --path . --script res://tests/desert_remake_autotest.gd -- story|pits|lesson|storm|fight|sink|debug|cliff|nosave|slam|khu4|khu5|khu5b|mai|mai2|reward|guide
 ## fight: luật lúc đang đánh ở khu 1 (quái không vào bão, hố chờ, lia camera)
 ## story: khu 1 → bão → quái trồi → cát lún → phố ngầm A → lốc → khu 2 · pits: luật hố cát (chỉ nuốt) · lesson: gió làm mẫu, tự đẩy quái xuống hố · storm: luật dải bão
 
@@ -686,7 +686,7 @@ func t_debug() -> void:
 	var warp: GDScript = load("res://components/debug/debug_warp.gd")
 	var ds := lv.get_node("DebugStart")
 	var pts: Array = warp.call("targets", lv)
-	check(pts.size() == 16 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
+	check(pts.size() == 19 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
 	# từng lựa chọn trong Inspector: mở lại màn từ đầu như bấm F6
 	for i in range(1, pts.size() + 1):
 		var q: Array = pts[i - 1]
@@ -1628,23 +1628,275 @@ func t_khu5b() -> void:
 	check(not k.has_node("Ngoc/Ngoc_5"), "nhặt được viên Ngọc trên miệng giếng")
 	check(hp() == 100, "nhảy xuống giếng không mất máu")
 	await secs(1.0)
-	check(lv.respawn_position.distance_to(f.global_position) < 6.0, "điểm hồi sinh chuyển xuống khu phố")
+	check(lv.respawn_position.distance_to(f.global_position) < 9.0, "điểm hồi sinh chuyển xuống khu phố")
 	check(lv.get_node("Environment/Underground").underground, "không khí tối bật")
-	# khu phố: đi quanh không kẹt, không lọt ra ngoài
-	check(await walk(300.0, 25.0, 3.0) and await walk(300.0, 19.6, 3.0), "đi qua giữa hai dãy nhà tới cổng vòm")
+
+
+# ---------------------------------------------------------------- khu hầm cuối: đi trên mái nhà
+func _pb() -> Node:
+	return lv.get_node("Gameplay/PhoNgam_B")
+
+
+func _roof(n: String) -> Node:
+	return _pb().get_node("MaiNha/" + n)
+
+
+func _on(r: Node) -> bool:
+	return f.is_on_floor() and r.holds(f.global_position, 0.4) and absf(f.global_position.y - r.global_position.y) < 0.5
+
+
+## Chạy lấy đà từ chỗ đang đứng rồi nhảy sang `to`; `edge` = còn cách tâm mái đích bao xa (m) thì bật nhảy
+func _hop(to: Vector3, edge: float) -> void:
+	var t := 0.0
+	var up := false
+	while t < 2.6:
+		var d := Vector2(to.x - f.global_position.x, to.z - f.global_position.z)
+		if f.cinematic_lock:
+			break
+		if not up and d.length() < edge:
+			up = true
+			Input.action_press("jump")
+			t = 0.0
+		if up and t > 0.55:
+			Input.action_release("jump")
+			if f.is_on_floor():
+				break
+		steer(d.normalized() if d.length() > 0.5 else Vector2.ZERO)
+		await physics_frame
+		t += 1.0 / 60.0
+	Input.action_release("jump")
+	steer(Vector2.ZERO)
+	await secs(0.1)
+
+
+func _back_up() -> void:
+	await until(func() -> bool: return not f.cinematic_lock and not lv.is_respawning and f.is_on_floor(), 6.0)
+	await secs(0.2)
+
+
+## Bố cục + một lượt đi hết khu: nhảy mái, canh sóng, trụ cát, mái nứt, ba hang, mái đền, rương, trụ cát ra
+func t_mai() -> void:
+	var pb := _pb()
+	var foes: Array = pb.get_node("Quai").get_children()
+	check(foes.size() == 5 and pb.get_node("Arena_MaiDen").find_children("*", "CharacterBody3D", true, false).size() == 6, "5 quái rải rác + 6 quái ở mái đền")
+	check((foes + pb.get_node("Arena_MaiDen").find_children("*", "CharacterBody3D", true, false)).all(func(e: Node) -> bool: var p := String(e.get_script().resource_path); return p.contains("scarab") or p.contains("viper")), "chỉ Bọ hung và Rắn cát")
+	for e: Node in foes:
+		e.set_physics_process(false)
+		e.global_position.y -= 60.0
+	f.get_node("Health").call("heal_full")
+	var s1: Node = pb.get_node("NhanSu_1")
+	var s2: Node = pb.get_node("NhanSu_2")
+	# mỗi chặng: [từ mái, tới, bật nhảy khi còn cách (m), làn sóng phải canh]
+	var y := 2.6
+	put(286.0, 21.4, y)
+	await secs(0.4)
+	check(_on(_roof("Mai_1")) and lv.respawn_position.distance_to(f.global_position) < 6.0, "đứng trên mái đầu tiên, đã có điểm hồi sinh")
+	var t0 := Engine.get_physics_frames()
+	var falls := []
+	var go := func(n: String, from: Vector2, to: Vector3, edge: float, ok: Callable) -> void:
+		for i in 3:
+			await walk(from.x, from.y, 3.0, 0.35)
+			await _hop(to, edge)
+			if ok.call():
+				return
+			falls.append(n)
+			await _back_up()
+			put(from.x, from.y, y)
+			await secs(0.3)
+		check(false, "không qua được chặng " + n)
+	var cave := func(x0: float, x1: float) -> Callable: return func() -> bool: return f.is_on_floor() and f.global_position.x > x0 and f.global_position.x < x1 and f.global_position.y > 2.0
+	await go.call("1→3", Vector2(286.4, 22.0), Vector3(297.0, 0, 24.6), 8.4, func() -> bool: return _on(_roof("Mai_3")))
+	await go.call("3→hang 1", Vector2(297.0, 24.4), Vector3(309.4, 0, 23.6), 8.0, cave.call(305.5, 320.5))
+	check(await walk(312.6, 27.4, 4.0, 0.8) and await walk(317.0, 25.6, 4.0, 0.8), "hang 1 đi bộ xuyên qua được")
+	check(lv.respawn_position.x > 308.0 and lv.respawn_position.x < 318.0, "hang 1 là điểm hồi sinh")
+	await go.call("hang 1→4", Vector2(315.4, 26.2), Vector3(326.4, 0, 24.8), 6.8, func() -> bool: return _on(_roof("Mai_4")))
+	# làn sóng đầu: đứng cách mép, chờ sóng vừa qua rồi nhảy
+	await walk(328.0, 24.4, 3.0, 0.4)
+	check(await until(func() -> bool: return s1.flaps > 0, 6.0), "Nhân Sư quạt sóng khi Foxy tới gần")
+	await until(func() -> bool: var h: float = s1.next_hit(0, 24.0); return h > 2.0, 8.0)
+	await go.call("4→5 (sóng)", Vector2(327.4, 24.6), Vector3(337.8, 0, 23.4), 7.6, func() -> bool: return _on(_roof("Mai_5")))
+	await walk(338.8, 22.2, 4.0, 0.3)
+	check(await until(func() -> bool: return _on(_roof("MaiCao_1")) and not f.cinematic_lock, 4.0), "trụ cát đưa lên mái cao")
+	y = 6.9
+	await go.call("mái cao→mái nứt", Vector2(344.4, 9.6), Vector3(346.8, 0, 17.6), 6.4, func() -> bool: return _on(_roof("MaiNut_1")))
+	y = 6.9
+	await _hop(Vector3(355.0, 0, 18.2), 6.9)
+	await until(func() -> bool: return f.is_on_floor(), 1.5)
+	check(cave.call(350.5, 367.0).call(), "từ mái nứt nhảy xuống hang 2 (%s)" % f.global_position)
+	check(await until(func() -> bool: return _roof("MaiNut_1").fallen, 2.5), "mái nứt sập sau lưng")
+	y = 2.6
+	check(await walk(358.8, 22.6, 4.0, 0.8) and await walk(364.0, 20.8, 4.0, 0.8), "hang 2 đi bộ xuyên qua được")
+	check(lv.respawn_position.x > 355.0 and lv.respawn_position.x < 366.0, "hang 2 là điểm hồi sinh")
+	await secs(0.3)
+	check(s1.gone and not s2.gone, "con ở cụm 2 đã bay đi, con ở cụm 3 đang đứng")
+	await go.call("hang 2→6", Vector2(362.0, 21.2), Vector3(372.6, 0, 22.4), 7.6, func() -> bool: return _on(_roof("Mai_6")))
+	var lane := [[Vector2(372.8, 23.4), Vector3(382.6, 0, 23.2), "Mai_7"], [Vector2(381.4, 23.0), Vector3(390.8, 0, 21.0), "MaiNut_2"], [Vector2(389.8, 21.0), Vector3(399.6, 0, 22.0), ""]]
+	for i in 3:
+		if i < 2:
+			await walk((lane[i][0] as Vector2).x, (lane[i][0] as Vector2).y, 3.0, 0.4)
+		await until(func() -> bool: return s2.next_hit(i, 21.5) > (1.5 if i < 2 else 1.0), 6.0 if i < 2 else 0.9)
+		var ok: Callable = (func() -> bool: return _on(_roof(lane[i][2]))) if i < 2 else cave.call(396.0, 414.5)
+		await go.call("làn sóng %d" % (i + 1), lane[i][0], lane[i][1], 7.7, ok)
+	check(await walk(404.0, 27.0, 4.0, 0.8) and await walk(410.2, 24.4, 4.0, 0.8), "hang 3 đi bộ xuyên qua được")
+	check(lv.respawn_position.x > 399.0 and lv.respawn_position.x < 412.0, "hang 3 là điểm hồi sinh")
+	await secs(0.2)
+	check(s2.gone, "Nhân Sư bay đi trước trận cuối")
+	await go.call("hang 3→mái đền", Vector2(408.4, 25.0), Vector3(421.0, 0, 21.0), 9.4, func() -> bool: return _on(_roof("MaiDen")))
+	check(falls.size() <= 3, "đi hết khu trong %.0f giây, hụt %d lần %s" % [(Engine.get_physics_frames() - t0) / 60.0, falls.size(), falls])
+	check(hp() == 100, "rơi xuống cát không mất máu")
+	await t_maiden_fight()
+
+
+func t_maiden_fight() -> void:
+	var pb := _pb()
+	var arena := pb.get_node("Arena_MaiDen")
+	var box := pb.get_node("Ruong")
+	var lift := pb.get_node("Loc")
+	f.get_node("Health").set("immune", true)
+	put(425.6, 21.4, 2.6)
+	check(await until(func() -> bool: return arena.running, 3.0), "lên mái đền thì đợt 1 bắt đầu")
+	put(431.6, 14.6, 2.6)
+	await fan()
+	await secs(0.8)
+	check(not box.is_open, "đang đánh thì chưa mở được rương")
+	for w in 2:
+		await until(func() -> bool: return _alive(arena).size() == 3, 7.0)
+		check(_alive(arena).size() == 3, "đợt %d đủ 3 quái" % (w + 1))
+		for e in _alive(arena):
+			e.call("_die", Vector3.ZERO)
+	check(await until(func() -> bool: return arena.is_on, 4.0), "hạ hết hai đợt")
+	check(not lift.is_on, "chưa mở rương thì trụ cát chưa mọc")
+	var g0 := _gems()
+	put(431.6, 15.0, 2.6)
+	f.face_direction(box.global_position - f.global_position)
+	for i in 4:
+		if not box.is_open:
+			await fan()
+			await secs(0.7)
+	check(box.is_open, "mở được rương")
+	check(await until(func() -> bool: return lift.is_on, 8.0), "mở rương xong trụ cát mọc")
+	check(_gems() - g0 >= 8, "nhận Ngọc (%d)" % (_gems() - g0))
+	await walk(432.8, 18.6, 3.0, 0.3)
+	check(await until(func() -> bool: return f.global_position.x < 200.0 and f.is_on_floor() and not f.cinematic_lock, 6.0), "trụ cát đưa lên mặt đất")
+
+
+## Luật: cát lún, sóng, mái nứt, quái trên mái, nhánh phụ, không lọt ra ngoài
+func t_mai2() -> void:
+	var pb := _pb()
+	var sea: Node = pb.get_node("BienCat")
+	var foes: Array = pb.get_node("Quai").get_children()
+	f.get_node("Health").call("heal_full")
+	# quái trên mái tự đi không rơi, quạt một nhát ra phía mép thì rơi và tính là hạ
+	var m3 := _roof("Mai_3")
+	var e: Node = foes[0]
+	put(286.0, 21.4, 2.6)
+	await secs(5.0)
+	check(is_instance_valid(e) and not e.is_dead() and m3.holds(e.global_position, 0.1), "Foxy đứng mái bên kia: quái không tự lao xuống cát")
+	f.get_node("Health").set("immune", true)
+	for q: Array in [[foes[2], 342.4, 10.4, 6.9, "MaiCao_1"], [foes[4], 372.4, 23.4, 2.6, "Mai_6"]]:
+		put(q[1], q[2], q[3])
+		await secs(7.0)
+		check(is_instance_valid(q[0]) and not q[0].is_dead() and _roof(q[4]).holds(q[0].global_position, 0.3), "%s lao đòn nhiều lần mà không tự rơi" % q[0].name)
+	put(297.0, 25.0, 2.6)
+	await secs(0.2)
+	e.global_position = Vector3(299.6, 2.7, 25.2)
+	f.face_direction(Vector3(1, 0, 0), true)
+	await fan()
+	check(await until(func() -> bool: return not is_instance_valid(e) or e.is_dead() or e.has_meta(&"sand_eaten"), 3.0) and sea.eaten >= 1, "quạt quái văng khỏi mái: cát nuốt, tính là hạ")
+	f.get_node("Health").set("immune", false)
+	for q: Node in foes.slice(1):
+		q.set_physics_process(false)
+		q.global_position.y -= 60.0
+	# rơi xuống cát
+	put(292.0, 20.0, 1.0)
+	check(await until(func() -> bool: return sea.falls == 1, 2.0), "rơi xuống cát là chìm")
+	await _back_up()
+	check(f.global_position.distance_to(lv.respawn_position) < 3.0 and hp() == 100, "về trụ hồi sinh, không mất máu")
+	# đứng mép mái sát làn sóng: an toàn; đang ở trên không trong làn lúc sóng qua: bị hất xuống
+	var s1: Node = pb.get_node("NhanSu_1")
+	for p: Vector3 in [Vector3(330.4, 2.6, 24.4), Vector3(335.4, 2.6, 23.0)]:
+		put(p.x, p.z, p.y)
+		var n0: int = s1.flaps
+		await until(func() -> bool: return s1.flaps >= n0 + 2, 9.0)
+		await secs(1.4)
+	check(sea.falls == 1, "đứng sát mép mái hai bên làn sóng: không sao")
+	put(328.0, 24.4, 2.6)
+	await secs(0.3)
+	await until(func() -> bool: var h: float = s1.next_hit(0, 24.0); return h > 0.30 and h < 0.36, 8.0)
+	put(332.8, 24.0, 4.4)
+	f.velocity = Vector3(4, 6, 0)
+	check(await until(func() -> bool: return sea.falls == 2, 1.0), "đang nhảy qua mà sóng tới: bị hất xuống cát")
+	await _back_up()
+	check(hp() == 100, "bị sóng hất cũng không mất máu")
+	# nhịp đều: khoảng trống giữa hai đợt sóng đủ để nhảy
+	check(s1.period >= 3.0 and (pb.get_node("NhanSu_2")).period >= 3.0, "nhịp sóng đều, mỗi đợt cách nhau hơn 3 giây")
+	# mái nứt: rung rồi sập, mọc lại
+	var c := _roof("MaiNut_2")
+	put(390.8, 20.8, 2.6)
+	await secs(0.9)
+	check(not c.fallen and _on(c), "mái nứt: còn đứng được gần một giây")
+	check(await until(func() -> bool: return c.fallen, 1.5), "rồi sập")
+	await until(func() -> bool: return sea.falls == 3, 3.0)
+	await _back_up()
+	check(not c.fallen and c.get_child_count() > 0, "Foxy hồi sinh thì mái nứt đã mọc lại")
+	# hai nhánh phụ
+	for q: Array in [["RuongPhu_1", Vector3(327.2, 2.6, 24.4), Vector3(328.0, 0, 34.4), 6.9, "MaiPhu"], ["RuongPhu_2", Vector3.ZERO, Vector3.ZERO, 0.0, "MaiCao_2"]]:
+		var box: Node3D = pb.get_node(q[0])
+		if q[3] > 0.0:
+			put(q[1].x, q[1].z, 2.6)
+			await secs(0.2)
+			await _hop(q[2], q[3])
+		else:
+			put(372.4, 22.6, 2.6)
+			await secs(0.2)
+			await walk(371.4, 20.8, 3.0, 0.3)
+			await until(func() -> bool: return _on(_roof(q[4])) and not f.cinematic_lock, 4.0)
+		check(_on(_roof(q[4])), "tới được mái có %s" % q[0])
+		var g0 := _gems()
+		f.face_direction(box.global_position - f.global_position)
+		await walk(box.global_position.x + 0.2, box.global_position.z + (1.5 if q[3] == 0.0 else -1.5), 2.0, 0.3)
+		f.face_direction(box.global_position - f.global_position, true)
+		for i in 4:
+			if not box.is_open:
+				await fan()
+				await secs(0.6)
+		await until(func() -> bool: return _gems() - g0 >= 4, 3.0)
+		check(box.is_open and _gems() - g0 == 4, "mở %s được 4 Ngọc (%d)" % [q[0], _gems() - g0])
+	await walk(374.2, 9.2, 2.0, 0.4)
+	await _hop(Vector3(375.0, 0, 22.0), 12.2)
+	await until(func() -> bool: return f.is_on_floor(), 2.0)
+	check(_on(_roof("Mai_6")), "từ mái cao nhảy trở lại tuyến chính (%s)" % f.global_position)
+	# không nhảy tắt từ mái 5 sang hang 2 (kể cả lướt), không trèo lên bệ Nhân Sư
+	for w in [&"Sword", &"Fan"]:
+		f.switch_weapon(w)
+		put(337.0, 22.6, 2.6)
+		await secs(0.3)
+		Input.action_press("right")
+		await until(func() -> bool: return f.global_position.x > 340.9, 1.5)
+		Input.action_press("jump")
+		await secs(0.34)
+		await tap("dash")
+		await secs(1.1)
+		Input.action_release("jump")
+		steer(Vector2.ZERO)
+		var reached: bool = f.global_position.x > 343.0 and f.is_on_floor() and f.global_position.y > 2.8
+		check(not reached, "cầm %s: không nhảy tắt được sang mái nứt / hang 2 (tới x %.1f, cao %.1f)" % [w, f.global_position.x, f.global_position.y])
+		await _back_up()
 	var out := 0
-	for i in 8:
-		put(300.0, 28.0)
-		await secs(0.1)
-		var d := Vector2.from_angle(TAU * i / 8.0)
-		await _storm_walk(d, 2.6, Vector3(d.x, 0, d.y), true)
-		await secs(0.8)
-		if absf(f.global_position.x - 300.0) > 17.5 or absf(f.global_position.z - 24.0) > 13.0 or f.global_position.y < -0.6:
-			out += 1
-			print("    lọt: ", f.global_position)
-	check(out == 0, "không lọt ra ngoài khu phố")
-
-
+	for q: Vector3 in [Vector3(283, 2.6, 18), Vector3(296, 2.6, 12), Vector3(312.6, 2.6, 27), Vector3(343, 6.9, 8), Vector3(359, 2.6, 22.6), Vector3(328, 2.6, 35.4), Vector3(372, 6.9, 8), Vector3(404, 2.6, 27), Vector3(434, 2.6, 13), Vector3(427, 2.6, 27.6)]:
+		for i in 4:
+			put(q.x, q.z, q.y)
+			await secs(0.05)
+			steer(Vector2.from_angle(TAU * i / 4.0 + 0.4))
+			await secs(0.35)
+			tap("jump")
+			await secs(0.9)
+			steer(Vector2.ZERO)
+			if f.global_position.y < -2.6 and not f.cinematic_lock or f.global_position.x < 272.0 or f.global_position.x > 446.0 or f.global_position.z < -2.0 or f.global_position.z > 43.0:
+				out += 1
+				print("    lọt: ", q, " → ", f.global_position)
+			await until(func() -> bool: return not f.cinematic_lock and not lv.is_respawning, 4.0)
+	check(out == 0, "không lọt ra ngoài hầm")
 
 
 # ---------------------------------------------------------------- hướng dẫn dừng game: con quái đầu, Destina dạy quạt vào vật cản

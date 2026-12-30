@@ -68,7 +68,7 @@ cột cát, đáp xuống đống cát, không có thông báo.
 - Hai cách đưa quái vào hố: **đẩy** bằng Quạt, hoặc **dụ** cho nó lao hụt.
 - Foxy rơi hố giữa trận: quái còn sống giữ nguyên máu.
 
-### C4. Dòng cát (chưa dùng – khu 4 đã bỏ sông cát 26/12; xem lại khi làm phố B và khu 6)
+### C4. Dòng cát (đã bỏ – phố B dựng thử rồi đổi sang đi trên mái nhà 30/12)
 - Dải cát rộng 5 m chảy 5 m/s, chở Foxy, quái và đồ vật. Đứng yên là được chở; nhảy và lướt bình thường.
 - **Dòng nào cũng chảy về một cái hố.** Hố đó phun thì mọi dòng nối với nó **chảy ngược lại** tới khi nó hút lại (hố lớn trong thành phố: 8 s).
 
@@ -111,7 +111,7 @@ cột cát, đáp xuống đống cát, không có thông báo.
 | 4 | Lốc cát đưa lên cao (đoạn nghỉ, không quái, không cơ quan) | Khu 3 | 2 |
 | 5 | Quái có khiên: quạt đập vào tường cho choáng rồi mới đánh | Khu 4 (hầm dài) | 3 |
 | 6 | (bỏ 29/12) Bão chặn trên thì đi bên dưới – khu 5 đổi thành đoạn nhảy đá giải trí | – | – |
-| 7 | *Phải viết lại* – bản cũ dựa vào hố phun ngược, nay đã bỏ | B. Phố cát chảy | 5 |
+| 7 | Quạt quái rơi khỏi mái; canh nhịp sóng cát của Nhân Sư rồi nhảy | B. Phố mái nhà | 5 |
 | 8 | Không có luật mới: tự đọc dấu hiệu, tự chọn cách | Khu 6 | Tất cả |
 
 Ba màn: **cát là cửa** (1–2) → **cát là công cụ** (3–5) → **cát và bão** (6–8).
@@ -204,16 +204,18 @@ Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6
 
   ![Khu 5 – Nhảy đá trên vực bão](2026-12-25-desert-remake/khu-5.jpg)
 
-### B. Phố cát chảy (ngầm) – bài 7
-44 × 30 m
-- **Đã dựng tạm (29/12):** mới có cảnh – chỗ đáp, hai dãy nhà chìm trong cát, cổng vòm, trụ hồi sinh, phòng 31 × 22 m; chưa có cơ chế, chưa có đường ra. Phần dưới đây là bản cũ, **phải viết lại** vì hố không còn phun cát.
-- **Cảnh:** bốn con phố cát đổ về một hố lớn ở quảng trường, mái nhà nhô lên bốn góc.
-- **Thấy:** cát từ phố đông đổ xuống, **lấp kín giếng ra**, chỉ hở một mẩu vành đá. Bình gốm trôi về hố.
-- **Thử:** đứng mép quảng trường, thổi hố lớn → nó phun, **bốn dòng chảy đổi chiều 8 s**.
-- **Dùng:** cưỡi dòng ngược ra phố đông; cát rút, giếng ra lộ hẳn. 2 Bọ Khiên Gương + 2 Rắn cát giữ các mái nhà quanh hố.
-- **Bất ngờ:** phố bắc cũng rút cát, lộ một rương phụ; phố tây lộ **giếng thứ hai**, lên thẳng Khoảng lặng 2 (lối phụ).
-- **Làm sai:** hết 8 s thì dòng cát đưa ngược về quảng trường; rơi hố → checkpoint đầu phòng.
-- **Đã hiểu khi:** lần thổi thứ hai có chủ đích đi về một phía.
+### B. Phố mái nhà (ngầm, khu hầm cuối) – bài 7 (đã dựng, 30/12)
+~165 × 38 m, x 276..444, z 0..42 · ![](2026-12-25-desert-remake/khu-ham-mai-nha.jpg)
+- **Cảnh:** khu phố đá cổ chìm trong **cát lún**, đi trên mái nhà. Lòng hầm ghép từ mảng góc vuông lẫn góc tròn, có mỏm đá nhô ra; ba hang ngắn uốn cong, hai đầu lệch nhau.
+- **Nhà:** phế tích đá xây (ảnh đá thật, vữa bong, góc sụp lòi xà gỗ), mỗi căn xoay một hướng. Không vòm tròn, mái hiên sọc hay mặt mái lát đá đều – người dùng chê giống bậc thềm, rồi hoạt hình.
+- **Luật:** rơi xuống cát là chìm → trụ hồi sinh gần nhất, không mất máu. Quạt quái nhỏ về phía mép (≤ 4,5 m) là văng xuống cát = hạ; quái tự đi / lao đòn thì dừng ở mép.
+- **Cụm 1 – làm quen:** ba mái, một Bọ hung.
+- **Cụm 2 – gặp Nhân Sư:** nó đứng trên tháp phía bắc, chưa đánh được, quạt **sóng cát** qua đúng khoảng phải nhảy, nhịp 3,8 s, có bụi báo trước. Đứng trên mái luôn an toàn; đang nhảy mà sóng tới thì bị hất xuống. Trụ cát đưa lên mái cao (hai quái) → mái gỗ mục → hang 2. Nhánh phụ phía nam có rương.
+- **Cụm 3 – ba làn sóng** lệch pha, nhịp 3,3 s, giữa là một mái nhỏ và một mái gỗ mục (giẫm lên ~1,25 s là sập, mọc lại sau). Nhánh phụ: trụ cát lên mái cao có rương.
+- **Hang 1, 2, 3:** chỗ nghỉ, có trụ hồi sinh, không quái, không bẫy; hang 3 dài nhất, có bếp lửa, bình máu. Nhân Sư bay đi khi Foxy tới hang 3.
+- **Cụm 4 – cao trào:** mái đền lớn, hai đợt ba quái cách nhau 3 s → rương (8 Ngọc) → trụ cát.
+- **Tạm:** khu sau chưa dựng nên trụ cát đưa về bờ khu 5.
+- **Code:** `Rooftop`, `SandSea`, `SphinxPerch` (`components/desert/`); hình nhà `ruin()` / `ruin_crack()` trong `build_remake_kit.py` + `desert_ruin.gdshader`; bố cục `SEAS_B`, `SPURS_B`, `CAVES_B`, `ROOFS_B`, `SPHINX_B` trong builder. Kiểm tra: `desert_remake_autotest.gd -- mai`, `-- mai2`.
 
 ### Khu 6. Thung lũng bão – bài 8 (bài thi) + CỔNG KHÓA
 Bão 96 × 66 m; khoảng lặng 1 (63; 46), 2 (27; 43,5), 3 (48; 17)
@@ -227,8 +229,8 @@ Bão 96 × 66 m; khoảng lặng 1 (63; 46), 2 (27; 43,5), 3 (48; 17)
 - **Đi lại:** các khoảng lặng nối nhau bằng giếng, đi hai chiều, mỗi lần chui ~1,5 s. Giếng nối 2 ↔ 3 để không phải quay lại giữa chừng.
 - **Đã hiểu khi:** tự lần theo dòng cát tới cả hai nhánh mà không thử băng qua bão.
 
-### C. Hầm trú bão (ngầm)
-14 × 10 m. Checkpoint, lửa trại, nghỉ trước miniboss.
+### C. Hầm trú bão – đã bỏ (30/12)
+B là khu hầm cuối. Khu 6 (dựa vào dòng cát và hầm C) phải viết lại hoặc bỏ, người dùng chưa quyết.
 
 ### Khu 7. Sân Kim Tự Tháp
 (114; 28), 28 × 28 m, bão vây quanh. Miniboss do người dùng thiết kế. Hạ xong bão cả map tan, lộ giếng xuống lăng mộ và **không lên lại**.

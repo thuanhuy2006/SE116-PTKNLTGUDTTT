@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/desert_ruin.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_albedo.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/bricks_084_normal.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/sand_v3.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/desert/ruin_noise.png" id="5"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/brick_tex = ExtResource("2")
+shader_parameter/brick_normal = ExtResource("3")
+shader_parameter/earth_tex = ExtResource("4")
+shader_parameter/noise_tex = ExtResource("5")
