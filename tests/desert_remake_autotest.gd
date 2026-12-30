@@ -354,10 +354,11 @@ func t_pits() -> void:
 	await until(func() -> bool: return not f.cinematic_lock and f.is_on_floor(), 6)
 	put(c.x - 5.5, c.z)
 	var big = foes[3]
-	big.set("_buried", false)
+	big.call("_set_burrowed", false, true)
 	big.call("_react_stun", 0.2)
 	await secs(0.6)
 	check(big.is_steady(), "Bọ cạp vừa tỉnh choáng thì đứng vững")
+	big.call("_set_burrowed", false, true)      # nó hay vùi cát lại; đang vùi thì gió không đẩy được
 	big._steady_t = 0.0
 	big.global_position = c + Vector3(2.2, 0.2, 0.0)
 	big.weapon_react(&"fan_push", Vector3(-17, 0, 0), 0.4)
@@ -1457,6 +1458,18 @@ func t_khu5() -> void:
 		await secs(0.5)
 		slid = maxf(slid, rest.distance_to(f.global_position))
 	check(slid < 0.05, "đứng yên trên bậc nghiêng không bị trượt (%.2f m)" % slid)
+	# va chạm bám đúng mép đá: chỗ nào có đá thì đứng được, ngoài mép thì không
+	var off := []
+	for q: StepPillar in main + side:
+		var line: PackedVector2Array = (q.get_child(0) as MeshInstance3D).mesh.get_meta(&"outline")
+		for v in line:
+			for e: Array in [[0.93, true], [1.12, false]]:
+				var p := q.to_global(Vector3(v.x * q.wide, 0, v.y * q.wide).rotated(Vector3.UP, deg_to_rad(q.turn)) * float(e[0]))
+				var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.5, 1)
+				if f.get_world_3d().direct_space_state.intersect_ray(ray).is_empty() == e[1]:
+					off.append([q.name, v, e[0]])
+	check(off.size() <= 6, "mặt đứng khớp với mép đá (lệch %d chỗ) %s" % [off.size(), off.slice(0, 3)])
+	check(k.get_node("VaiDay").find_children("*", "CollisionObject3D", true, false).is_empty(), "vải rách, dây thừng chỉ là hình, không vướng người")
 	# khoảng trống giữa các bậc (mép tới mép)
 	var gaps := []
 	for i in 5:

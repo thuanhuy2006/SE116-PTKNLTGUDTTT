@@ -37,6 +37,9 @@ func _initialize() -> void:
 	# đồ rải ngoài rìa map (builder tự rải bằng MultiMesh, không va chạm)
 	for n in ["edge_rock_a", "edge_rock_b", "edge_saguaro_a", "edge_saguaro_b", "step_pillar_a", "step_pillar_b", "step_pillar_c", "step_pillar_s"]:
 		_kit_mesh(n, load(KIT + "well_stone_material.tres"))
+	# vải rách, dây thừng khu 5
+	for n in ["step_deco_a", "step_deco_b", "step_deco_c", "tatter_snag", "rope_mess"]:
+		_kit_mesh(n, load(KIT + "tatter_material.tres"))
 	var leaf := stone.duplicate() as StandardMaterial3D        # lá, cỏ là tấm mỏng: thấy cả hai mặt
 	leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ResourceSaver.save(leaf, KIT + "edge_plant_material.tres")
@@ -50,8 +53,23 @@ func _kit_mesh(n: String, mat: Material) -> ArrayMesh:
 	var m := (src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as ArrayMesh
 	src.free()
 	m.surface_set_material(0, mat)
+	if n.begins_with("step_pillar"):
+		m.set_meta(&"outline", _outline(m))
 	ResourceSaver.save(m, KIT + n + "_mesh.res", ResourceSaver.FLAG_COMPRESS)
 	return load(KIT + n + "_mesh.res")
+
+
+## Đường viền mặt trên của bệ đá khu 5 (vòng đỉnh ngay dưới mép) – StepPillar dựng va chạm theo đường này
+func _outline(m: ArrayMesh) -> PackedVector2Array:
+	var seen := {}
+	for v: Vector3 in m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if v.y < -0.05 and v.y > -0.175:
+			var key := roundi(atan2(v.z, v.x) * 200.0)
+			if not seen.has(key):
+				seen[key] = Vector2(v.x, v.z)
+	var ks := seen.keys()
+	ks.sort()
+	return PackedVector2Array(ks.map(func(q: int) -> Vector2: return seen[q]))
 
 
 ## Xương phơi nắng: kéo màu đỉnh về trắng ngà, vẫn giữ sắc nâu ở chân / khe

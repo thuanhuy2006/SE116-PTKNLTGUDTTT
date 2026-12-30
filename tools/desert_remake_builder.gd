@@ -94,6 +94,14 @@ const STEPS_5 := [
 	[91.0, 81.6, 1.0, 0.0, false, 0.0, 2.0, 0.0, 0], [83.0, 77.2, 1.08, -20.0, false, 0.5, 6.0, 3.0, 1], [86.6, 69.0, 0.94, 15.0, false, -0.25, 1.0, 0.0, 2],
 	[82.8, 60.8, 1.04, 28.0, false, 0.6, 7.0, -3.0, 0], [87.0, 52.8, 0.96, -30.0, false, 0.05, 1.5, 0.0, 2], [94.8, 49.8, 1.0, 20.0, false, 0.4, 7.0, -4.0, 1],
 	[75.6, 73.6, 1.0, 0.0, true, 0.3, 5.0, 4.0, 0], [76.6, 66.6, 1.15, 170.0, true, 0.0, 4.0, 3.0, 0]]
+## bệ có vải rách / dây thừng vướng ở mép (số thứ tự trong STEPS_5): 2, 4, 5 – bệ khác để trống
+const DECO_5 := [1, 3, 4]
+## dây thừng cũ căng từ bệ sang vách, có vải rách mắc trên dây – đều ở phía không có đường nhảy: [từ, đến, độ võng, vị trí vải, hạt giống]
+const ROPES_5 := [[Vector3(88.7, 11.2, 68.6), Vector3(102.6, 13.4, 64.6), 1.5, [0.34, 0.62, 0.8], 1],
+	[Vector3(80.9, 12.0, 59.8), Vector3(70.6, 13.6, 53.6), 1.3, [0.4, 0.68], 2]]
+## vải rách mắc ở mép đất, dây thừng bung trên đất: [mẫu, x, z, xoay, cỡ]
+const TATTERS_5 := [["tatter_snag", 99.6, 88.4, 10, 1.0],
+	["rope_mess", 103.6, 79.6, 25, 1.0], ["rope_mess", 62.6, 65.0, -40, 0.85], ["rope_mess", 114.2, 55.4, 150, 0.9]]
 const CHEST_5 := Vector2(64.6, 61.6)        # rương nhánh phụ: trên khu đất bên vách tây (K5_Ruong), xa mép nhảy
 ## Ngọc dẫn đường: [x, z, cao]
 const GEMS_5 := [[91.0, 81.6, 0.7], [86.6, 69.0, 0.7], [87.0, 52.8, 0.7], [75.6, 73.6, 0.7], [111.5, 52.6, 0.1]]
@@ -1322,7 +1330,7 @@ const OUT_GORGE := "res://levels/desert/desert_remake_gorge.res"
 func _gorge_blocks() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for q: Array in STEPS_5:
-		out.append(Vector3(q[0], q[1], 1.3 if q[4] else 1.75))
+		out.append(Vector3(q[0], q[1], 1.6 if q[4] else 2.5))
 	out.append(Vector3(107.0, 84.0, 9.0))
 	out.append(Vector3(110.0, 52.6, 8.0))
 	return out
@@ -1402,7 +1410,28 @@ func _build_khu5(g: Node) -> void:
 		s.wide = q[2]
 		s.turn = q[3]
 		s.small = q[4]
+		s.deco = i in DECO_5
 		_add(steps, s)
+	var rags := _group(k, "VaiDay")
+	for i in ROPES_5.size():
+		var e: Array = ROPES_5[i]
+		var rope := RopeSpan.new()
+		rope.name = "Day_%d" % (i + 1)
+		rope.position = e[0]
+		rope.to = e[1] - e[0]
+		rope.sag = e[2]
+		rope.rags = PackedFloat32Array(e[3])
+		rope.seed_ = e[4]
+		_add(rags, rope)
+	for i in TATTERS_5.size():
+		var e: Array = TATTERS_5[i]
+		var m := MeshInstance3D.new()
+		m.name = "%s_%d" % [e[0], i + 1]
+		m.mesh = load(KIT + String(e[0]) + "_mesh.res")
+		m.position = Vector3(e[1], ground(e[1], e[2]), e[2])
+		m.rotation_degrees.y = e[3]
+		m.scale = Vector3.ONE * float(e[4])
+		_add(rags, m)
 	_chest(k, "Ruong_KhuDat", "silver", CHEST_5, 6, 20.0)
 	var pb := _group(g, "PhoNgam_B")
 	var drop := _mark(pb, "ChoRoi", B_DROP)

@@ -87,7 +87,7 @@ class Kit:
         bpy.context.collection.objects.link(ob)
         me.materials.append(mat)
         for p in me.polygons:
-            p.use_smooth = name in ("ancient_well_drift", "vortex_floor")
+            p.use_smooth = name in ("ancient_well_drift", "vortex_floor", "rope_mess", "tatter_snag") or name.startswith("step_deco")
         bpy.ops.object.select_all(action="DESELECT")
         ob.select_set(True)
         bpy.context.view_layer.objects.active = ob
@@ -664,87 +664,305 @@ def edge_rock(k, rng, items):
             k.paint([cap], lambda co, f, b=band: mix(b, DUSTY, 0.72))
 
 
+def _foot(rng, r, n):
+    """Đường viền mặt bệ: đa giác lệch, cạnh dài ngắn khác nhau, hơi thuôn một chiều. Trả về hàm bán kính theo góc."""
+    ang = sorted(2 * math.pi * (q + rng.uniform(-0.34, 0.34)) / n for q in range(n))
+    lean, st = rng.uniform(0, 3.14), rng.uniform(0.05, 0.08)
+    pts = [Vector((math.cos(a), math.sin(a))) * r * rng.uniform(0.95, 1.08) * (1.0 + st * math.cos(2 * (a - lean))) for a in ang]
+
+    def rad(a):
+        d = Vector((math.cos(a), math.sin(a)))
+        for p, q in zip(pts, pts[1:] + pts[:1]):
+            e = q - p
+            den = d.x * e.y - d.y * e.x
+            if abs(den) > 1e-6:
+                t, u = (p.x * e.y - p.y * e.x) / den, (p.x * d.y - p.y * d.x) / den
+                if t > 0 and -1e-6 <= u <= 1 + 1e-6:
+                    return t
+        return r
+    return rad, ang
+
+
 def step_pillar(k, rng, r=2.45):
-    """Cột đá bậc nhảy khu 5: đầu cột rộng phẳng phủ cát sáng (z = 0), thân thắt lại rồi loe dần, chìm xuống bão bên dưới.
-    Dáng gốc giữ nguyên (người dùng chọn 29/12); bề mặt chia nhỏ để mép đá sứt nhẹ, thớ đá mảnh, rãnh tối giữa hai lớp, cát tràn mềm ra vành."""
-    # [đáy lớp, bán kính so với đầu cột, màu]
-    LAYERS = ((-0.62, 1.00, (0.52, 0.29, 0.20)), (-1.15, 0.90, (0.38, 0.20, 0.15)), (-2.05, 0.74, (0.48, 0.26, 0.18)), (-3.3, 0.66, (0.35, 0.18, 0.14)),
-              (-4.9, 0.74, (0.45, 0.24, 0.17)), (-7.0, 0.86, (0.32, 0.17, 0.13)), (-9.4, 1.05, (0.40, 0.21, 0.15)))
-    sides = 13 if r > 2.0 else 11
-    CUT = 4                                                    # mỗi cạnh chia nhỏ
-    N = sides * CUT
-    ang = [2 * math.pi * (q + rng.uniform(-0.26, 0.26)) / sides for q in range(sides)]
-    prof = [1.0 + rng.uniform(-0.10, 0.08) for _ in range(sides)]
+    """Bệ đá bậc nhảy khu 5 (dựng lại 29/12): khối sa thạch còn sót giữa vực, cùng chất với vách vực – mép trên vỡ không đều, vách gãy thành mảng
+    dọc to nhỏ, dưới mép có chỗ hõm chỗ không, chân xòe thành sống đá và có tảng vỡ tựa vào. Mặt trên z = 0, cát đọng loang lổ."""
+    ROCK, LIGHT, DARK, DEEP = (0.50, 0.295, 0.205), (0.66, 0.44, 0.31), (0.29, 0.16, 0.12), (0.15, 0.08, 0.06)
+    SAND, SAND_L = (0.87, 0.675, 0.43), (0.93, 0.765, 0.52)
+    big = r > 2.0
     seed = Vector((rng.uniform(0, 50), rng.uniform(0, 50), rng.uniform(0, 50)))
-    chips = [(rng.uniform(0, 6.28), rng.uniform(0.10, 0.17)) for _ in range(4)]            # chỗ mép trên bị sứt
+    nz = lambda x, y, z=0.0: noise.noise(Vector((x, y, z)) + seed)
+    cl = lambda v: max(0.0, min(1.0, v))
+    rad, corner = _foot(rng, r, 9 if big else 7)
+    N = 30 if big else 20
+    # góc của các cột đỉnh: đúng các góc của viền + điểm giữa xô lệch
+    A = sorted(corner + [2 * math.pi * (q + rng.uniform(-0.35, 0.35)) / (N - len(corner)) for q in range(N - len(corner))])
+    A = [a for i, a in enumerate(A) if i == 0 or a - A[i - 1] > 0.07]
+    N = len(A)
+    gap = lambda a, b: abs((a - b + math.pi) % (2 * math.pi) - math.pi)
+    # góc vỡ: mảng mép trên sụt xuống thành gờ thấp; khe sứt: vết lõm chữ V ở mép
+    broke = [(rng.uniform(-2.6, -0.5), rng.uniform(0.30, 0.42), rng.uniform(0.45, 0.75))] if big else []
+    if big:
+        broke.append((broke[0][0] + rng.uniform(2.2, 3.6), rng.uniform(0.22, 0.32), rng.uniform(0.3, 0.6)))
+    nick = [A[min(range(N), key=lambda q: gap(A[q], t))] for t in (rng.uniform(-2.2, -0.9), rng.uniform(0.2, 2.8))]
 
-    def clamp(v):
-        return max(0.0, min(1.0, v))
+    def ribs(a):
+        """Sống đá dọc: chỗ lồi chỗ lõm, giữ nguyên theo chiều cao"""
+        return nz(math.cos(a) * 1.9, math.sin(a) * 1.9, 20) + 0.6 * nz(math.cos(a) * 4.2, math.sin(a) * 4.2, 30)
 
-    def ring(w, own, ox, oy, z, li, rough):
-        """Vòng đá: đỉnh gốc nối thẳng, chia nhỏ rồi xô lệch nhẹ"""
-        out = []
-        for q in range(sides):
-            n = (q + 1) % sides
-            a = Vector((math.cos(ang[q]) * w * prof[q] * own[q], math.sin(ang[q]) * w * prof[q] * own[q]))
-            c = Vector((math.cos(ang[n]) * w * prof[n] * own[n], math.sin(ang[n]) * w * prof[n] * own[n]))
-            for i in range(CUT):
-                v = a.lerp(c, i / CUT)
-                d = 1.0 + rough * noise.noise(Vector((v.x * 1.5, v.y * 1.5, z * 1.8)) + seed) / w * 2.4
-                if li == 0:
-                    ta = math.atan2(v.y, v.x)
-                    for ca, wd in chips:
-                        off = abs((ta - ca + math.pi) % (2 * math.pi) - math.pi)
-                        d -= 0.07 * clamp(1.0 - off / wd) * (1.0 if z > -0.35 else 0.4)
-                out.append(k.bm.verts.new((ox + v.x * d, oy + v.y * d, z)))
-        return out
+    def R(a, z, jit):
+        d = -z
+        m = rad(a) / r
+        m -= (0.05 + 0.09 * cl(0.5 + 1.6 * nz(math.cos(a) * 1.3, math.sin(a) * 1.3, 40))) * cl((d - 0.35) / 0.7) * cl(1 - (d - 1.0) / 3.2)      # hõm dưới mép
+        m += (0.03 + 0.13 * cl(d / 4)) * ribs(a) * (1.0 if big else 1.3)
+        m += (0.10 if big else 0.18) * max(0.0, d - 1.8) / 3.0
+        for t in nick:
+            if gap(a, t) < 0.02:
+                m -= 0.10 * cl(1 - d / 2.6)
+        for t, wd, dp in broke:
+            if gap(a, t) < wd and d < dp + 0.02:
+                m -= 0.17 * (1 - 0.35 * gap(a, t) / wd)
+        return r * (m + jit)
 
-    def stone(band, li):
+    zs = (-0.02, -0.12, -0.62, -1.35, -2.3, -3.6, -5.6, -9.6)
+    rows = []
+    for li, z in enumerate(zs):
+        row = []
+        for a in A:
+            zz = z * (1 + (rng.uniform(-0.28, 0.28) if 1 < li < 7 else 0.0)) - (rng.uniform(0, 0.05) if li == 1 else 0)
+            for t, wd, dp in broke:
+                if gap(a, t) < wd and li == 2:
+                    zz = -dp                                        # gờ của góc vỡ
+            w = R(a, zz, rng.uniform(-0.022, 0.022) if li > 1 else 0.0) - (0.085 if li == 0 else 0.0)
+            row.append(k.bm.verts.new((math.cos(a) * w, math.sin(a) * w, zz if li else 0.0)))
+        rows.append(row)
+        if li == 2:                                                  # mặt gờ của góc vỡ: đi ra lại đúng mép đá
+            row = []
+            for a, v in zip(A, rows[-1]):
+                on = any(gap(a, t) < wd for t, wd, dp in broke)
+                w = rad(a) * 0.985 if on else v.co.xy.length * rng.uniform(0.985, 1.005)
+                row.append(k.bm.verts.new((math.cos(a) * w, math.sin(a) * w, v.co.z - (0.05 if on else 0.16))))
+            rows.append(row)
+
+    def rock(tone=1.0):
         def fn(co, f):
-            grain = noise.noise(Vector((co.x * 0.7, co.y * 0.7, co.z * 6.5)) + seed)        # thớ đá nằm ngang
-            stain = noise.noise(co * 0.9 + seed * 2)
-            c = mix(band, (0.70, 0.45, 0.31), 0.34 * clamp(grain)) if grain > 0 else mix(band, (0.17, 0.09, 0.07), 0.42 * clamp(-grain))
-            c = mix(c, (0.52, 0.36, 0.26), 0.40 * clamp(stain))
-            return mix(c, (0.24, 0.13, 0.10), min(0.55, -co.z / 11))
+            face = f.calc_center_median()
+            tint = nz(face.x * 0.9, face.y * 0.9, face.z * 0.55 + 60)          # mỗi mảng gãy một sắc
+            g = nz(co.x * 0.4, co.y * 0.4, co.z * 2.6)
+            c = tuple(v * tone for v in ROCK)
+            c = mix(c, LIGHT, 0.60 * cl(tint * 1.5)) if tint > 0 else mix(c, DARK, 0.60 * cl(-tint * 1.5))
+            c = mix(c, LIGHT, 0.28 * cl(g)) if g > 0 else mix(c, DARK, 0.34 * cl(-g))
+            c = mix(c, SAND, 0.55 * cl((f.normal.z - 0.35) / 0.4))              # chỗ ngửa lên thì bám cát
+            c = mix(c, DEEP, 0.35 * cl(-f.normal.z * 1.6))                      # chỗ hõm dưới mép
+            return mix(c, DARK, 0.60 * cl((-co.z - 1.0) / 6.5))
         return fn
 
-    def top(co):
-        a = math.atan2(co.y, co.x) % (2 * math.pi)
-        i = max(range(sides), key=lambda q: math.cos(ang[q] - a))
-        k_ = co.xy.length / (r * prof[i])
-        n = noise.noise(Vector((co.x, co.y, 0)) * 1.25 + seed)
-        sand = clamp((0.81 + 0.10 * n - k_) / 0.055)
-        c = mix(mix((0.60, 0.37, 0.265), (0.68, 0.45, 0.33), clamp(0.5 + n)), mix(DUSTY, (1, 0.92, 0.74), 0.45), sand)
-        return mix(c, (0.86, 0.68, 0.45), 0.20 * clamp(0.5 + 1.4 * noise.noise(Vector((co.x * 0.7, co.y * 2.1, 3.0)) + seed)))     # gợn cát nhẹ theo gió
+    def loft(rs, fn):
+        n = len(rs[0])
+        fs = []
+        for a, b in zip(rs, rs[1:]):
+            for q in range(n):
+                v = (a[q], a[(q + 1) % n], b[(q + 1) % n], b[q])
+                if (v[0].co - v[2].co).length < (v[1].co - v[3].co).length:
+                    fs += [k.bm.faces.new((v[0], v[2], v[1])), k.bm.faces.new((v[0], v[3], v[2]))]
+                else:
+                    fs += [k.bm.faces.new((v[0], v[3], v[1])), k.bm.faces.new((v[1], v[3], v[2]))]
+        for f in fs:
+            f.normal_update()
+        k.paint(fs, fn)
 
-    z1 = 0.0
-    for li, (z0, wide, band) in enumerate(LAYERS):
-        w = r * wide if li < 2 else (r * 0.6 + 0.9) * wide        # thân cột nhỏ không mảnh quá
-        ox, oy = (rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12)) if li else (0.0, 0.0)
-        own = [1.0 + rng.uniform(-0.05, 0.05) for _ in range(sides)]
-        bev = 0.13 if li < 2 else 0.24
-        h = z1 - z0
-        rows = [ring(w * m, own, ox, oy, z, li, g) for z, m, g in ((z1, 0.94, 0.02), (z1 - bev, 1.0, 0.045), (z1 - bev - (h - bev) * 0.36, 0.985, 0.06),
-                                                                   (z1 - bev - (h - bev) * 0.70, 0.995, 0.06), (z0 - 0.05, 0.965, 0.05))]
-        fn = stone(band, li)
-        for i, (a, c) in enumerate(zip(rows, rows[1:])):
-            for q in range(N):
-                f = k.bm.faces.new([a[q], a[(q + 1) % N], c[(q + 1) % N], c[q]])
-                if i == 0:                                     # gờ trên mòn sáng, có cát bám
-                    k.paint([f], lambda co, f: mix(fn(co, f), (0.80, 0.58, 0.42), (0.34 if li == 0 else 0.34 if co.z > -3.5 else 0.14) + 0.22 * noise.noise(co * 1.8 + seed)))
-                else:                                          # sát đáy lớp: rãnh tối
-                    k.paint([f], lambda co, f, zz=z0, hh=h: mix(fn(co, f), (0.14, 0.07, 0.055), 0.55 * clamp(1.0 - (co.z - zz) / (hh * 0.30))))
-        if li:
-            k.paint([k.bm.faces.new(list(reversed(rows[0])))], lambda co, f, b=band: mix(b, DUSTY, 0.3))
-        else:
-            # mặt trên: cát sáng, tan mềm dần ra vành đá
-            last = rows[0]
-            for m, hh in ((0.93, 0.004), (0.88, 0.008), (0.84, 0.012), (0.80, 0.017), (0.75, 0.022), (0.55, 0.026), (0.28, 0.026)):
-                cur = [k.bm.verts.new((v.co.x * m, v.co.y * m, hh)) for v in rows[0]]
-                k.paint([k.bm.faces.new([last[q], last[(q + 1) % N], cur[(q + 1) % N], cur[q]]) for q in range(N)], lambda co, f: top(co))
-                last = cur
-            k.paint([k.bm.faces.new(last)], lambda co, f: top(co))
-        z1 = z0
+    body = rock(rng.uniform(0.95, 1.05))
+    loft(rows[:2], lambda co, f: mix(body(co, f), (0.74, 0.515, 0.365), 0.6))
+    loft(rows[1:], body)
+
+    def top(co, f):
+        a = math.atan2(co.y, co.x)
+        edge = (rad(a) - co.xy.length) / r
+        for t, wd, dp in broke:
+            if gap(a, t) < wd:
+                edge -= 0.15
+        sand = cl((edge - 0.13 + 0.26 * nz(co.x * 0.75, co.y * 0.75, 4) + 0.10 * nz(co.x * 2.4, co.y * 2.4, 7)) / 0.14)
+        c = mix(LIGHT, (0.77, 0.55, 0.385), cl(0.5 + nz(co.x * 1.5, co.y * 1.5, 1)))
+        return mix(c, mix(SAND, SAND_L, cl(0.45 + 1.2 * nz(co.x * 0.55, co.y * 1.7, 2))), sand)
+
+    last = rows[0]
+    for m in (0.93, 0.86, 0.78, 0.69, 0.58, 0.44, 0.28, 0.12):
+        cur = [k.bm.verts.new((v.co.x * m, v.co.y * m, 0.0)) for v in rows[0]]
+        k.paint([k.bm.faces.new([last[q], last[(q + 1) % N], cur[(q + 1) % N], cur[q]]) for q in range(N)], top)
+        last = cur
+    k.paint([k.bm.faces.new(last)], top)
+
+    # tảng vỡ tựa vào chân, thấp hơn hẳn mặt bệ
+    for q in range(3 if big else 1):
+        a = -1.57 + rng.uniform(-1.25, 1.25) if q < 2 else rng.uniform(0.5, 2.6)
+        d = rad(a) * rng.uniform(0.93, 1.03)
+        w = r * rng.uniform(0.24, 0.36)
+        c = Vector((math.cos(a), math.sin(a))) * d
+        pol = [c + Vector((math.cos(t), math.sin(t))) * w * rng.uniform(0.75, 1.2) for t in [2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / 6 for i in range(6)]]
+        zt = -rng.uniform(2.1, 3.4)
+        rs = []
+        for m, z in ((0.60, zt), (0.95, zt - 0.35), (1.15, zt - 2.0), (1.5, -8.5)):
+            sl = 0.02 * (zt - z)
+            rs.append([k.bm.verts.new((c.x * (1 + sl) + (v.x - c.x) * m, c.y * (1 + sl) + (v.y - c.y) * m, z - (0.35 * (v - c).dot(c.normalized()) if z > zt - 0.5 else 0.0))) for v in pol])
+        b = rock(rng.uniform(0.92, 1.05))
+        loft(rs, b)
+        fc = k.bm.faces.new(rs[0]); fc.normal_update()
+        k.paint([fc], lambda co, f, b=b: mix(ROCK, LIGHT, 0.45))
+    # vài viên đá vụn sát mép, thấp để không vướng chân
+    for q in range(5 if big else 2):
+        a = rng.uniform(0, 6.28)
+        d = rad(a) * rng.uniform(0.76, 0.86)
+        s = rng.uniform(0.07, 0.13)
+        k.blob((math.cos(a) * d, math.sin(a) * d, s * 0.25), (s * 1.3, s, s * 0.7), 1, lambda co, f: mix(LIGHT, SAND, 0.3), rough=0.35, seed=q + seed.x)
+    return R, rad
+
+
+ROPE, ROPE_D = (0.66, 0.545, 0.385), (0.47, 0.365, 0.25)
+TEAL, TEAL_D, CANVAS, CANVAS_D = (0.36, 0.61, 0.565), (0.23, 0.42, 0.40), (0.83, 0.765, 0.63), (0.62, 0.53, 0.41)
+
+
+def _rope(k, pts, th=0.05, hang=None):
+    """Dây thừng: hai sợi bện sáng tối so le. hang(i / n) = độ tự do (0 = đứng yên, 1 = đung đưa), ghi ở alpha màu đỉnh."""
+    n = len(pts)
+    hang = hang or (lambda t: 0.0)
+    before = set(k.bm.faces)
+    k.tube(pts, [th * (0.75 if i in (0, n - 1) else 1.0) for i in range(n)], 5, lambda co, f: ROPE)
+    idx = {}
+    for i, p in enumerate(pts):
+        idx[i] = p
+    for f in k.bm.faces:
+        if f in before:
+            continue
+        c = f.calc_center_median()
+        i = min(range(n), key=lambda q: (idx[q] - c).length_squared)
+        for lp in f.loops:
+            j = min(range(n), key=lambda q: (idx[q] - lp.vert.co).length_squared)
+            lp[k.col] = tuple(mix(ROPE, ROPE_D, 0.6 if i % 2 else 0.1)) + (1.0 - hang(j / (n - 1)),)
+
+
+def _smooth(pts, m=4):
+    """Catmull-Rom qua các điểm"""
+    out = []
+    P = [pts[0]] + list(pts) + [pts[-1]]
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]):
+        for i in range(m):
+            t = i / m
+            out.append(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out + [pts[-1]]
+
+
+def _cloth(k, start, across, wind, width, length, rng, col, dark, lay=0.35, drop=0.55, stripe=None):
+    """Vải rách vướng ở mép: phần đầu nằm trên mặt đá, phần còn lại bị gió kéo bay theo `wind` rồi rũ xuống; đuôi rách thành dải."""
+    W, L = 12, 13
+    tails = []
+    while len(tails) < W:                                       # đuôi rách thành vài dải bản rộng, đầu dải cắt xéo
+        n, t, sl = rng.choice((2, 3, 3)), rng.uniform(0.60, 1.0), rng.uniform(-0.05, 0.05)
+        tails += [t + sl * q for q in range(n)]
+    tails = tails[:W]
+    ph = rng.uniform(0, 6)
+    g = []
+    for j in range(L):
+        row = []
+        for i in range(W):
+            u = i / (W - 1) - 0.5
+            t = j / (L - 1) * tails[i]
+            s = t * (lay + length)
+            hangs = max(0.0, s - lay)
+            pinch = 1.0 - 0.35 * math.exp(-((s - lay) / 0.35) ** 2)            # chỗ bị vướng túm lại
+            p = start + across * u * width * pinch * (1.0 - 0.18 * hangs / length)
+            wob = math.sin(hangs * 3.6 + ph + u * 2.2) * 0.17 * min(1.0, hangs * 1.2) + math.sin(u * 14 + ph) * 0.05 * min(1.0, 0.35 + hangs)
+            p = p + wind * (min(s, lay) + hangs * 0.80) + Vector((0, 0, 0.035 + (0.05 * math.sin(u * 9 + s * 7 + ph) ** 2 if s < lay else 0.0) - drop * hangs ** 1.25 + wob))
+            row.append((k.bm.verts.new(p), min(1.0, hangs / length) if s > lay else 0.0, u, t))
+        g.append(row)
+    for a, b in zip(g, g[1:]):
+        for i in range(W - 1):
+            q = (a[i], a[i + 1], b[i + 1], b[i])
+            f = k.bm.faces.new([v[0] for v in q])
+            fold = math.sin((q[0][2] + 0.06) * 16 + q[0][3] * 5 + ph)
+            for lp, v in zip(f.loops, q):
+                c = mix(col, dark, 0.45 * max(0.0, fold) + 0.35 * max(0.0, v[3] - 0.6) / 0.4 + 0.25 * max(0.0, noise.noise(lp.vert.co * 1.7)))
+                if stripe and abs(v[2]) > 0.30 and abs(v[2]) < 0.45:
+                    c = mix(c, stripe, 0.75)
+                lp[k.col] = tuple(c) + (1.0 - v[1],)
+
+
+def _south(turn):
+    """Hướng nam của thế giới (xuôi gió) trong hệ của bệ đã xoay `turn` độ quanh trục đứng"""
+    t = math.radians(turn)
+    return Vector((-math.sin(t), -math.cos(t), 0.0))
+
+
+def step_deco(k, rng, seed, turn, kind):
+    """Vải rách + dây thừng vướng trên bệ đá khu 5: dựng theo đúng mép của bệ cùng `seed`, chỉ nằm ở mép phía nam, không chắn chỗ đáp."""
+    ghost = Kit()
+    R, rad = step_pillar(ghost, random.Random(seed))
+    ghost.bm.free()
+    w = _south(turn)
+    s0 = math.atan2(w.y, w.x)
+    P = lambda a, m, z: Vector((math.cos(a) * m, math.sin(a) * m, z))
+
+    def snag(da, width, length, col, dark, lay=0.45, drop=0.42, stripe=None):
+        a = s0 + da
+        c = P(a, min(rad(a), rad(a - 0.1), rad(a + 0.1)) - 0.12, 0.02)
+        ac = Vector((-w.y, w.x, 0))
+        _cloth(k, c - w * lay, ac, w, width, length, rng, col, dark, lay, drop, stripe)
+        for q, e in ((-0.34, 0.15), (0.36, 0.12)):                      # hai viên đá đè đầu vải
+            k.blob(c - w * lay * 0.75 + ac * q * width + Vector((0, 0, 0.05)), (e * 1.3, e, e * 0.75), 1, lambda co, f: (0.55, 0.35, 0.25), rough=0.35, seed=q * 9)
+
+    def wind_rope(a0, a1, z0, z1, th=0.055):
+        """Dây quấn quanh thân bệ"""
+        n = int(abs(a1 - a0) / 0.16)
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            a, z = a0 + (a1 - a0) * t, z0 + (z1 - z0) * t - 0.10 * math.sin(t * math.pi * 3)
+            m = max(R(a + e, z + h, 0.0) for e in (-0.12, 0, 0.12) for h in (-0.12, 0.0, 0.12))
+            pts.append(P(a, m + th * 0.9, z))
+        _rope(k, pts, th)
+        return pts
+
+    def tail(p, side, length, th=0.05):
+        """Đầu dây buông, bị gió kéo"""
+        ac = Vector((-w.y, w.x, 0)) * side
+        n = 9
+        pts = [p + w * (0.30 * length * (t ** 1.1)) + ac * 0.16 * math.sin(t * 5) - Vector((0, 0, length * 0.86 * t)) for t in [i / n for i in range(n + 1)]]
+        _rope(k, _smooth(pts, 2), th, lambda t: t ** 1.4)
+
+    if kind == "a":                                                      # bệ 4: tấm vải lớn vướng ở mép tây nam
+        snag(-0.50, 1.5, 2.3, TEAL, TEAL_D)
+        e = wind_rope(s0 + 0.15, s0 + 1.9, -0.95, -0.55)
+        tail(e[0], 1, 1.7)
+    elif kind == "b":                                                    # bệ 2: dây quấn quanh thân, đầu dây vắt lên mặt đá
+        e = wind_rope(s0 - 1.9, s0 + 1.5, -0.70, -1.10)
+        tail(e[-1], 1, 1.9)
+        a = s0 - 0.75
+        up = [P(a, rad(a) * m, z) for m, z in ((0.60, 0.05), (0.68, 0.05), (0.80, 0.05), (0.92, 0.055), (1.015, 0.0), (1.035, -0.35))]
+        up = [q + Vector((-w.y, w.x, 0)) * s for q, s in zip(up, (0.42, 0.10, -0.12, 0.10, 0.0, 0.0))]
+        _rope(k, _smooth(up, 3), 0.05)
+        snag(0.42, 0.62, 1.5, CANVAS, CANVAS_D, 0.3)
+    else:                                                                # bệ 5: vải bạt sọc và dây ngắn
+        snag(0.35, 1.15, 1.8, CANVAS, CANVAS_D, 0.4, 0.42, (0.62, 0.27, 0.20))
+        e = wind_rope(s0 - 1.7, s0 - 0.35, -0.55, -0.85)
+        tail(e[-1], -1, 1.5)
+
+
+def tatter_snag(k, rng):
+    """Vải rách mắc ở mép đất: gốc = chỗ vướng ở mép, bay về +z (nam)"""
+    w = Vector((0, -1, 0))
+    _cloth(k, Vector((0, 0.55, 0.02)), Vector((1, 0, 0)), w, 1.35, 1.9, rng, TEAL, TEAL_D, 0.55, 0.45)
+    for x, y, e in ((-0.42, 0.38, 0.19), (0.46, 0.30, 0.15), (0.12, 0.52, 0.12)):
+        k.blob((x, y, e * 0.3), (e * 1.3, e, e * 0.75), 1, lambda co, f: (0.55, 0.35, 0.25), rough=0.35, seed=x * 9)
+
+
+def rope_mess(k, rng):
+    """Cuộn dây thừng bung ngổn ngang nằm bẹp trên đất, một đầu kéo dài ra +x"""
+    pts = []
+    for i in range(30):
+        a = i * 0.62
+        m = 0.42 + 0.10 * math.sin(i * 1.7) + 0.004 * i
+        pts.append(Vector((math.cos(a) * m + 0.05 * math.sin(i), math.sin(a) * m * 0.85, 0.045 + 0.035 * (i // 10) + 0.012 * math.sin(i * 2.1))))
+    for q in ((0.72, -0.30, 0.05), (1.05, -0.05, 0.045), (1.30, 0.28, 0.045), (1.72, 0.22, 0.045), (1.95, -0.12, 0.045), (2.35, -0.22, 0.045)):
+        pts.append(Vector(q))
+    _rope(k, _smooth(pts, 2), 0.045)
 
 
 def edge_rubble(k, rng):
@@ -911,6 +1129,8 @@ for name, build, mat in (("giant_ribcage", ribcage, bone), ("giant_skull", lambd
                          ("edge_rock_b", lambda k, r: edge_rock(k, r, [(0, 0, 0.72, 0.52, 0.7, 3), (0.82, -0.36, 0.40, 0.30, 0.1, 2)]), rock),
                          ("edge_rubble", edge_rubble, rock), ("step_pillar_a", lambda k, r: step_pillar(k, random.Random(7)), rock), ("step_pillar_b", lambda k, r: step_pillar(k, random.Random(23)), rock),
                          ("step_pillar_c", lambda k, r: step_pillar(k, random.Random(41)), rock), ("step_pillar_s", lambda k, r: step_pillar(k, random.Random(19), 1.35), rock),
+                         ("step_deco_a", lambda k, r: step_deco(k, r, 7, 28.0, "a"), rock), ("step_deco_b", lambda k, r: step_deco(k, r, 23, -20.0, "b"), rock),
+                         ("step_deco_c", lambda k, r: step_deco(k, r, 41, -30.0, "c"), rock), ("tatter_snag", tatter_snag, rock), ("rope_mess", rope_mess, rock),
                          ("edge_saguaro_a", lambda k, r: edge_saguaro(k, r, [(1.25, 0.35, 0.72, 1.05, 0.20), (1.72, 3.35, 0.60, 0.72, 0.18)], 3.3, 0.36), rock),
                          ("edge_saguaro_b", lambda k, r: edge_saguaro(k, r, [(0.95, 2.6, 0.58, 0.66, 0.18)], 2.3, 0.33), rock),
                          ("edge_agave", edge_agave, rock), ("edge_tumble", edge_tumble, rock),
