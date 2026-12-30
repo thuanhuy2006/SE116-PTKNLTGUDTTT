@@ -3,8 +3,8 @@ extends RefCounted
 ## Gộp thân quái (.glb nhiều bề mặt màu phẳng) thành 1 bề mặt, vẽ bằng `enemy_body.gdshader` (12/2026).
 ## Model quái sinh bằng script đều chung một kiểu vật liệu: màu phẳng × màu đỉnh, nhám 0,78, không ảnh, mắt / lõi phát
 ## sáng – nên nướng hết vào màu đỉnh được. Mỗi quái trước đây 5–10 bề mặt × 3 lớp (thân, nhuộm tối, gân tím) = 15–30
-## lần vẽ, lúc trúng đòn thêm 1 lớp trắng; giờ 1. Model khác kiểu (Pharaoh, Rồng – có ảnh / kim loại) → `merged`
-## trả về null, dùng đường cũ.
+## lần vẽ, lúc trúng đòn thêm 1 lớp trắng; giờ 1. Model khác kiểu (Pharaoh, Rồng – có ảnh) → `merged`
+## trả về null, dùng đường cũ. Độ nhám / kim loại từng bề mặt nén vào UV.y (`pbr_code`).
 ## Mesh gộp dùng chung giữa các con cùng loại; MeshInstance3D giữ mesh gốc ở meta `SRC_META` (quầng mắt đọc vật liệu gốc).
 
 const FlashLight := preload("res://components/perf/flash_light.gd")
@@ -76,12 +76,20 @@ static func merged(src: Mesh) -> ArrayMesh:
 	return out
 
 
+## Độ nhám + kim loại của bề mặt gốc nén vào UV.y (12/2026 – golem có đá nhám 0,88 và giáp kim loại 0,85):
+## phần nguyên = kim loại × 20, phần lẻ = độ nhám. 0 = mặc định cũ (nhám 0,78, không kim loại) – thân gộp dựng
+## trước đó (UV.y = 0) vẫn vẽ như cũ.
+static func pbr_code(roughness: float, metallic: float) -> float:
+	if is_zero_approx(metallic) and absf(roughness - 0.78) < 0.005:
+		return 0.0
+	return float(roundi(clampf(metallic, 0.0, 1.0) * 20.0)) + clampf(roughness, 0.02, 0.999)
+
+
 static func _plain(mat: Material) -> bool:
 	var m := mat as StandardMaterial3D
 	return m != null and m.albedo_texture == null and m.normal_texture == null and m.emission_texture == null \
 			and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.next_pass == null \
-			and m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL \
-			and is_zero_approx(m.metallic) and absf(m.roughness - 0.78) < 0.03
+			and m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL
 
 
 static func _merge(src: Mesh) -> ArrayMesh:
@@ -132,7 +140,7 @@ static func _merge(src: Mesh) -> ArrayMesh:
 		cols.append_array(c)
 		var u := PackedVector2Array()
 		u.resize(v.size())
-		u.fill(Vector2(glow, 0.0))
+		u.fill(Vector2(glow, pbr_code(m.roughness, m.metallic)))
 		uvs.append_array(u)
 		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
 		for k in ix.size():

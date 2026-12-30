@@ -54,7 +54,9 @@ void fragment() {
 		add += infect_color.rgb * 1.12 * infection * (rim * 0.75 + vein * 0.85 * pulse);
 	}
 	ALBEDO = base * k;
-	ROUGHNESS = 0.78;
-	METALLIC = 0.0;
+	// UV.y: 0 = mặc định (nhám 0,78, không kim loại); còn lại phần nguyên = kim loại × 20, phần lẻ = độ nhám
+	bool pbr = UV.y > 0.001;
+	ROUGHNESS = pbr ? fract(UV.y) : 0.78;
+	METALLIC = pbr ? floor(UV.y) / 20.0 : 0.0;
 	EMISSION = glow * k + add;
 }

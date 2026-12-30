@@ -13,3 +13,6 @@ __pycache__/
 
 # Trang xem thử hoạt ảnh quái (nặng, bản cũ – không dùng trong game)
 assets/models/enemies/**/source/xem_hoat_anh.html
+# Script Blender sinh model quái (giữ cục bộ, không đưa lên git) + thư mục xuất mặc định của nó
+tools/blender/chibi_monsters.py
+tools/blender/chibi_export/
