@@ -9,9 +9,9 @@ const ES := preload("res://entities/enemies/enemy_sfx.gd")
 const DIRS: Array[String] = ["forest", "desert", "swamp", "mountain"]
 ## Không phải quái có thân đánh được (hiệu ứng, lớp cha, vật)
 const SKIP: Array[String] = ["forest_enemy", "forest_mob", "pharaoh_boss_vfx", "skull_beast_daze", "skull_beast_fx", "skull_beast_shot",
-	"solar_sand_orb", "tomb_healing_pillar"]
+	"solar_sand_orb", "tomb_healing_pillar", "winged_sphinx_vfx"]
 ## Vào trận theo cách riêng (tự có test) – ở đây chỉ kiểm dòng trong bảng
-const TABLE_ONLY: Array[String] = ["pharaoh_mummy_boss", "sandstone_golem_boss", "desert_skull_beast", "tomb_minion"]
+const TABLE_ONLY: Array[String] = ["desert_winged_sphinx", "pharaoh_mummy_boss", "sandstone_golem_boss", "desert_skull_beast", "tomb_minion"]
 const IDS: Array[StringName] = [ES.FLESH, ES.SHELL, ES.STONE, ES.SLIME, ES.ARMOR, ES.ALERT, ES.WINDUP, ES.PURIFY, ES.BEAST, ES.SQUEAK,
 	ES.CHITTER, ES.HISS, ES.HOWL, ES.GHOST, ES.GROAN, ES.BUZZ, ES.FLAP, ES.BITE, ES.SWIPE, ES.CHARGE, ES.ROLL, ES.SAND,
 	ES.SCREECH, ES.PUNCH, ES.SQUELCH, ES.ZAP, ES.POWER, ES.CRYSTAL, ES.FIRE, ES.MIST, ES.SIZZLE, ES.ROAR_ELDERROOT, ES.ROAR_MOTH, ES.CROAK, ES.SUPERNOVA]
@@ -143,6 +143,17 @@ func _specials(world: Node3D) -> void:
 	reset()
 	b.take_hit(10.0, b.forward())
 	check(ES.SHELL in played() and not ES.ARMOR in played(), "Bọ giáp: chém lưng phải ra tiếng vỏ (%s)" % [played()])
+	# Nhân Sư Hộ Mộ: đánh thường → tiếng thân; đang có Giáp Bão Cát → tiếng giáp
+	var ns := _spawn(world, "res://entities/enemies/desert/desert_winged_sphinx.gd")
+	await process_frame
+	ns.hp = 290.0
+	reset()
+	ns.take_hit(5.0, Vector3.FORWARD)
+	check(ES.FLESH in played(), "Nhân Sư: trúng đòn không có tiếng (%s)" % [played()])
+	ns.set("_sand_shroud_active", true)
+	reset()
+	ns.take_hit(5.0, Vector3.FORWARD)
+	check(ES.ARMOR in played(), "Nhân Sư: giáp bão cát đỡ đòn phải ra tiếng giáp (%s)" % [played()])
 	# Sói tru
 	var w := _spawn(world, "res://entities/enemies/forest/night_wolf.gd")
 	await process_frame

@@ -78,6 +78,7 @@ const VOICE: Dictionary = {
 	"desert_beacon_eye": [STONE, 1.1, -2.0, 0.0, 0.0, &"", 1.0, 0.0],
 	"desert_twin_linker": [SHELL, 1.3, -4.0, 0.0, 0.0, &"", 1.0, 0.0],
 	"desert_skull_beast": [STONE, 0.9, -1.0, 0.0, 0.0, &"", 1.0, 0.0],   # bị chặn: `_block_fx` có tiếng riêng
+	"desert_winged_sphinx": [FLESH, 0.8, 0.0, 1.0, -1.0, &"", 1.0, 0.0],   # tự gọi trong take_hit; bị chặn = Giáp Bão Cát / lúc tụ Quang Pháo
 	"tomb_minion": [SHELL, 1.1, -3.0, 1.1, -4.0, CHITTER, 1.1, -4.0],
 	# Đầm lầy
 	"swamp_leech": [SLIME, 1.3, -4.0, 0.0, 0.0, &"", 1.0, 0.0],

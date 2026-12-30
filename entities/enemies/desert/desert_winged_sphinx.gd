@@ -634,6 +634,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 
 	var dealt := maxf(amount * mult, 0.0)
 	hp = maxf(0.0, hp - dealt)
+	ENEMY_SFX.hit(self, reduced_tag)
 	flash(SPHINX_VFX.WIND_CYAN if bonus_tag else Color(1.0, 0.94, 0.82), 0.09)
 	_freeze = 0.03
 	shake_camera(0.06)
@@ -1402,7 +1403,7 @@ func _is_player_covered_by_pillar() -> bool:
 	var space := get_world_3d().direct_space_state
 	if space == null:
 		return false
-	var from := Vector3(arena_center.x, 1.35, arena_center.z)
+	var from := arena_center + Vector3(0.0, 1.35, 0.0)
 	var to := _player.global_position + Vector3(0.0, 1.0, 0.0)
 	var ex: Array[RID] = [get_rid()]
 	if _player is CollisionObject3D:
