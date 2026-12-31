@@ -1682,7 +1682,7 @@ func _back_up() -> void:
 	await secs(0.2)
 
 
-## Bố cục + một lượt đi hết khu: nhảy mái, canh sóng, trụ cát, mái nứt, ba hang, mái đền, rương, trụ cát ra
+## Bố cục + một lượt đi hết khu: nhảy mái, canh sóng, trụ cát, mái gỗ, ba hang, mái đền, rương, trụ cát ra
 func t_mai() -> void:
 	var pb := _pb()
 	var foes: Array = pb.get_node("Quai").get_children()
@@ -1727,17 +1727,16 @@ func t_mai() -> void:
 	await _hop(Vector3(340.4, 0, 16.0), 3.7)
 	check(await until(func() -> bool: return _on(_roof("MaiCao_1")) and not f.cinematic_lock, 4.0), "nhảy sang trụ cát giữa hai nhà: được đưa lên mái cao")
 	y = 6.9
-	await go.call("mái cao→mái nứt", Vector2(344.4, 9.6), Vector3(346.8, 0, 17.6), 6.4, func() -> bool: return _on(_roof("MaiNut_1")))
+	await go.call("mái cao→mái gỗ", Vector2(344.4, 9.6), Vector3(346.8, 0, 17.6), 6.4, func() -> bool: return _on(_roof("MaiGo_1")))
 	y = 6.9
 	await _hop(Vector3(355.0, 0, 18.2), 6.9)
 	await until(func() -> bool: return f.is_on_floor(), 1.5)
-	check(cave.call(350.5, 367.0).call(), "từ mái nứt nhảy xuống hang 2 (%s)" % f.global_position)
-	check(await until(func() -> bool: return _roof("MaiNut_1").fallen, 2.5), "mái nứt sập sau lưng")
+	check(cave.call(350.5, 367.0).call(), "từ mái gỗ nhảy xuống hang 2 (%s)" % f.global_position)
 	y = 2.6
 	check(await walk(358.8, 22.6, 4.0, 0.8) and await walk(364.0, 20.8, 4.0, 0.8), "hang 2 đi bộ xuyên qua được")
 	check(lv.respawn_position.x > 355.0 and lv.respawn_position.x < 366.0, "hang 2 là điểm hồi sinh")
 	await go.call("hang 2→6", Vector2(362.0, 21.2), Vector3(372.6, 0, 22.4), 7.6, func() -> bool: return _on(_roof("Mai_6")))
-	var lane := [[Vector2(372.8, 23.4), Vector3(382.6, 0, 23.2), "Mai_7"], [Vector2(381.4, 23.0), Vector3(390.8, 0, 21.0), "MaiNut_2"], [Vector2(389.8, 21.0), Vector3(399.6, 0, 22.0), ""]]
+	var lane := [[Vector2(372.8, 23.4), Vector3(382.6, 0, 23.2), "Mai_7"], [Vector2(381.4, 23.0), Vector3(390.8, 0, 21.0), "MaiGo_2"], [Vector2(389.8, 21.0), Vector3(399.6, 0, 22.0), ""]]
 	for i in 3:
 		if i < 2:
 			await walk((lane[i][0] as Vector2).x, (lane[i][0] as Vector2).y, 3.0, 0.4)
@@ -1785,7 +1784,7 @@ func t_maiden_fight() -> void:
 	check(await until(func() -> bool: return f.global_position.x < 200.0 and f.is_on_floor() and not f.cinematic_lock, 6.0), "trụ cát đưa lên mặt đất")
 
 
-## Luật: cát lún, cát đổ, mái nứt, quái trên mái, nhánh phụ, không lọt ra ngoài
+## Luật: cát lún, cát đổ, mái gỗ, quái trên mái, nhánh phụ, không lọt ra ngoài
 func t_mai2() -> void:
 	var pb := _pb()
 	var sea: Node = pb.get_node("BienCat")
@@ -1845,15 +1844,23 @@ func t_mai2() -> void:
 				if h2 <= 0.4:
 					hit += 1
 			check(hit >= 12 and hit <= 30, "%s dòng %d: nhảy bừa dính %d%%" % [s.name, i + 1, hit])
-	# mái nứt: rung rồi sập, mọc lại
-	var c := _roof("MaiNut_2")
+	# mái gỗ: đứng bao lâu cũng không sập
+	var c := _roof("MaiGo_2")
+	var c0: Transform3D = c.global_transform
+	var hull: CollisionShape3D = c.get_children().filter(func(n: Node) -> bool: return n is CollisionShape3D)[0]
+	var house: Node3D = c.get_node("Nha")
 	put(390.8, 20.8, 2.6)
-	await secs(0.9)
-	check(not c.fallen and _on(c), "mái nứt: còn đứng được gần một giây")
-	check(await until(func() -> bool: return c.fallen, 1.5), "rồi sập")
-	await until(func() -> bool: return sea.falls == 3, 3.0)
-	await _back_up()
-	check(not c.fallen and c.get_child_count() > 0, "Foxy hồi sinh thì mái nứt đã mọc lại")
+	await secs(4.0)
+	check(_on(c) and c.global_transform.is_equal_approx(c0) and house.position == Vector3.ZERO and house.visible and not hull.disabled,
+			"mái gỗ đứng cố định, không rung, không sập (Foxy %s)" % f.global_position)
+	# nhảy từ trên cao xuống: không mất máu
+	f.get_node("Health").call("heal_full")
+	for top: float in [9.9, 11.4, 14.6]:       # đỉnh cú nhảy từ mái cao xuống mái thấp · từ đỉnh vách khu 3 · rơi thẳng 12 m
+		put(338.4, 23.0, top)
+		await secs(0.2)
+		await until(func() -> bool: return f.is_on_floor(), 4.0)
+		await secs(0.3)
+		check(_on(_roof("Mai_5")) and hp() == 100, "rơi %.1f m xuống mái: không mất máu (%d)" % [top - 2.6, hp()])
 	# trụ cát giữa hai nhà: đứng ở mép mái cạnh đó thì không bị kéo
 	var tw: Node = pb.get_node("Loc_1")
 	put(339.8, 19.6, 2.6)
@@ -1902,7 +1909,7 @@ func t_mai2() -> void:
 		Input.action_release("jump")
 		steer(Vector2.ZERO)
 		var reached: bool = f.global_position.x > 343.0 and f.is_on_floor() and f.global_position.y > 2.8
-		check(not reached, "cầm %s: không nhảy tắt được sang mái nứt / hang 2 (tới x %.1f, cao %.1f)" % [w, f.global_position.x, f.global_position.y])
+		check(not reached, "cầm %s: không nhảy tắt được sang mái gỗ / hang 2 (tới x %.1f, cao %.1f)" % [w, f.global_position.x, f.global_position.y])
 		await _back_up()
 	var out := 0
 	for q: Vector3 in [Vector3(283, 2.6, 18), Vector3(296, 2.6, 12), Vector3(312.6, 2.6, 27), Vector3(343, 6.9, 8), Vector3(359, 2.6, 22.6), Vector3(328, 2.6, 35.4), Vector3(372, 6.9, 8), Vector3(404, 2.6, 27), Vector3(434, 2.6, 13), Vector3(427, 2.6, 27.6)]:

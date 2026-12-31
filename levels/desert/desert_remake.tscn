@@ -967,6 +967,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 0.3238019, 170.4)
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("52_shx38")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 0.3238019, 170.4)
+fall_damage_height = 999.0
 show_passive_hud = false
 max_health = 100
 base_movement_speed = 9.0
