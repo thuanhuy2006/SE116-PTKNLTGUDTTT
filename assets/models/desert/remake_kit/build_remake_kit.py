@@ -1716,30 +1716,36 @@ def _course(k, rng, x0, x1, depth, z, h, y=0.0, tone=1.0):
 
 
 def court_gate(k, rng):
-    """Cổng đền sụp ở đầu bắc sân: trụ trái còn cao và giữ nửa đà cửa, trụ phải gãy bậc thang, đà cửa còn lại rơi chắn lối, đá lấp kín cửa."""
-    H = 0.66
-    for q in range(8):                                             # trụ trái (tây)
-        w = 0.05 * q
-        _course(k, rng, -5.0 + w, -1.95 - w, 2.1 - 2 * w, q * H, H)
-    k.block(Matrix.Translation((-3.45, 0, 8 * H + 0.17)), (3.15, 2.15, 0.36), old(1.05), 0.08, 0.04, rng)      # gờ mái
-    k.block(Matrix.Translation((-1.55, 0.05, 6.1 * H)) @ Matrix.Rotation(0.05, 4, "Y"), (2.6, 1.35, 0.80), old(1.0), 0.09, 0.07, rng)      # nửa đà cửa còn gác
-    cutx = [5.0, 5.0, 5.0, 4.6, 3.9, 3.1]
-    for q in range(6):                                             # trụ phải (đông), gãy bậc thang
-        w = 0.05 * q
-        _course(k, rng, 1.95 + w, cutx[q] - w, 2.1 - 2 * w, q * H, H)
-    for sg, rows in ((-1, [7.6, 7.1, 6.2]), (1, [7.2, 6.3])):       # tường cánh thấp dần ra hai bên
-        for q, e in enumerate(rows):
-            a, b = sorted((sg * 5.02, sg * e))
-            _course(k, rng, a, b, 1.15, q * H, H, 0.15, 0.95)
-    for z, y, w in ((0.0, -1.35, 5.0), (0.0, -1.95, 5.8)):          # hai bậc thềm trước cửa
-        _course(k, rng, -w / 2, w / 2, 0.75, -0.30, 0.52 if y > -1.6 else 0.40, y)
-    k.block(Matrix.Translation((0.75, -0.55, 0.95)) @ Matrix.Rotation(0.12, 4, "Z") @ Matrix.Rotation(0.60, 4, "Y") @ Matrix.Rotation(0.25, 4, "X"), (3.0, 0.95, 0.78), old(1.03), 0.09, 0.07, rng)
-    for q in range(26):                                            # đá lấp cửa, thoải ra phía trước
-        x, y = rng.uniform(-1.75, 1.75), rng.uniform(-0.9, 1.0)
-        top = 2.3 - 0.9 * abs(x) * 0.4 + 0.9 * y
-        crag2(k, (x, y, max(0.1, rng.uniform(0.15, 1.0) * top)), rng.uniform(0.30, 0.58), rng)
-    for q in range(9):                                             # đá rơi quanh chân
-        crag2(k, (rng.choice([-1, 1]) * rng.uniform(2.6, 6.8), -rng.uniform(1.2, 2.0), 0.02), rng.uniform(0.16, 0.36), rng)
+    """Tường đền phía bắc sân, chắn bão: khối giữa cao 5,6 m xây kín (cửa cũ bị bịt đá), mặt trên phẳng rộng 5 m cho Nhân Sư đứng; hai cánh tường
+    thấp dần ra hai bên, mẻ góc; chân tường có hai bậc thềm, đá vỡ và cát dồn. Mặt trước ở y = -1,05, lưng ở y = 1,75."""
+    H = 0.70
+    yc, dp = 0.35, 2.8
+    ends = [(-9.6, 9.4), (-9.3, 9.2), (-9.2, 8.7), (-8.5, 8.3), (-8.1, 7.3), (-7.0, 6.4), (-5.9, 4.7)]
+    for q, (a, e) in enumerate(ends):
+        w = 0.04 * q
+        for x0, x1 in ((a, -4.55), (4.55, e)):                     # hai cánh
+            if x1 - x0 > 0.4:
+                _course(k, rng, x0, x1, dp - 0.7 - 2 * w, q * H, H, yc, 0.96)
+    for q in range(8):                                             # khối giữa: hai trụ nhô ra trước, lòng cửa lùi vào
+        w = 0.03 * q
+        for sg in (-1, 1):
+            a, e = sorted((sg * 4.6 - sg * w, sg * 2.35))
+            _course(k, rng, a, e, dp - 2 * w, q * H, H, yc)
+        _course(k, rng, -2.38, 2.38, dp - (0.9 if q < 6 else 0.1), q * H, H, yc + (0.35 if q < 6 else 0.0), 0.90 if q < 6 else 1.03)
+    x = -4.85                                                       # gờ mái: phiến đá lát trên bệ
+    while x < 4.8:
+        L = min(rng.uniform(1.3, 1.9), 4.85 - x)
+        k.block(Matrix.Translation((x + L / 2, yc, 8 * H + 0.16)), (L - 0.03, dp + 0.35, 0.34), old(rng.uniform(1.0, 1.08)), 0.07, 0.03, rng)
+        x += L
+    for sg, x, z in ((-1, -5.4, 7), (-1, -7.4, 5), (1, 6.8, 5), (1, 5.5, 6), (1, 8.4, 3), (-1, -8.7, 3)):      # viên còn sót trên đỉnh cánh tường
+        k.block(Matrix.Translation((x, yc + rng.uniform(-0.4, 0.5), z * H + 0.24)) @ Matrix.Rotation(rng.uniform(-0.3, 0.3), 4, "Z"), (0.95, 0.9, 0.52), old(1.02), 0.08, 0.05, rng)
+    for y, h, w in ((-1.40, 0.52, 5.4), (-2.0, 0.40, 6.4)):         # hai bậc thềm trước cửa
+        _course(k, rng, -w / 2, w / 2, 0.75, -0.30, h, y)
+    for q in range(12):                                            # đá vỡ dồn ở chân cửa bịt
+        x, y = rng.uniform(-1.9, 1.9), rng.uniform(-1.15, -0.55)
+        crag2(k, (x, y, max(0.1, rng.uniform(0.2, 1.0) * (1.25 - 0.35 * abs(x)))), rng.uniform(0.26, 0.48), rng)
+    for q in range(12):                                            # đá rơi quanh chân
+        crag2(k, (rng.choice([-1, 1]) * rng.uniform(3.4, 9.2), -rng.uniform(1.1, 1.9), 0.02), rng.uniform(0.16, 0.38), rng)
 
 
 def court_banner(k, rng, W, L):
@@ -1809,8 +1815,8 @@ for name, build, mat in (("giant_ribcage", ribcage, bone), ("giant_skull", lambd
                          ("roof_s", lambda k, r: ruin(k, random.Random(8), 4.6, 4.9, 4.2, (0.4, 1.2, 0.4, 1.1), 0.0, 1, 0.5), rock), ("roof_crack", lambda k, r: ruin_crack(k, random.Random(12), 4.3, 4.8, 4.2), rock),
                          ("roof_crack_high", lambda k, r: ruin_crack(k, random.Random(12), 4.3, 4.8, 8.0), rock), ("roof_high", lambda k, r: ruin(k, random.Random(17), 8.0, 6.8, 8.0, (2.6, 0.6, 0.6, 1.2), 0.6, 2, 0.6), rock),
                          ("roof_temple", lambda k, r: temple(k, random.Random(21)), rock),
-                         ("fall_cliff_2", lambda k, r: fall_cliff(k, random.Random(11), -6.6, 5.5, 3.0, 0, [(0.0, 1.0, 0.0)]), rock),
-                         ("fall_cliff_3", lambda k, r: fall_cliff(k, random.Random(11), -12.2, 15.4, 0, 3.4, [(-8.1, 1.05, -1.2), (0.0, 0.76, 0.6), (8.1, 1.0, -0.4)]), rock),
+                         ("fall_cliff_2", lambda k, r: fall_cliff(k, random.Random(11), -6.6, 3.0, 3.0, 0.5, [(0.0, 1.0, 0.0)]), rock),
+                         ("fall_cliff_3", lambda k, r: fall_cliff(k, random.Random(11), -10.4, 15.4, 0.5, 3.4, [(-8.1, 1.05, -1.2), (0.0, 0.76, 0.6), (8.1, 1.0, -0.4)]), rock),
                          ("court_floor", lambda k, r: court_floor(k, random.Random(5)), rock), ("court_gate", lambda k, r: court_gate(k, random.Random(14)), rock),
                          ("court_column_a", lambda k, r: court_column(k, random.Random(3), 4.3, True), rock), ("court_column_b", lambda k, r: court_column(k, random.Random(8), 2.2, False), rock),
                          ("court_column_fallen", lambda k, r: court_column_fallen(k, random.Random(6)), rock),

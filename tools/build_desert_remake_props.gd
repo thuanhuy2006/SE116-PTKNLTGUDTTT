@@ -7,6 +7,14 @@ const OUT := "res://entities/objects/desert/"
 
 
 func _initialize() -> void:
+	# `-- <tên>…`: chỉ đóng gói lại mesh của vài món, giữ nguyên vật liệu đang có
+	var only := OS.get_cmdline_user_args()
+	if not only.is_empty():
+		for n in only:
+			_kit_mesh(n, (load(KIT + n + "_mesh.res") as ArrayMesh).surface_get_material(0))
+			print("OK ", n)
+		quit()
+		return
 	var stone := StandardMaterial3D.new()
 	stone.vertex_color_use_as_albedo = true
 	stone.albedo_texture = load("res://assets/textures/desert/sand_v3.png")      # vân đá mịn, màu nằm ở màu đỉnh

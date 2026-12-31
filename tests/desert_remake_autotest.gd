@@ -1892,7 +1892,7 @@ func t_mai2() -> void:
 		await until(func() -> bool: return _gems() - g0 >= 4, 3.0)
 		check(box.is_open and _gems() - g0 == 4, "mở %s được 4 Ngọc (%d)" % [q[0], _gems() - g0])
 	await walk(374.2, 9.2, 2.0, 0.4)
-	await _hop(Vector3(375.0, 0, 22.0), 12.2)
+	await _hop(Vector3(375.0, 0, 22.0), 13.4)
 	await until(func() -> bool: return f.is_on_floor(), 2.0)
 	check(_on(_roof("Mai_6")), "từ mái cao nhảy trở lại tuyến chính (%s)" % f.global_position)
 	# không nhảy tắt từ mái 5 sang hang 2 (kể cả lướt), không trèo lên vách

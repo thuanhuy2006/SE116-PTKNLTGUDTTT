@@ -147,6 +147,9 @@ const SPURS_B := [Vector3(291.6, 3.4, 2.8), Vector3(280.8, 32.0, 3.2), Vector3(3
 	Vector3(382.4, 7.6, 3.0), Vector3(382.0, 35.4, 2.8), Vector3(400.0, 11.0, 3.0), Vector3(441.0, 24.6, 2.6), Vector3(416.4, 7.0, 3.2), Vector3(429.6, 35.0, 2.6)]
 ## khối đất đặc ngay sau hai vách cát tràn: vách cát là một phần của vách hầm, không phải tấm đá đứng một mình
 const SOLID_B := [Rect2(327.0, -8.0, 9.4, 16.8), Rect2(377.6, -8.0, 30.0, 16.4)]
+## sườn đất ôm mép ngoài dòng cát cạnh hai mái cao [x, z đầu bắc, z đầu nam, nửa bề rộng]: cao hơn dòng cát ở phía trong, thoải dần ra tới chân.
+## Trước đây chỗ này là một lưỡi đá mỏng cao 9 m, đứng trên mái cao nhìn xuống thành mấy tấm dựng đứng giữa khoảng đen
+const FLANKS_B := [Vector4(336.9, 4.0, 12.6, 1.5), Vector4(375.7, 4.0, 12.6, 1.3)]
 ## ba hang uốn cong, hai đầu lệch nhau: dãy [x, z, bán kính]
 const CAVES_B := [[Vector3(308.8, 23.0, 2.7), Vector3(312.6, 27.4, 3.6), Vector3(317.2, 25.4, 2.8)],
 	[Vector3(354.8, 18.0, 2.9), Vector3(359.0, 22.8, 3.7), Vector3(363.8, 20.6, 2.8)],
@@ -865,7 +868,42 @@ func sea_edge(p: Vector2) -> float:
 	for r: Rect2 in SOLID_B:
 		var q := (p - r.get_center()).abs() - r.size * 0.5
 		d = -_smin(-d, Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0), 0.8)
+	d = -_smin(-d, flank_edge(p), 0.5)
 	return d + 1.1 * _noise.get_noise_2d(p.x * 0.6, p.y * 0.6) + 1.0 * (0.4 - absf(_noise.get_noise_2d(p.x * 1.5 + 40.0, p.y * 1.5)))
+
+
+## Khoảng cách tới sườn đất cạnh dòng cát (âm = trong sườn)
+func flank_edge(p: Vector2) -> float:
+	var d := INF
+	for f: Vector4 in FLANKS_B:
+		d = minf(d, p.distance_to(Vector2(f.x, clampf(p.y, f.y, f.z))) - f.w)
+	return d
+
+
+## Mặt sườn: cao nhất ở mép kề dòng cát, dốc về phía mái nhà và dốc xuống chân. Chỗ nào cũng dốc quá 53° để shader tô đá –
+## thoải hơn thì từng tam giác nhảy sang cát, thành mấy mảng cắt cạnh thẳng
+func _flank_top(p: Vector2) -> float:
+	var h := 0.8
+	for f: Vector4 in FLANKS_B:
+		var side := (p.x - f.x) * (1.0 if f.x > 350.0 else -1.0)
+		if absf(side) < f.w + 1.2:
+			var z := p.y + 0.5 * _noise.get_noise_2d(p.x * 1.1, 7.0)
+			h = 9.2 - 2.3 * maxf(f.w - side, -0.7) - 1.9 * maxf(z - 9.0, 0.0) + 0.3 * _noise.get_noise_2d(p.x * 0.7, p.y * 0.7)
+	return maxf(h, 0.8)
+
+
+## Sườn đất cạnh dòng cát mỏng nên thấy trọn cả sống: không phủ bóng tối lên nó, chỉ chìm dần ở đầu bắc và phía sau dòng cát
+func _flank_dark(p: Vector2, was: float) -> float:
+	var out := was
+	for f: Vector4 in FLANKS_B:
+		var e := p.distance_to(Vector2(f.x, clampf(p.y, f.y, f.z))) - f.w
+		var side := (p.x - f.x) * (1.0 if f.x > 350.0 else -1.0)          # dương = về phía dòng cát
+		if side > 0.0:
+			e -= 1.6                       # sáng tới tận mép đá của dòng cát, không chừa khe đen
+		out = lerpf(out, 0.0, smoothstep(1.4, 0.2, e) * smoothstep(5.0, 7.5, p.y))
+		if side > -3.0 and side < 9.0:
+			out = maxf(out, smoothstep(-2.6, 0.4, side) * smoothstep(7.5, 5.0, p.y))
+	return out
 
 
 func cave_edge(p: Vector2, i := -1) -> float:
@@ -921,6 +959,8 @@ func _build_room(n_: String, c0: Vector2, half: Vector2, drop: Vector2, well: Ve
 			y += 0.7 * smoothstep(-2.0, 0.0, d)
 			if d > 0.0:
 				var h := (lerpf(5.2, 1.0, south) if n_ in BOXY else minf(7.2 if n_ == "B" else 4.6, cap + maxf(fl, 0.0))) + (0.8 if cap > 9.0 else 0.25) * _noise.get_noise_2d(p.x * 0.7, p.y * 0.7)
+				if n_ == "B" and flank_edge(p) < 1.0:            # không hạ theo tầm nhìn camera: phía bắc nó không có chỗ đi được
+					h = lerpf(_flank_top(p), h, smoothstep(0.2, 1.0, flank_edge(p)))
 				y = fl + 0.7 + (h - fl - 0.7) * smoothstep(0.3, 0.9, d) + minf(maxf(d - 1.5, 0.0), 10.0) * lerpf(0.10, -0.02, south)
 			var rd := p.distance_to(drop)
 			if n_ == "B":
@@ -936,6 +976,8 @@ func _build_room(n_: String, c0: Vector2, half: Vector2, drop: Vector2, well: Ve
 			var k := ta.index(i, j)
 			ta.heights[k] = y
 			dark[k] = smoothstep(0.55, 1.9, d) + (1.0 if d > ROOM_RIM else 0.0)      # 2 = bỏ hẳn
+			if n_ == "B":
+				dark[k] = _flank_dark(p, dark[k])
 			var n := _noise.get_noise_2d(p.x * 1.7, p.y * 1.7)
 			var pave := smoothstep(0.5, -2.4, d) * (0.95 + 0.9 * n) * smoothstep(1.6, 4.2, rd) * lerpf(0.45, 1.0, smoothstep(2.2, 4.6, rw))
 			ta.splat[k * 3] = 0
