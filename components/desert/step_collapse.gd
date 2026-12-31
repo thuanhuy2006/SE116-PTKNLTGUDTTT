@@ -1,14 +1,13 @@
 class_name StepCollapse
 extends Node3D
 
-## Khu 5 (29/12/2026): vừa nhảy từ bậc đá cuối sang bờ bên kia → lưu điểm hồi sinh ngay, rồi bậc đá vừa đứng nứt, rung và đổ sập xuống bão.
+## Khu 5 (29/12/2026): vừa nhảy từ bậc đá cuối sang bờ bên kia → lưu điểm hồi sinh ngay, rồi bậc đá vừa đứng nứt, rung và đổ sập xuống bão, chìm mất hẳn (không để lại gốc đá).
 ## Không đụng camera, không khóa điều khiển, không lời thoại. Gốc = giữa bờ bên kia. Chỉ xảy ra khi Foxy đã đứng trên bậc đó (thử bằng
 ## DebugStart ngay ở bờ thì bậc vẫn còn).
 
 signal collapsed
 
 const CHUNK := preload("res://assets/models/desert/remake_kit/edge_rock_b_mesh.res")
-const STUMP := preload("res://assets/models/desert/remake_kit/edge_rock_a_mesh.res")
 
 @export var enabled := true
 @export var pillar: NodePath
@@ -90,12 +89,6 @@ func _run(p: StepPillar) -> void:
 	if is_instance_valid(p):
 		p.visible = false
 		p.process_mode = Node.PROCESS_MODE_DISABLED
-	# gốc đá gãy còn nhô khỏi mặt bão
-	var st := MeshInstance3D.new()
-	st.mesh = STUMP
-	host.add_child(st)
-	st.global_transform = Transform3D(Basis(Vector3.UP, 0.6).scaled(Vector3(2.0, 1.7, 2.0)), from.origin + Vector3.DOWN * (level + 1.9))
-	st.create_tween().tween_property(st, "global_position:y", from.origin.y - level - 0.85, 0.5)
 	collapsed.emit()
 
 

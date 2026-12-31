@@ -1594,6 +1594,7 @@ func t_khu5b() -> void:
 	var last: Node3D = k.get_node("BacNhay/Bac_6")
 	var cam: Camera3D = f.get_viewport().get_camera_3d()
 	var zoom: float = f.get_camera_zoom()
+	var spot: Vector3 = last.global_position
 	put(last.global_position.x, last.global_position.z, last.global_position.y)
 	await secs(0.8)
 	check(not fall.done and last.visible, "đứng trên bậc cuối thì bậc chưa đổ")
@@ -1608,6 +1609,13 @@ func t_khu5b() -> void:
 		moved = moved or f.cinematic_lock or f.get_viewport().get_camera_3d() != cam or absf(f.get_camera_zoom() - zoom) > 0.001
 	check(t1 < 3.0 and last.process_mode == Node.PROCESS_MODE_DISABLED, "bậc cuối đổ sập xuống bão (%.1f giây)" % t1)
 	check(not moved, "không khóa điều khiển, không zoom / lia camera")
+	await secs(1.2)
+	var left := 0
+	for m: MeshInstance3D in lv.find_children("*", "MeshInstance3D", true, false):
+		var g := m.global_position - spot
+		if m.is_visible_in_tree() and m.mesh and "remake_kit" in m.mesh.resource_path and Vector2(g.x, g.z).length() < 3.5 and g.y > -7.0:
+			left += 1
+	check(left == 0, "bậc cuối rơi mất hẳn, không còn tảng đá nào nhô lên (%d)" % left)
 	check(f.is_on_floor() and hp() == 100, "Foxy đứng yên trên bờ, không mất máu")
 	put(102.8, 52.6)
 	await secs(0.4)
