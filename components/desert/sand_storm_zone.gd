@@ -68,6 +68,7 @@ var push_now := 0.0             # gió đang đẩy Foxy bao nhiêu m/s
 var _anchor := Vector3.ZERO
 var fierce := false
 var blowing := false
+var _stuck_t := 0.0
 var thrown := 0                 # đã thổi Foxy ra mấy lần (chưa nguôi)
 var _away := 0.0
 var _target := Vector3.ZERO
@@ -482,6 +483,7 @@ func _physics_process(delta: float) -> void:
 
 func _start_blow(f: Foxy3D, back: Vector3) -> void:
 	blowing = true
+	_stuck_t = 0.0
 	thrown += 1
 	_away = 0.0
 	_blow_t = 0.0
@@ -505,16 +507,18 @@ func hand_over() -> void:
 
 
 ## Cơn gió thổi Foxy lùi ra: mạnh nhanh trong 0,25 s, tới sát đích thì dịu
-func _blow_step(f: Foxy3D, _din: float, delta: float) -> void:
+func _blow_step(f: Foxy3D, din: float, delta: float) -> void:
 	_blow_t += delta
 	var back := _target - f.global_position
 	back.y = 0.0
 	var out := back.normalized()
 	push_now = minf(blow_speed * smoothstep(0.0, 0.25, _blow_t), maxf(back.length() * 5.0, 3.0))
 	f.apply_player_slow(0.25, 0.15)
-	_shove(f, out * push_now * delta)
+	if _shove(f, out * push_now * delta, true):
+		_stuck_t += delta
 	_brace(f, out, 1.0, delta)
-	if back.length() < 0.6 or _blow_t > 3.5:
+	# đích nằm sau cột / vách: đã ra khỏi bão rồi thì thả Foxy luôn, không ghì mãi vào đó
+	if back.length() < 0.6 or _blow_t > 3.5 or (_stuck_t > 0.35 and din < 0.3):
 		blowing = false
 		inside = false
 		time_in = 0.0
@@ -522,11 +526,20 @@ func _blow_step(f: Foxy3D, _din: float, delta: float) -> void:
 		left.emit(maxf(_visit, 1.0))
 
 
-## Đẩy đi một quãng, gặp vách / dốc thì trượt theo
-func _shove(f: Foxy3D, motion: Vector3) -> void:
+## Đẩy đi một quãng, gặp vách / dốc thì trượt theo. `round`: đâm thẳng vào cột thì lách vòng qua nó. Trả về true nếu bị chặn
+func _shove(f: Foxy3D, motion: Vector3, round := false) -> bool:
 	var hit := f.move_and_collide(motion)
-	if hit:
-		f.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
+	if hit == null:
+		return false
+	var left_over := hit.get_remainder()
+	var along := left_over.slide(hit.get_normal())
+	if round and absf(hit.get_normal().y) < 0.5:
+		var side := hit.get_normal().cross(Vector3.UP).normalized()
+		if side.dot(motion) < 0.0:
+			side = -side
+		along = side * left_over.length()
+	f.move_and_collide(along)
+	return true
 
 
 func _calm(f: Foxy3D, delta: float) -> void:
