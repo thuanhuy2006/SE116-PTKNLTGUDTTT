@@ -28,6 +28,8 @@ extends Node3D
 @export var eye := Vector2.ZERO
 @export var eye_at := Vector2.ZERO
 @export var lane := 0.0
+## Quá tâm mắt bão về phía nam bấy nhiêu mét thì hết bão (đoạn đường dẫn vào sân)
+@export var south := 1000.0
 ## Nguồn này `is_on` (hạ xong tinh anh trong mắt bão…) thì bão tan hẳn
 @export var calm_source: NodePath
 ## Đi vào sâu thêm thì còn bấy nhiêu tốc độ (quay ra thì không chậm)
@@ -153,6 +155,7 @@ func _mat(shader: Shader, ht: Texture2D, params: Dictionary, priority: int) -> S
 	m.set_shader_parameter("core", size.x * 0.5 - soft)
 	m.set_shader_parameter("eye", Vector4(eye_at.x, eye_at.y, eye.x, eye.y))
 	m.set_shader_parameter("lane", lane)
+	m.set_shader_parameter("south", south)
 	for k in params:
 		m.set_shader_parameter(k, params[k])
 	return m
@@ -393,7 +396,7 @@ func depth_in(p: Vector3) -> float:
 func eye_out(p: Vector3) -> float:
 	var q := Vector2(p.x - global_position.x, p.z - global_position.z) - eye_at
 	var k := ((q / eye).length() - 1.0) * minf(eye.x, eye.y)
-	return minf(k, absf(q.x) - lane) if q.y > 0.0 else k
+	return minf(minf(k, absf(q.x) - lane) if q.y > 0.0 else k, south - q.y)
 
 
 ## Bão tan dần trong `secs` giây rồi thôi hẳn (hạ xong tinh anh)

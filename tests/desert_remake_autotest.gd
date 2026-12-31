@@ -686,7 +686,7 @@ func t_debug() -> void:
 	var warp: GDScript = load("res://components/debug/debug_warp.gd")
 	var ds := lv.get_node("DebugStart")
 	var pts: Array = warp.call("targets", lv)
-	check(pts.size() == 20 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
+	check(pts.size() == 21 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
 	# từng lựa chọn trong Inspector: mở lại màn từ đầu như bấm F6
 	for i in range(1, pts.size() + 1):
 		var q: Array = pts[i - 1]
@@ -1755,7 +1755,7 @@ func t_maiden_fight() -> void:
 	var pb := _pb()
 	var arena := pb.get_node("Arena_MaiDen")
 	var box := pb.get_node("Ruong")
-	var lift := pb.get_node("Loc")
+	var stairs = pb.get_node("CauThang_Len")
 	f.get_node("Health").set("immune", true)
 	put(425.6, 21.4, 2.6)
 	check(await until(func() -> bool: return arena.running, 3.0), "lên mái đền thì đợt 1 bắt đầu")
@@ -1769,7 +1769,10 @@ func t_maiden_fight() -> void:
 		for e in _alive(arena):
 			e.call("_die", Vector3.ZERO)
 	check(await until(func() -> bool: return arena.is_on, 4.0), "hạ hết hai đợt")
-	check(not lift.is_on, "chưa mở rương thì trụ cát chưa mọc")
+	put(427.0, 16.0, 2.6)
+	await secs(0.2)
+	await walk(427.0, 10.6, 1.6, 0.3)
+	check(f.global_position.x > 400.0 and f.global_position.z > 12.6, "chưa mở rương: cát lấp cầu thang, chưa lên được")
 	var g0 := _gems()
 	put(431.6, 15.0, 2.6)
 	f.face_direction(box.global_position - f.global_position)
@@ -1778,10 +1781,17 @@ func t_maiden_fight() -> void:
 			await fan()
 			await secs(0.7)
 	check(box.is_open, "mở được rương")
-	check(await until(func() -> bool: return lift.is_on, 8.0), "mở rương xong trụ cát mọc")
+	check(await until(func() -> bool: return stairs._plug.disabled, 8.0), "mở rương xong cát rút, lộ cầu thang")
+	await secs(0.6)
 	check(_gems() - g0 >= 8, "nhận Ngọc (%d)" % (_gems() - g0))
-	await walk(432.8, 18.6, 3.0, 0.3)
-	check(await until(func() -> bool: return f.global_position.x < 200.0 and f.is_on_floor() and not f.cinematic_lock, 6.0), "trụ cát đưa lên mặt đất")
+	await walk(427.0, 15.4, 3.0, 0.3)
+	await walk(427.0, 9.6, 2.0, 0.2)
+	check(await until(func() -> bool: return f.global_position.x < 240.0 and f.is_on_floor() and not f.cinematic_lock, 6.0), "đi lên cầu thang thì ra mặt đất, đầu đường vào sân Nhân Sư")
+	await secs(0.5)
+	var down := pb.get_node("CauThang_Xuong") as Node3D
+	check(f.is_on_floor() and f.global_position.distance_to(down.global_position) < 3.5, "  đứng ngay trước miệng cầu thang (%.1f; %.1f)" % [f.global_position.x, f.global_position.z])
+	await walk(down.global_position.x, down.global_position.z - 4.0, 2.0, 0.2)
+	check(await until(func() -> bool: return f.global_position.x > 400.0 and not f.cinematic_lock, 4.0), "  đi ngược xuống thì về lại mái đền")
 
 
 ## Luật: cát lún, cát đổ, mái gỗ, quái trên mái, nhánh phụ, không lọt ra ngoài
@@ -1803,10 +1813,17 @@ func t_mai2() -> void:
 		check(is_instance_valid(q[0]) and not q[0].is_dead() and _roof(q[4]).holds(q[0].global_position, 0.3), "%s lao đòn nhiều lần mà không tự rơi" % q[0].name)
 	put(297.0, 25.0, 2.6)
 	await secs(0.2)
-	e.global_position = Vector3(299.6, 2.7, 25.2)
-	f.face_direction(Vector3(1, 0, 0), true)
-	await fan()
-	check(await until(func() -> bool: return not is_instance_valid(e) or e.is_dead() or e.has_meta(&"sand_eaten"), 3.0) and sea.eaten >= 1, "quạt quái văng khỏi mái: cát nuốt, tính là hạ")
+	var fell := func() -> bool: return not is_instance_valid(e) or e.is_dead() or e.has_meta(&"sand_eaten")
+	for i in 3:                      # con bọ đang chạy: trượt thì đặt lại rồi quạt lại
+		if fell.call():
+			break
+		put(297.0, 25.0, 2.6)
+		await secs(0.45)             # đứng hẳn trên mái rồi mới vung: bấm lúc đang tiếp đất thì cú vung bị bỏ qua
+		e.global_position = Vector3(299.6, 2.7, 25.2)
+		f.face_direction(Vector3(1, 0, 0), true)
+		await fan()
+		await until(fell, 1.8)
+	check(fell.call() and sea.eaten >= 1, "quạt quái văng khỏi mái: cát nuốt, tính là hạ")
 	f.get_node("Health").set("immune", false)
 	for q: Node in foes.slice(1):
 		q.set_physics_process(false)
@@ -2061,8 +2078,8 @@ func t_khu6() -> void:
 	var e = k6.get_node("NhanSu")
 	var storm := k6.get_node("BaoVay")
 	var box := k6.get_node("Ruong")
-	var up: Node = _pb().get_node("Loc")
-	check(up.get_node(up.target_land).global_position.distance_to(lv.get_node("Gameplay/Checkpoints/Checkpoint_6").global_position) < 6.0 and up.arrive_text == "", "trụ cát mái đền đưa lên cạnh trụ hồi sinh khu 6")
+	var up: Node3D = _pb().get_node("CauThang_Xuong")
+	check(up.global_position.distance_to(Vector3(216, 0, 61)) < 5.0, "miệng cầu thang mái đền ở đầu đường dẫn vào sân")
 	check(e.display_name == "Nhân Sư" and e.max_hp > 100.0 and e._segs.is_empty() and e._bar_fill.visible and not e.is_in_group("boss"), "thanh máu liền trên đầu như quái thường, không phải thanh boss / ba vạch")
 	var off := 0.0
 	for i in 60:
@@ -2151,7 +2168,6 @@ func t_khu6b() -> void:
 	var k6 := _k6()
 	var e = k6.get_node("NhanSu")
 	var box := k6.get_node("Ruong")
-	var lift := k6.get_node("Loc_Tam")
 	put(196.0, 51.0)
 	f.switch_weapon(&"Sword")
 	await secs(0.5)
@@ -2197,10 +2213,8 @@ func t_khu6b() -> void:
 				await walk(196.0, 36.0, 3.0)
 	check(not is_instance_valid(e) or e.is_dead(), "hạ được Nhân Sư sau %d lượt, ~%.0f giây" % [opened, t])
 	check(opened >= 3 and opened <= 7 and e.wall_rounds == 2 if is_instance_valid(e) else walls == 2, "không quá nhanh cũng không quá lâu, lên tường đủ hai lần")
-	check(not lift.is_on, "chưa mở rương thì trụ cát chưa mọc")
 	await secs(4.5)
 	check(get_nodes_in_group("sand_storm").all(func(z: Node) -> bool: return z.name != "BaoVay"), "bão tan hẳn")
-	check(await walk(187.0, 36.4, 4.0) and await walk(180.0, 37.6, 4.0), "đi lại được ra chỗ từng là bão")
 	var g0 := _gems()
 	put(box.global_position.x + 0.2, box.global_position.z + 1.6)
 	f.face_direction(box.global_position - f.global_position, true)
@@ -2208,10 +2222,10 @@ func t_khu6b() -> void:
 		if not box.is_open:
 			await fan()
 			await secs(0.7)
-	check(box.is_open and await until(func() -> bool: return lift.is_on, 8.0), "mở rương xong trụ cát mọc")
-	check(_gems() - g0 == 10, "nhận 10 Ngọc (%d)" % (_gems() - g0))
-	await walk(lift.global_position.x, lift.global_position.z, 3.0, 0.3)
-	check(await until(func() -> bool: return f.global_position.x < 130.0 and f.is_on_floor() and not f.cinematic_lock, 6.0), "trụ cát tạm đưa về bờ khu 5")
+	await until(func() -> bool: return _gems() - g0 >= 10, 3.0)
+	check(box.is_open and _gems() - g0 == 10, "rương mở được, nhận 10 Ngọc (%d)" % (_gems() - g0))
+	check(await _walk_all([[189.0, 29.8], [177.0, 29.4], [167.0, 27.0], [158.6, 23.6], [151.0, 21.0]]), "bão tan: đi bộ một mạch theo đường lát ra khe núi phía tây (%.0f; %.0f)" % [f.global_position.x, f.global_position.z])
+	check(hp() == 100, "  không mất máu dọc đường")
 
 
 ## Cánh hứng gió: sóng vừa đập xong thì Quạt đẩy được Nhân Sư, trúng cột đá thì khuỵu lâu hơn; hụt cột thì nó đánh tiếp
@@ -2304,6 +2318,49 @@ func _k6_sail(e, dir: Vector3) -> bool:
 	f.face_direction(dir, true)
 	await secs(0.2)      # chờ chạm đất: đang rơi thì bấm chém không ra đòn
 	return ok
+
+
+func _walk_all(pts: Array) -> bool:
+	for q: Array in pts:
+		if not await walk(q[0], q[1], 5.0, 0.8):
+			return false
+	return true
+
+
+## Đường từ chỗ lên khỏi hầm tới sân, và đường ra bị bão chặn lúc chưa hạ Nhân Sư
+func t_khu6h() -> void:
+	var e = _k6().get_node("NhanSu")
+	var storm := _k6().get_node("BaoVay")
+	var land: Vector3 = _pb().get_node("CauThang_Xuong").spot(1.6)
+	var cp: Vector3 = lv.get_node("Gameplay/Checkpoints/Checkpoint_6").global_position
+	put(land.x, land.z)
+	await secs(0.4)
+	var g0 := _gems()
+	var t := 0.0
+	var inside := false
+	for q: Array in [[206.0, 63.0], [194.4, 61.6], [187.6, 56.4], [189.6, 50.0], [195.6, 44.8]]:
+		var from: Vector3 = f.global_position
+		check(await walk(q[0], q[1], 5.0, 0.8), "đi bộ theo đường lát tới (%.0f; %.0f)" % [q[0], q[1]])
+		t += from.distance_to(f.global_position)
+		inside = inside or storm.eye_out(f.global_position) > 0.0
+	check(t > 38.0 and t < 60.0, "đoạn đường vào dài %.0f m" % t)
+	check(not inside and hp() == 100, "  không vướng bão, không mất máu")
+	check(_gems() - g0 == 3, "  nhặt được 3 Ngọc dọc đường (%d)" % (_gems() - g0))
+	check(e.hp == e.max_hp and lv.respawn_position.distance_to(cp) < 4.0, "  qua trụ hồi sinh, nó tự lưu trước khi vào sân")
+	# chưa hạ Nhân Sư: đi ra lối tây thì bị thổi về
+	e.set_physics_process(false)
+	e.global_position.y -= 60.0
+	put(188.0, 30.0)
+	await secs(0.3)
+	steer(Vector2(-1, 0))
+	var far := 0.0
+	for i in 60 * 5:
+		await physics_frame
+		far = maxf(far, 188.0 - f.global_position.x)
+		if storm.blowing:
+			break
+	steer(Vector2.ZERO)
+	check(await until(func() -> bool: return not storm.blowing and storm.eye_out(f.global_position) < 0.5, 3.0) and far < 16.0 and hp() == 100, "chưa hạ Nhân Sư: đường phía tây bị bão chặn, thổi về sân (ra được %.0f m)" % far)
 
 
 ## Hai lần Nhân Sư bay lên tường bắc: không bỏ lỡ được, không đánh trúng được, tia cát nhắm vào Foxy, camera thấy cả hai

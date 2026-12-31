@@ -19,6 +19,7 @@ uniform vec3 foxy = vec3(0.0, -200.0, 0.0);
 // Mắt bão: khoảng lặng giữa bão. eye = tâm (x, z so với gốc dải, trục thế giới), bán kính x, z · lane = nửa bề rộng lối vào từ phía nam
 uniform vec4 eye = vec4(0.0);
 uniform float lane = 0.0;
+uniform float south = 1000.0;      // quá tâm mắt bão về phía nam bấy nhiêu mét thì hết bão
 uniform float strength = 1.0;       // 0 = bão đã tan
 
 /** Sâu trong bão bao nhiêu mét tính từ mép mắt bão (âm = đang ở khoảng lặng). q: x, z thế giới so với gốc dải */
@@ -27,6 +28,7 @@ float eye_out(vec2 q) {
 	q -= eye.xy;
 	float d = (length(q / eye.zw) - 1.0) * min(eye.z, eye.w);
 	if (q.y > 0.0) { d = min(d, abs(q.x) - lane); }
+	d = min(d, south - q.y);
 	return d;
 }
 

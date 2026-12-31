@@ -215,12 +215,16 @@ Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6
 - **Trụ cát lên mái cao:** đặt trên một tháp đá cụt nhô khỏi cát giữa hai nhà, cao vượt mái cao để thấy từ xa; nhảy sang là được đưa lên. Người dùng chê trụ cát đặt trên mái là vô lý; đã thử gió xanh ngọc thay cát nhưng nhìn không tự nhiên → giữ trụ cát.
 - **Cụm 3 – ba dòng cát** to nhỏ, trước sau khác nhau trên cùng một vách, đổ lần lượt trái → phải cách nhau 1 s, nhịp 4 s; giữa là một mái nhỏ và một mái gỗ mục (mọi mái đều đứng cố định – kiểu sập rồi mọc lại người dùng đã bỏ 31/12). Nhánh phụ: trụ cát (cũng trên tháp giữa hai nhà) lên mái cao có rương.
 - **Hang 1, 2, 3:** chỗ nghỉ, có trụ hồi sinh, không quái, không bẫy; hang 3 dài nhất, có bếp lửa, bình máu.
-- **Cụm 4 – cao trào:** mái đền lớn (cùng kiểu phế tích với các nhà, đá lát cũ lộ từng mảng giữa đất cát), hai đợt ba quái cách nhau 3 s → rương (8 Ngọc) → trụ cát.
+- **Cụm 4 – cao trào:** mái đền lớn (cùng kiểu phế tích với các nhà, đá lát cũ lộ từng mảng giữa đất cát), hai đợt ba quái cách nhau 3 s → rương (8 Ngọc) → cát lấp cầu thang rút xuống, theo cầu thang đá lên mặt đất (khu 6).
 - **Tạm:** khu sau chưa dựng nên trụ cát đưa về bờ khu 5.
 - **Code:** `Rooftop`, `SandSea`, `SandFalls` (`components/desert/`); hình nhà `ruin()` / `ruin_crack()`, vách cát tràn `fall_cliff()` trong `build_remake_kit.py` + `desert_ruin.gdshader`; bố cục `SEAS_B`, `SPURS_B`, `CAVES_B`, `ROOFS_B`, `FALLS_B` trong builder. Kiểm tra: `desert_remake_autotest.gd -- mai`, `-- mai2`.
 
 ### Khu 6. Sân Nhân Sư – bài 8 (đã dựng, 31/12)
-Tâm sân (196; 30), nằm ở mức 0, tách hẳn khu 3 và khu 5. Vào bằng trụ cát cuối mái đền: đáp ở (196; 51) cạnh trụ hồi sinh, đường lát đá dẫn lên bắc.
+Tâm sân (196; 30), nằm ở mức 0, tách hẳn khu 3 và khu 5.
+- **Đường vào (người dùng yêu cầu 31/12, "làm đường đi 1 đoạn"):** cuối hầm là cầu thang đá ở giữa mép bắc mái đền, cùng mẫu với hầm khu 4 (người dùng yêu cầu, thay trụ cát). Cát lấp bậc tới khi mở rương mái đền thì rút xuống. Lên tới miệng cầu thang (219; 61) ở góc đông nam, đi được cả hai chiều, từ đó đi ~50 m theo đường lát uốn
+  dưới chân vách (cột, bia, tượng, cờ ngọc lam ở mép bắc; 3 Ngọc dọc đường), qua trụ hồi sinh (186; 51) rồi mới vào sân. Không có quái: đoạn nghỉ trước tinh anh.
+- **Đường ra (31/12):** đường lát từ mép tây sân qua hai hàng cột, hai tượng canh, vào khe núi tới (150; 21). Lúc đánh nó nằm trong vành bão: không thấy, đi ra
+  thì bị thổi về. Hạ Nhân Sư → bão tan 3,5 s → đường lộ ra, đi tiếp ngay, không cổng khóa, không lia camera. Khu 7 nối tiếp từ cuối khe núi.
 Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai đã bỏ).
 - **Cảnh (làm lại 31/12, "sân đền tròn cũ của Nhân Sư"):** khoảng lặng ~28 × 27 m giữa **mắt bão** (`SandStormZone.eye`), chạy ra hướng nào cũng bị gió
   đẩy về, không mất máu. Lòng chảo quanh sân rộng 57 × 47 m để camera lùi xa cũng không thấy vách; cát tan trước khi tới chân vách (`WALL_GAP`).
@@ -242,7 +246,7 @@ Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai
 - **Model:** `build_remake_kit.py` (`court_*`, `statue_plinth`) → `tools/build_desert_court_props.gd`.
 - **Hướng dẫn (Destina, mỗi câu một lần):** sóng đầu tiên tới gần → "Bấm Space nhảy qua sóng cát!"; lần đầu tới gần lúc cánh xòe →
   "Bấm chuột trái quạt nó vào cột đá!" (tự cầm Quạt, đứng góc nào quạt cũng trúng một cột).
-- **Hạ xong:** bão tan hẳn, rương bạc mở được (10 Ngọc), mở rương thì trụ cát mọc. Khu 7 chưa dựng nên trụ cát này tạm đưa về bờ khu 5.
+- **Hạ xong:** bão tan hẳn, lộ đường ra phía tây; rương bạc mở được (10 Ngọc). Đã bỏ trụ cát tạm đưa về khu 5. Khu 7 chưa dựng nên cuối khe núi có tấm bia báo tạm (`BiaTam_HetDuong`).
 - **Đã bàn và bỏ (31/12):** ba bài né (sóng, bổ nhào, Quang Pháo sau trụ đá), ném khối cát để quạt phản, thanh máu boss – người dùng muốn đơn giản;
   cột nứt đổ đè, đụn cát lóa mắt, hố cát trước bệ, rũ từng cánh, vải quấn cánh, cánh làm khiên, bay rồi quạt rơi.
 
