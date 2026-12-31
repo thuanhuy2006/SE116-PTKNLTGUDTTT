@@ -279,7 +279,7 @@ size = Vector3(24, 6, 18)
 [sub_resource type="BoxShape3D" id="BoxShape3D_0dh04"]
 size = Vector3(17, 6, 19)
 
-[node name="DesertRemake" type="Node3D" unique_id=525130464 node_paths=PackedStringArray("player", "spawn_point")]
+[node name="DesertRemake" type="Node3D" unique_id=48879461 node_paths=PackedStringArray("player", "spawn_point")]
 script = ExtResource("1_5cltg")
 player = NodePath("Player")
 spawn_point = NodePath("SpawnPoint")
@@ -287,13 +287,13 @@ complete_message = ""
 bounds_min_y = -40.0
 save_progress = false
 
-[node name="Terrain" type="Node3D" parent="." unique_id=1717073127]
+[node name="Terrain" type="Node3D" parent="." unique_id=1475826640]
 script = ExtResource("2_cogd3")
 data = ExtResource("3_d078x")
 material = ExtResource("4_ml731")
 void_y = -13.0
 
-[node name="Terrain_NenXa" type="Node3D" parent="." unique_id=971191227]
+[node name="Terrain_NenXa" type="Node3D" parent="." unique_id=1466819855]
 visible = false
 script = ExtResource("2_cogd3")
 data = ExtResource("5_enann")
@@ -301,43 +301,43 @@ material = ExtResource("4_ml731")
 collision = false
 void_y = -13.0
 
-[node name="NenXa_BatTat" type="Node" parent="." unique_id=2105812513]
+[node name="NenXa_BatTat" type="Node" parent="." unique_id=1445230844]
 script = ExtResource("6_xqqlx")
 ground = NodePath("../Terrain_NenXa")
 
-[node name="Terrain_A" type="Node3D" parent="." unique_id=1686336436]
+[node name="Terrain_A" type="Node3D" parent="." unique_id=1047642413]
 script = ExtResource("2_cogd3")
 data = ExtResource("7_e4l3o")
 material = SubResource("ShaderMaterial_pd52m")
 void_y = -13.0
 
-[node name="BongToi_A" type="MeshInstance3D" parent="." unique_id=1398650780 groups=["no_highlight", "xray_ignore"]]
+[node name="BongToi_A" type="MeshInstance3D" parent="." unique_id=1915726408 groups=["no_highlight", "xray_ignore"]]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_qb1pb")
 
-[node name="Terrain_B1" type="Node3D" parent="." unique_id=1081243612]
+[node name="Terrain_B1" type="Node3D" parent="." unique_id=828288721]
 script = ExtResource("2_cogd3")
 data = ExtResource("13_n56jw")
 material = SubResource("ShaderMaterial_pd52m")
 void_y = -13.0
 
-[node name="BongToi_B1" type="MeshInstance3D" parent="." unique_id=1491529769 groups=["no_highlight", "xray_ignore"]]
+[node name="BongToi_B1" type="MeshInstance3D" parent="." unique_id=419999634 groups=["no_highlight", "xray_ignore"]]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_xvvfd")
 
-[node name="Terrain_B" type="Node3D" parent="." unique_id=1963447567]
+[node name="Terrain_B" type="Node3D" parent="." unique_id=802639724]
 script = ExtResource("2_cogd3")
 data = ExtResource("14_7ugnu")
 material = SubResource("ShaderMaterial_2dj0f")
 void_y = -13.0
 
-[node name="BongToi_B" type="MeshInstance3D" parent="." unique_id=1646246747 groups=["no_highlight", "xray_ignore"]]
+[node name="BongToi_B" type="MeshInstance3D" parent="." unique_id=2023983757 groups=["no_highlight", "xray_ignore"]]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_5340j")
 
-[node name="Environment" type="Node3D" parent="." unique_id=673981586]
+[node name="Environment" type="Node3D" parent="." unique_id=856150766]
 
-[node name="Sun" type="DirectionalLight3D" parent="Environment" unique_id=1649780925]
+[node name="Sun" type="DirectionalLight3D" parent="Environment" unique_id=1799330807]
 transform = Transform3D(0.81915206, 0.35312894, -0.45198444, 0, 0.7880108, 0.6156615, 0.57357645, -0.5043204, 0.64550066, 60, 65, 168)
 light_color = Color(1, 0.89, 0.7, 1)
 light_energy = 1.34
@@ -347,23 +347,23 @@ shadow_normal_bias = 2.6
 directional_shadow_mode = 1
 directional_shadow_max_distance = 38.0
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="Environment" unique_id=455548940]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Environment" unique_id=1560611282]
 environment = SubResource("Environment_vykug")
 
-[node name="DesertAmbience" type="Node3D" parent="Environment" unique_id=436463588 groups=["surface_only"]]
+[node name="DesertAmbience" type="Node3D" parent="Environment" unique_id=1000508340 groups=["surface_only"]]
 script = ExtResource("15_m8fve")
 tumbleweed_mesh = ExtResource("16_lrxm6")
 wind_dir = Vector3(-0.41945207, 0, 0.9077775)
 
-[node name="SandWind" type="Node" parent="Environment" unique_id=751179702]
+[node name="SandWind" type="Node" parent="Environment" unique_id=490855618]
 script = ExtResource("17_waip6")
 
-[node name="Underground" type="Node" parent="Environment" unique_id=927440196]
+[node name="Underground" type="Node" parent="Environment" unique_id=1346211257]
 script = ExtResource("18_xfddx")
 sun = NodePath("../Sun")
 cave_env = SubResource("Environment_1gbs3")
 
-[node name="LightShafts_A" type="Node3D" parent="Environment" unique_id=1863036169]
+[node name="LightShafts_A" type="Node3D" parent="Environment" unique_id=43944941]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 292, 0, 168.6)
 script = ExtResource("19_vbb27")
 count = 4
@@ -372,55 +372,55 @@ length = 17.0
 width_min = 0.9
 width_max = 1.9
 
-[node name="Glow_A1" type="OmniLight3D" parent="Environment" unique_id=1456162161]
+[node name="Glow_A1" type="OmniLight3D" parent="Environment" unique_id=1428986104]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 292, 4.5, 168.6)
 light_color = Color(1, 0.88, 0.64, 1)
 light_energy = 2.6
 omni_range = 9.0
 
-[node name="Glow_A2" type="OmniLight3D" parent="Environment" unique_id=836329798]
+[node name="Glow_A2" type="OmniLight3D" parent="Environment" unique_id=1393990187]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 305.2, 4.2, 168.3)
 light_color = Color(1, 0.9, 0.7, 1)
 light_energy = 1.8
 omni_range = 9.0
 
-[node name="Glow_B11" type="OmniLight3D" parent="Environment" unique_id=1515782224]
+[node name="Glow_B11" type="OmniLight3D" parent="Environment" unique_id=720881077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 295, 4.5, 99.4)
 light_color = Color(1, 0.88, 0.64, 1)
 light_energy = 2.6
 omni_range = 9.0
 
-[node name="Glow_B12" type="OmniLight3D" parent="Environment" unique_id=1789364766]
+[node name="Glow_B12" type="OmniLight3D" parent="Environment" unique_id=1646351287]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 361.2, 4.2, 101)
 light_color = Color(1, 0.9, 0.7, 1)
 light_energy = 1.8
 omni_range = 9.0
 
-[node name="Glow_B13" type="OmniLight3D" parent="Environment" unique_id=504550474]
+[node name="Glow_B13" type="OmniLight3D" parent="Environment" unique_id=535089382]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 320.5, 4.4, 101)
 light_color = Color(1, 0.88, 0.66, 1)
 light_energy = 1.7
 omni_range = 9.0
 
-[node name="Glow_B14" type="OmniLight3D" parent="Environment" unique_id=1906547097]
+[node name="Glow_B14" type="OmniLight3D" parent="Environment" unique_id=505731804]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 331, 4.6, 80.5)
 light_color = Color(1, 0.88, 0.66, 1)
 light_energy = 2.0
 omni_range = 11.0
 
-[node name="Glow_B15" type="OmniLight3D" parent="Environment" unique_id=55172446]
+[node name="Glow_B15" type="OmniLight3D" parent="Environment" unique_id=1031810569]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 352.4, 2.6, 79.4)
 light_color = Color(1, 0.72, 0.4, 1)
 light_energy = 2.6
 omni_range = 9.5
 
-[node name="Glow_B16" type="OmniLight3D" parent="Environment" unique_id=1449262306]
+[node name="Glow_B16" type="OmniLight3D" parent="Environment" unique_id=1202376923]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 352.6, 5, 101.5)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 2.0
 omni_range = 12.0
 
-[node name="LightShafts_B" type="Node3D" parent="Environment" unique_id=2082095381]
+[node name="LightShafts_B" type="Node3D" parent="Environment" unique_id=679054671]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 285.6, 0, 21.2)
 script = ExtResource("19_vbb27")
 count = 4
@@ -429,179 +429,179 @@ length = 17.0
 width_min = 0.9
 width_max = 1.9
 
-[node name="Glow_B1" type="OmniLight3D" parent="Environment" unique_id=767804710]
+[node name="Glow_B1" type="OmniLight3D" parent="Environment" unique_id=2039047442]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 285.6, 4.5, 21.2)
 light_color = Color(1, 0.88, 0.64, 1)
 light_energy = 2.6
 omni_range = 9.0
 
-[node name="Glow_B2" type="OmniLight3D" parent="Environment" unique_id=326253988]
+[node name="Glow_B2" type="OmniLight3D" parent="Environment" unique_id=90644795]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 432.8, 4.2, 18.6)
 light_color = Color(1, 0.9, 0.7, 1)
 light_energy = 1.8
 omni_range = 9.0
 
-[node name="Glow_B3" type="OmniLight3D" parent="Environment" unique_id=1894737364]
+[node name="Glow_B3" type="OmniLight3D" parent="Environment" unique_id=902018931]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 296.6, 6.2, 13.4)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.9
 omni_range = 11.5
 
-[node name="Glow_B4" type="OmniLight3D" parent="Environment" unique_id=1056138942]
+[node name="Glow_B4" type="OmniLight3D" parent="Environment" unique_id=2111627070]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 298, 6.2, 25.8)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.9
 omni_range = 11.5
 
-[node name="Glow_B5" type="OmniLight3D" parent="Environment" unique_id=212250551]
+[node name="Glow_B5" type="OmniLight3D" parent="Environment" unique_id=1862883993]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 312.6, 6.2, 26)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 2.0
 omni_range = 11.5
 
-[node name="Glow_B6" type="OmniLight3D" parent="Environment" unique_id=1244129019]
+[node name="Glow_B6" type="OmniLight3D" parent="Environment" unique_id=1405852386]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 327.4, 6.2, 24.8)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.9
 omni_range = 11.5
 
-[node name="Glow_B7" type="OmniLight3D" parent="Environment" unique_id=1688664493]
+[node name="Glow_B7" type="OmniLight3D" parent="Environment" unique_id=160881866]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 338.6, 6.2, 23)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.9
 omni_range = 11.5
 
-[node name="Glow_B8" type="OmniLight3D" parent="Environment" unique_id=339755373]
+[node name="Glow_B8" type="OmniLight3D" parent="Environment" unique_id=21055096]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 343.4, 9.6, 10)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.9
 omni_range = 11.5
 
-[node name="Glow_B9" type="OmniLight3D" parent="Environment" unique_id=13088258]
+[node name="Glow_B9" type="OmniLight3D" parent="Environment" unique_id=1149898838]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 328, 6.2, 35)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.6
 omni_range = 11.5
 
-[node name="Glow_B10" type="OmniLight3D" parent="Environment" unique_id=343992128]
+[node name="Glow_B10" type="OmniLight3D" parent="Environment" unique_id=1163765026]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 332.6, 7, 17)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 2.0
 omni_range = 11.5
 
-[node name="@OmniLight3D@2" type="OmniLight3D" parent="Environment" unique_id=759732443]
+[node name="@OmniLight3D@2" type="OmniLight3D" parent="Environment" unique_id=659285668]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 359.4, 6.2, 21.6)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.9
 omni_range = 11.5
 
-[node name="@OmniLight3D@3" type="OmniLight3D" parent="Environment" unique_id=218101280]
+[node name="@OmniLight3D@3" type="OmniLight3D" parent="Environment" unique_id=896718020]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 373.4, 6.2, 21.8)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 2.0
 omni_range = 11.5
 
-[node name="@OmniLight3D@4" type="OmniLight3D" parent="Environment" unique_id=26970142]
+[node name="@OmniLight3D@4" type="OmniLight3D" parent="Environment" unique_id=1967047891]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 372, 9.6, 8.6)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.8
 omni_range = 11.5
 
-[node name="@OmniLight3D@5" type="OmniLight3D" parent="Environment" unique_id=10233980]
+[node name="@OmniLight3D@5" type="OmniLight3D" parent="Environment" unique_id=1177771584]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 382.6, 6.2, 23)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.8
 omni_range = 11.5
 
-[node name="@OmniLight3D@6" type="OmniLight3D" parent="Environment" unique_id=2051091420]
+[node name="@OmniLight3D@6" type="OmniLight3D" parent="Environment" unique_id=465618476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 390.8, 6.2, 20.8)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.7
 omni_range = 11.5
 
-[node name="@OmniLight3D@7" type="OmniLight3D" parent="Environment" unique_id=2082981322]
+[node name="@OmniLight3D@7" type="OmniLight3D" parent="Environment" unique_id=32872963]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 386.6, 7, 16)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 2.0
 omni_range = 11.5
 
-[node name="Glow_B17" type="OmniLight3D" parent="Environment" unique_id=1245607154]
+[node name="Glow_B17" type="OmniLight3D" parent="Environment" unique_id=198779132]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 404.6, 6.2, 26)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 2.3
 omni_range = 11.5
 
-[node name="Glow_B18" type="OmniLight3D" parent="Environment" unique_id=2055166145]
+[node name="Glow_B18" type="OmniLight3D" parent="Environment" unique_id=1999799337]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 421.8, 6.2, 15)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 2.0
 omni_range = 11.5
 
-[node name="Glow_B19" type="OmniLight3D" parent="Environment" unique_id=401420539]
+[node name="Glow_B19" type="OmniLight3D" parent="Environment" unique_id=653905043]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 421.8, 6.2, 26)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.9
 omni_range = 11.5
 
-[node name="Glow_B20" type="OmniLight3D" parent="Environment" unique_id=975889671]
+[node name="Glow_B20" type="OmniLight3D" parent="Environment" unique_id=606632933]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 432.8, 6.2, 26)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.9
 omni_range = 11.5
 
-[node name="Glow_B21" type="OmniLight3D" parent="Environment" unique_id=1997569922]
+[node name="Glow_B21" type="OmniLight3D" parent="Environment" unique_id=114580101]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 285.6, 4, 32)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.2
 omni_range = 11.5
 
-[node name="Glow_B22" type="OmniLight3D" parent="Environment" unique_id=1473187477]
+[node name="Glow_B22" type="OmniLight3D" parent="Environment" unique_id=943335878]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 386, 4, 32)
 light_color = Color(1, 0.86, 0.62, 1)
 light_energy = 1.2
 omni_range = 11.5
 
-[node name="InvisibleWalls" type="StaticBody3D" parent="." unique_id=1809862938 groups=["bullet_pass_through"]]
+[node name="InvisibleWalls" type="StaticBody3D" parent="." unique_id=1907090309 groups=["bullet_pass_through"]]
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="InvisibleWalls" unique_id=1499912420]
+[node name="Shape" type="CollisionShape3D" parent="InvisibleWalls" unique_id=910587735]
 shape = SubResource("ConcavePolygonShape3D_xdi7r")
 
-[node name="Props" type="Node3D" parent="." unique_id=1585179249]
+[node name="Props" type="Node3D" parent="." unique_id=1888678703]
 
-[node name="Khu1_DoanBuon" type="Node3D" parent="Props" unique_id=128952065]
+[node name="Khu1_DoanBuon" type="Node3D" parent="Props" unique_id=1880276063]
 
-[node name="DesertSignpost_00" parent="Props/Khu1_DoanBuon" unique_id=882780338 instance=ExtResource("20_0vhp0")]
+[node name="DesertSignpost_00" parent="Props/Khu1_DoanBuon" unique_id=1992057359 instance=ExtResource("20_0vhp0")]
 transform = Transform3D(1.0806497, 0.07556639, 0.191013, -0.07673212, 1.0973206, 0, -0.1905477, -0.013324393, 1.0832886, -9, 1.2618603, 164.4)
 
-[node name="DesertWaymarkerBanner_01" parent="Props/Khu1_DoanBuon" unique_id=935422280 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_01" parent="Props/Khu1_DoanBuon" unique_id=634377187 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0322453, -0.054097686, 0.37622213, 0.057569556, 1.0984925, 0, -0.37570655, 0.019689947, 1.0336618, 11.4, 0.17653453, 162.6)
 
-[node name="DesertWaymarkerBanner_02" parent="Props/Khu1_DoanBuon" unique_id=1264090878 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_02" parent="Props/Khu1_DoanBuon" unique_id=1174147408 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0791663, 0.09441481, -0.191013, -0.095871314, 1.0958142, 0, 0.19028614, 0.016647879, 1.0832886, 43.6, -0.09475907, 164.2)
 
-[node name="DesertWaymarkerBanner_03" parent="Props/Khu1_DoanBuon" unique_id=423022665 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_03" parent="Props/Khu1_DoanBuon" unique_id=99856781 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0569382, 0.2635243, 0.15309042, -0.2661141, 1.0673254, 0, -0.14854299, -0.037035923, 1.0892949, 53, -0.13231958, 171.4)
 
 [node name="DesertCartBarrel_04" parent="Props/Khu1_DoanBuon" unique_id=1672104539 instance=ExtResource("22_ak2bs")]
 transform = Transform3D(-0.13507536, 0.20241195, 1.072746, 0.33661062, 1.035981, -0.15309042, -1.0384835, 0.30947182, -0.18915409, 60.4, -0.31202242, 164.2)
 
-[node name="DesertWaymarkerBanner_05" parent="Props/Khu1_DoanBuon" unique_id=2024028194 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_05" parent="Props/Khu1_DoanBuon" unique_id=1633342185 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0029577, 0.36504674, -0.2661141, -0.37622213, 1.0336618, 0, 0.25006545, 0.09101638, 1.0673254, 67, -0.19492227, 171.6)
 
-[node name="DesertWaymarkerBanner_06" parent="Props/Khu1_DoanBuon" unique_id=1862204366 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_06" parent="Props/Khu1_DoanBuon" unique_id=828510680 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0404313, 0.3380566, 0.114981316, -0.3399187, 1.0461622, 0, -0.10935373, -0.03553118, 1.0939741, 104, -0.16023436, 164.4)
 
-[node name="DesertWaymarkerBanner_07" parent="Props/Khu1_DoanBuon" unique_id=2012209568 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_07" parent="Props/Khu1_DoanBuon" unique_id=2023832012 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0524501, 0.22370517, -0.22870287, -0.22870287, 1.0759624, 0, 0.22370517, 0.047550004, 1.0759624, 114, -0.16247664, 171.6)
 
-[node name="DesertWaymarkerBanner_08" parent="Props/Khu1_DoanBuon" unique_id=1543802187 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_08" parent="Props/Khu1_DoanBuon" unique_id=709706239 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0791663, 0.09441481, 0.191013, -0.095871314, 1.0958142, 0, -0.19028614, -0.016647879, 1.0832886, 124.6, -0.106813416, 164.2)
 
 [node name="RuinPillar_09" parent="Props/Khu1_DoanBuon" unique_id=2123685658 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9702957, -0.2419219, 0, 0.2419219, 0.9702957, 0, 0, 0, 1, 128.6, -0.18936352, 173)
 
-[node name="Khu2_BaiXuong" type="Node3D" parent="Props" unique_id=78632278]
+[node name="Khu2_BaiXuong" type="Node3D" parent="Props" unique_id=1036191144]
 
 [node name="GiantRibcage_00" parent="Props/Khu2_BaiXuong" unique_id=1009645124 instance=ExtResource("24_e3n7d")]
 transform = Transform3D(0.8588214, 0, 0.045008924, 0, 0.86, 0, -0.045008924, 0, 0.8588214, 176.4, -0.108056925, 152.6)
@@ -612,10 +612,10 @@ transform = Transform3D(0.81231177, 0, 0.43191385, 0, 0.92, 0, -0.43191385, 0, 0
 [node name="GiantBonesLoose_02" parent="Props/Khu2_BaiXuong" unique_id=587271635 instance=ExtResource("26_sognu")]
 transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 142.6, 0.35053587, 161.4)
 
-[node name="GiantBonesLoose_03" parent="Props/Khu2_BaiXuong" unique_id=950346536 instance=ExtResource("26_sognu")]
+[node name="GiantBonesLoose_03" parent="Props/Khu2_BaiXuong" unique_id=296327969 instance=ExtResource("26_sognu")]
 transform = Transform3D(-0.4014874, 0, 0.8609924, 0, 0.95, 0, -0.8609924, 0, -0.4014874, 183.4, -0.016649429, 172.4)
 
-[node name="GiantBonesLoose_04" parent="Props/Khu2_BaiXuong" unique_id=1699088583 instance=ExtResource("26_sognu")]
+[node name="GiantBonesLoose_04" parent="Props/Khu2_BaiXuong" unique_id=1579475511 instance=ExtResource("26_sognu")]
 transform = Transform3D(0.68943995, 0, -0.5785088, 0, 0.9, 0, 0.5785088, 0, 0.68943995, 189.4, 0.11598684, 169.6)
 
 [node name="ArenaHornedSkull_05" parent="Props/Khu2_BaiXuong" unique_id=1554450488 instance=ExtResource("27_puh8o")]
@@ -624,51 +624,51 @@ transform = Transform3D(1.5407232, 0, 0.7184511, 0, 1.7, 0, -0.7184511, 0, 1.540
 [node name="DesertSkull_06" parent="Props/Khu2_BaiXuong" unique_id=1558779198 instance=ExtResource("28_h7wgs")]
 transform = Transform3D(0.8426489, 0, 0.70706636, 0, 1.1, 0, -0.70706636, 0, 0.8426489, 163.6, 1.5913049, 171.6)
 
-[node name="RuinPillar_07" parent="Props/Khu2_BaiXuong" unique_id=1789340122 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_07" parent="Props/Khu2_BaiXuong" unique_id=525999340 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9961947, -0.08715574, 0, 0.08715574, 0.9961947, 0, 0, 0, 1, 135.4, 0.088430054, 162.8)
 
-[node name="RuinPillar_08" parent="Props/Khu2_BaiXuong" unique_id=417958104 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_08" parent="Props/Khu2_BaiXuong" unique_id=2023679263 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.7544065, 0.13302222, 0.6427876, -0.17364818, 0.9848077, 0, -0.6330222, -0.11161889, 0.76604444, 142.4, -0.77383125, 159.6)
 
-[node name="RuinPillar_09" parent="Props/Khu2_BaiXuong" unique_id=1839226868 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_09" parent="Props/Khu2_BaiXuong" unique_id=1476601123 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9659258, 0.04048822, 0.25563255, 0, 0.98768836, -0.15643448, -0.25881904, 0.1511041, 0.9540337, 134.6, -1.1530682, 173.2)
 
-[node name="DesertHieroglyphStele_10" parent="Props/Khu2_BaiXuong" unique_id=201592207 instance=ExtResource("29_r338d")]
+[node name="DesertHieroglyphStele_10" parent="Props/Khu2_BaiXuong" unique_id=432807745 instance=ExtResource("29_r338d")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 147, 0.09566071, 158.9)
 
 [node name="DeadTree_11" parent="Props/Khu2_BaiXuong" unique_id=1265049126 instance=ExtResource("30_7d534")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 155.6, 6.1763763, 160.4)
 
-[node name="DeadTree_12" parent="Props/Khu2_BaiXuong" unique_id=1153310152 instance=ExtResource("30_7d534")]
+[node name="DeadTree_12" parent="Props/Khu2_BaiXuong" unique_id=1815760780 instance=ExtResource("30_7d534")]
 transform = Transform3D(0.4275252, 0, 1.1746157, 0, 1.25, 0, -1.1746157, 0, 0.4275252, 190.4, -0.034728598, 158.6)
 
 [node name="SandstoneBoulder_13" parent="Props/Khu2_BaiXuong" unique_id=1093248274 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.8426489, 0, 0.70706636, 0, 1.1, 0, -0.70706636, 0, 0.8426489, 192.6, 0.14252947, 161)
 
-[node name="SandstoneBoulder_14" parent="Props/Khu2_BaiXuong" unique_id=1598828241 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_14" parent="Props/Khu2_BaiXuong" unique_id=458122868 instance=ExtResource("31_50wlw")]
 transform = Transform3D(1.28025, 0, 0.22574262, 0, 1.3, 0, -0.22574262, 0, 1.28025, 178.8, -0.17978929, 150)
 
 [node name="PyramidSkeleton_15" parent="Props/Khu2_BaiXuong" unique_id=595484535 instance=ExtResource("32_ecsto")]
 transform = Transform3D(-0.9866772, 0, -0.35912114, 0, 1.05, 0, 0.35912114, 0, -0.9866772, 181, 0.012910411, 169.6)
 
-[node name="DesertWaymarkerBanner_16" parent="Props/Khu2_BaiXuong" unique_id=1239386949 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_16" parent="Props/Khu2_BaiXuong" unique_id=443528182 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0700681, -0.112468705, 0.22870287, 0.114981316, 1.0939741, 0, -0.22745003, 0.023905959, 1.0759624, 182.6, 0.20990352, 147.6)
 
-[node name="Khu3_VachTang" type="Node3D" parent="Props" unique_id=688551719]
+[node name="Khu3_VachTang" type="Node3D" parent="Props" unique_id=1063202871]
 
 [node name="DesertCartEmpty_00" parent="Props/Khu3_VachTang" unique_id=182707633 instance=ExtResource("33_2vvkb")]
 transform = Transform3D(0.94335705, 0.13258019, -0.55, -0.15309042, 1.0892949, 0, 0.54464746, 0.07654521, 0.95262796, 200, -0.12752971, 139.4)
 
-[node name="RuinPillar_01" parent="Props/Khu3_VachTang" unique_id=743559432 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_01" parent="Props/Khu3_VachTang" unique_id=1088858450 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9961947, -0.08715574, 0, 0.08715574, 0.9961947, 0, 0, 0, 1, 182.6, -0.072526, 137.6)
 
-[node name="SandstoneBoulder_02" parent="Props/Khu3_VachTang" unique_id=2023087475 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_02" parent="Props/Khu3_VachTang" unique_id=1139197303 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.68943995, 0, 0.5785088, 0, 0.9, 0, -0.5785088, 0, 0.68943995, 185.4, -0.17672645, 143.4)
 
-[node name="PyramidSkeleton_03" parent="Props/Khu3_VachTang" unique_id=2003883981 instance=ExtResource("32_ecsto")]
+[node name="PyramidSkeleton_03" parent="Props/Khu3_VachTang" unique_id=556522717 instance=ExtResource("32_ecsto")]
 transform = Transform3D(0.5249999, 0, 0.9093267, 0, 1.05, 0, -0.9093267, 0, 0.5249999, 198.6, 4.0587993, 121.4)
 
-[node name="RuinPillar_04" parent="Props/Khu3_VachTang" unique_id=923262911 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_04" parent="Props/Khu3_VachTang" unique_id=185780456 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9254165, 0.16317591, 0.34202012, -0.17364818, 0.9848077, 0, -0.33682406, -0.05939117, 0.9396926, 180.8, 3.3013148, 118)
 
 [node name="AncientWatchtower_05" parent="Props/Khu3_VachTang" unique_id=1875879675 instance=ExtResource("34_e4jol")]
@@ -677,7 +677,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 193.8, 8.227008, 95.6)
 [node name="DesertExtinguishedCampfire_06" parent="Props/Khu3_VachTang" unique_id=141560785 instance=ExtResource("35_f8nrc")]
 transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 181, 7.983312, 100.6)
 
-[node name="Khu4" type="Node3D" parent="Props" unique_id=1652735063]
+[node name="Khu4" type="Node3D" parent="Props" unique_id=77446916]
 
 [node name="DesertRuinedCrates_00" parent="Props/Khu4" unique_id=1588604357 instance=ExtResource("36_foc2a")]
 transform = Transform3D(-0.84871554, -0.14756078, -0.40050936, -0.13189238, 0.93846303, -0.066268645, 0.4059388, -0.0035990546, -0.8588951, 180.4, 7.8869705, 97.4)
@@ -685,22 +685,22 @@ transform = Transform3D(-0.84871554, -0.14756078, -0.40050936, -0.13189238, 0.93
 [node name="PyramidTorch_01" parent="Props/Khu4" unique_id=809927468 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 183.6, 8.004729, 100.6)
 
-[node name="PyramidTorch_02" parent="Props/Khu4" unique_id=1547355497 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_02" parent="Props/Khu4" unique_id=871296098 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 189.2, 7.99148, 100.6)
 
-[node name="DesertCartBarrel_03" parent="Props/Khu4" unique_id=2013515321 instance=ExtResource("22_ak2bs")]
+[node name="DesertCartBarrel_03" parent="Props/Khu4" unique_id=1397094229 instance=ExtResource("22_ak2bs")]
 transform = Transform3D(0.5517973, -0.04935159, 0.9503075, 0.22814576, 1.0733415, -0.07673212, -0.923834, 0.23559017, 0.5486602, 111.4, 11.871752, 79.6)
 
-[node name="DesertWaymarkerBanner_04" parent="Props/Khu4" unique_id=141968319 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_04" parent="Props/Khu4" unique_id=1485786243 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0866414, 0.075985365, -0.15309042, -0.07673212, 1.0973206, 0, 0.1527175, 0.010679048, 1.0892949, 99.6, 12.212097, 79.7)
 
-[node name="DesertWaymarkerBanner_05" parent="Props/Khu4" unique_id=1688299185 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_05" parent="Props/Khu4" unique_id=984295042 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(1.0806497, 0.07556639, 0.191013, -0.07673212, 1.0973206, 0, -0.1905477, -0.013324393, 1.0832886, 102.2, 12.19212, 50.2)
 
-[node name="DeadTree_06" parent="Props/Khu4" unique_id=746224556 instance=ExtResource("30_7d534")]
+[node name="DeadTree_06" parent="Props/Khu4" unique_id=266177833 instance=ExtResource("30_7d534")]
 transform = Transform3D(0.8809511, 0, 0.7392057, 0, 1.15, 0, -0.7392057, 0, 0.8809511, 114.4, 11.957959, 85.2)
 
-[node name="PhoNgam_A" type="Node3D" parent="Props" unique_id=723307170]
+[node name="PhoNgam_A" type="Node3D" parent="Props" unique_id=465602573]
 
 [node name="DesertGateTower_00" parent="Props/PhoNgam_A" unique_id=1054933566 instance=ExtResource("38_ogrg1")]
 transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 300.2, 0.42802742, 161.1)
@@ -711,120 +711,120 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 294.6, 0.050801262, 160.9)
 [node name="ArenaWallBrokenCorner_02" parent="Props/PhoNgam_A" unique_id=897602500 instance=ExtResource("40_t0kmf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 290.8, -0.5528054, 161)
 
-[node name="ArenaWallStraightEw_03" parent="Props/PhoNgam_A" unique_id=221159564 instance=ExtResource("39_ir4nq")]
+[node name="ArenaWallStraightEw_03" parent="Props/PhoNgam_A" unique_id=1140100553 instance=ExtResource("39_ir4nq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 305.8, 1.5857673, 160.9)
 
-[node name="ArenaWallStraightEw_04" parent="Props/PhoNgam_A" unique_id=2103230807 instance=ExtResource("39_ir4nq")]
+[node name="ArenaWallStraightEw_04" parent="Props/PhoNgam_A" unique_id=1785889173 instance=ExtResource("39_ir4nq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 308.5, -0.012227344, 160.9)
 
-[node name="PyramidTorch_05" parent="Props/PhoNgam_A" unique_id=1711914702 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_05" parent="Props/PhoNgam_A" unique_id=1699305702 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 295.6, -0.013957114, 162.4)
 
-[node name="PyramidTorch_06" parent="Props/PhoNgam_A" unique_id=1028667265 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_06" parent="Props/PhoNgam_A" unique_id=137591819 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 308.6, 0.3925573, 162.4)
 
-[node name="PyramidTorch_07" parent="Props/PhoNgam_A" unique_id=1792768494 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_07" parent="Props/PhoNgam_A" unique_id=1054318846 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 311, 0.6946751, 164)
 
-[node name="DesertAnubisStatue_08" parent="Props/PhoNgam_A" unique_id=44630115 instance=ExtResource("41_3eb6s")]
+[node name="DesertAnubisStatue_08" parent="Props/PhoNgam_A" unique_id=393537138 instance=ExtResource("41_3eb6s")]
 transform = Transform3D(-4.8082526e-08, 0, -1.1, 0, 1.1, 0, 1.1, 0, -4.8082526e-08, 311.6, 1.62307, 165.6)
 
-[node name="RuinPillar_09" parent="Props/PhoNgam_A" unique_id=132109221 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_09" parent="Props/PhoNgam_A" unique_id=1361975450 instance=ExtResource("23_y40f0")]
 transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 289, 0.40645167, 165.6)
 
-[node name="RuinPillar_10" parent="Props/PhoNgam_A" unique_id=1834794137 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_10" parent="Props/PhoNgam_A" unique_id=1810665013 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.8981313, -0.14225003, 0.525, 0.16425619, 1.0370728, 0, -0.5185364, 0.08212809, 0.9093266, 289.4, -1.3608302, 172)
 
-[node name="RuinPillar_11" parent="Props/PhoNgam_A" unique_id=17358355 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_11" parent="Props/PhoNgam_A" unique_id=1167058480 instance=ExtResource("23_y40f0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 303.4, -2.204466, 163.6)
 
-[node name="DesertRuinRelief_12" parent="Props/PhoNgam_A" unique_id=797769480 instance=ExtResource("42_jlsfo")]
+[node name="DesertRuinRelief_12" parent="Props/PhoNgam_A" unique_id=663101917 instance=ExtResource("42_jlsfo")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 309, 0.008715838, 174)
 
 [node name="DesertPotteryGroup_13" parent="Props/PhoNgam_A" unique_id=1311908255 instance=ExtResource("43_wo1gq")]
 transform = Transform3D(0.8426489, 0, 0.70706636, 0, 1.1, 0, -0.70706636, 0, 0.8426489, 297.4, -0.015006575, 162.7)
 
-[node name="DesertRuinedCrates_14" parent="Props/PhoNgam_A" unique_id=362010023 instance=ExtResource("36_foc2a")]
+[node name="DesertRuinedCrates_14" parent="Props/PhoNgam_A" unique_id=1984480707 instance=ExtResource("36_foc2a")]
 transform = Transform3D(-0.88486797, -0.20088321, -0.42030314, -0.17269692, 0.97941285, -0.104528464, 0.4326483, -0.019908838, -0.901343, 294.4, -0.078654826, 169.9)
 
-[node name="PyramidSkeleton_15" parent="Props/PhoNgam_A" unique_id=378363626 instance=ExtResource("32_ecsto")]
+[node name="PyramidSkeleton_15" parent="Props/PhoNgam_A" unique_id=1707341484 instance=ExtResource("32_ecsto")]
 transform = Transform3D(-0.76604444, 0, 0.64278764, 0, 1, 0, -0.64278764, 0, -0.76604444, 295.4, 0.03360567, 172.9)
 
-[node name="SandstoneBoulder_16" parent="Props/PhoNgam_A" unique_id=34107948 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_16" parent="Props/PhoNgam_A" unique_id=2046770189 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.84572333, 0, 0.3078181, 0, 0.9, 0, -0.3078181, 0, 0.84572333, 288.6, 0.19998203, 168.6)
 
-[node name="SandstoneBoulder_17" parent="Props/PhoNgam_A" unique_id=2002080368 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_17" parent="Props/PhoNgam_A" unique_id=1956947662 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.13891858, 0, 0.7878462, 0, 0.8, 0, -0.7878462, 0, 0.13891858, 311.2, 0.08045423, 172.8)
 
-[node name="Ham_B1" type="Node3D" parent="Props" unique_id=149437921]
+[node name="Ham_B1" type="Node3D" parent="Props" unique_id=44514410]
 
-[node name="ArenaWallStraightEw_00" parent="Props/Ham_B1" unique_id=897105814 instance=ExtResource("39_ir4nq")]
+[node name="ArenaWallStraightEw_00" parent="Props/Ham_B1" unique_id=2043810144 instance=ExtResource("39_ir4nq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 299.6, -1.2066545, 95.1)
 
-[node name="PyramidTorch_01" parent="Props/Ham_B1" unique_id=852109273 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_01" parent="Props/Ham_B1" unique_id=882171349 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 297.8, 0.089585416, 96.8)
 
-[node name="RuinPillar_02" parent="Props/Ham_B1" unique_id=1023186187 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_02" parent="Props/Ham_B1" unique_id=2000943313 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9945219, -0.104528464, 0, 0.104528464, 0.9945219, 0, 0, 0, 1, 292.8, -0.045659088, 101.6)
 
-[node name="DesertPotteryGroup_03" parent="Props/Ham_B1" unique_id=1087657669 instance=ExtResource("43_wo1gq")]
+[node name="DesertPotteryGroup_03" parent="Props/Ham_B1" unique_id=677900972 instance=ExtResource("43_wo1gq")]
 transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, 300.6, 0.13278303, 103.4)
 
-[node name="PyramidTorch_04" parent="Props/Ham_B1" unique_id=193260994 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_04" parent="Props/Ham_B1" unique_id=1812011479 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 308.4, 0.5280185, 99.5)
 
-[node name="ArenaWallStraightEw_05" parent="Props/Ham_B1" unique_id=855835376 instance=ExtResource("39_ir4nq")]
+[node name="ArenaWallStraightEw_05" parent="Props/Ham_B1" unique_id=702325583 instance=ExtResource("39_ir4nq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 316.4, -1.2058601, 95.9)
 
-[node name="PyramidTorch_06" parent="Props/Ham_B1" unique_id=1543542864 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_06" parent="Props/Ham_B1" unique_id=1518993816 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 319.4, 0.33712807, 97.2)
 
-[node name="RuinPillar_07" parent="Props/Ham_B1" unique_id=1800959258 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_07" parent="Props/Ham_B1" unique_id=492745117 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9945219, 0.104528464, 0, -0.104528464, 0.9945219, 0, 0, 0, 1, 317, -1.2942492, 97.6)
 
-[node name="RuinPillar_08" parent="Props/Ham_B1" unique_id=1979462367 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_08" parent="Props/Ham_B1" unique_id=209703829 instance=ExtResource("23_y40f0")]
 transform = Transform3D(1.2526779, -0.087595776, 0.725, 0.101146884, 1.446468, 0, -0.723234, 0.050573442, 1.2557368, 323.7, -0.92423844, 102)
 
-[node name="PyramidSkeleton_09" parent="Props/Ham_B1" unique_id=414247909 instance=ExtResource("32_ecsto")]
+[node name="PyramidSkeleton_09" parent="Props/Ham_B1" unique_id=194021931 instance=ExtResource("32_ecsto")]
 transform = Transform3D(-0.76604444, 0, 0.64278764, 0, 1, 0, -0.64278764, 0, -0.76604444, 317.4, 0.36088318, 104.8)
 
-[node name="PyramidTorch_10" parent="Props/Ham_B1" unique_id=1994112066 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_10" parent="Props/Ham_B1" unique_id=911394130 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 322.3, 0.58333814, 90.6)
 
-[node name="ArenaWallStraightEw_11" parent="Props/Ham_B1" unique_id=101110313 instance=ExtResource("39_ir4nq")]
+[node name="ArenaWallStraightEw_11" parent="Props/Ham_B1" unique_id=1326261921 instance=ExtResource("39_ir4nq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 325.4, -0.38425085, 73.3)
 
-[node name="ArenaWallStraightEw_12" parent="Props/Ham_B1" unique_id=221747363 instance=ExtResource("39_ir4nq")]
+[node name="ArenaWallStraightEw_12" parent="Props/Ham_B1" unique_id=506353793 instance=ExtResource("39_ir4nq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 331.4, -1.5541625, 73.3)
 
-[node name="ArenaWallBrokenCorner_13" parent="Props/Ham_B1" unique_id=96697530 instance=ExtResource("40_t0kmf")]
+[node name="ArenaWallBrokenCorner_13" parent="Props/Ham_B1" unique_id=309410602 instance=ExtResource("40_t0kmf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 338, -1.520805, 73.6)
 
-[node name="RuinPillar_14" parent="Props/Ham_B1" unique_id=1556633183 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_14" parent="Props/Ham_B1" unique_id=1221422620 instance=ExtResource("23_y40f0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 326.4, -0.20390105, 80.4)
 
-[node name="RuinPillar_15" parent="Props/Ham_B1" unique_id=1970823664 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_15" parent="Props/Ham_B1" unique_id=84452296 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, 332.6, -0.23222561, 80)
 
-[node name="RuinPillar_16" parent="Props/Ham_B1" unique_id=1391933848 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_16" parent="Props/Ham_B1" unique_id=1114524989 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.7585893, 0.10661279, 0.6427876, -0.1391731, 0.99026805, 0, -0.636532, -0.08945874, 0.76604444, 338.4, -1.2986765, 82.8)
 
-[node name="PyramidTorch_17" parent="Props/Ham_B1" unique_id=155865414 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_17" parent="Props/Ham_B1" unique_id=1601495552 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 328.4, 0.33814743, 74.9)
 
-[node name="PyramidTorch_18" parent="Props/Ham_B1" unique_id=429994895 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_18" parent="Props/Ham_B1" unique_id=201921683 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 335, 0.16902716, 74.9)
 
-[node name="DesertHieroglyphStele_19" parent="Props/Ham_B1" unique_id=863115722 instance=ExtResource("29_r338d")]
+[node name="DesertHieroglyphStele_19" parent="Props/Ham_B1" unique_id=457320834 instance=ExtResource("29_r338d")]
 transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, 322.6, -0.0649636, 75.4)
 
-[node name="DesertRuinedCrates_20" parent="Props/Ham_B1" unique_id=2109193059 instance=ExtResource("36_foc2a")]
+[node name="DesertRuinedCrates_20" parent="Props/Ham_B1" unique_id=518989086 instance=ExtResource("36_foc2a")]
 transform = Transform3D(-0.7963812, -0.18079488, -0.3782728, -0.15542722, 0.8814716, -0.09407561, 0.38938347, -0.017917953, -0.81120867, 336.6, 0.057993896, 85.4)
 
 [node name="PyramidSarcophagus_21" parent="Props/Ham_B1" unique_id=278530672 instance=ExtResource("44_50khg")]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 304.6, 0.03375751, 78.6)
 
-[node name="PyramidTorch_22" parent="Props/Ham_B1" unique_id=707768895 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_22" parent="Props/Ham_B1" unique_id=1199625916 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 309, 0.45429057, 76.4)
 
 [node name="PyramidCanopicJars_23" parent="Props/Ham_B1" unique_id=1268936058 instance=ExtResource("45_bwymb")]
@@ -833,137 +833,137 @@ transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 309.6, 0.43798262, 81.6
 [node name="TornTentSmall_24" parent="Props/Ham_B1" unique_id=1775197586 instance=ExtResource("46_qblmk")]
 transform = Transform3D(0.9355673, 0, -0.16496576, 0, 0.95, 0, 0.16496576, 0, 0.9355673, 354.9, 0.11355549, 75.5)
 
-[node name="DesertExtinguishedCampfire_25" parent="Props/Ham_B1" unique_id=1245274684 instance=ExtResource("35_f8nrc")]
+[node name="DesertExtinguishedCampfire_25" parent="Props/Ham_B1" unique_id=948336369 instance=ExtResource("35_f8nrc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 354.3, 0.015498039, 79)
 
 [node name="DesertSupplyPile_26" parent="Props/Ham_B1" unique_id=1417898972 instance=ExtResource("47_w25is")]
 transform = Transform3D(0.32491913, 0, -0.892708, 0, 0.95, 0, 0.892708, 0, 0.32491913, 356.9, 0.5680103, 77.4)
 
-[node name="PyramidSkeleton_27" parent="Props/Ham_B1" unique_id=1258217612 instance=ExtResource("32_ecsto")]
+[node name="PyramidSkeleton_27" parent="Props/Ham_B1" unique_id=784193899 instance=ExtResource("32_ecsto")]
 transform = Transform3D(0.54999995, 0, 0.952628, 0, 1.1, 0, -0.952628, 0, 0.54999995, 356.3, 0.21149267, 81.9)
 
-[node name="PyramidTorch_28" parent="Props/Ham_B1" unique_id=2052739187 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_28" parent="Props/Ham_B1" unique_id=1530819233 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 350.4, 0.62490624, 83.9)
 
-[node name="PyramidTorch_29" parent="Props/Ham_B1" unique_id=1837752297 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_29" parent="Props/Ham_B1" unique_id=1174120803 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 349.8, 0.10712475, 95.6)
 
-[node name="PyramidTorch_30" parent="Props/Ham_B1" unique_id=380737950 instance=ExtResource("37_dk6i2")]
+[node name="PyramidTorch_30" parent="Props/Ham_B1" unique_id=725678389 instance=ExtResource("37_dk6i2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 355.4, 0.09771448, 95.6)
 
-[node name="RuinPillar_31" parent="Props/Ham_B1" unique_id=714399315 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_31" parent="Props/Ham_B1" unique_id=1877619685 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9945219, -0.104528464, 0, 0.104528464, 0.9945219, 0, 0, 0, 1, 345.4, -1.3201863, 97.2)
 
-[node name="SandstoneBoulder_32" parent="Props/Ham_B1" unique_id=344972354 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_32" parent="Props/Ham_B1" unique_id=1117412362 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.7047695, 0, 0.2565151, 0, 0.75, 0, -0.2565151, 0, 0.7047695, 344, 0.30675635, 103.6)
 
-[node name="DesertPotteryGroup_33" parent="Props/Ham_B1" unique_id=1887164528 instance=ExtResource("43_wo1gq")]
+[node name="DesertPotteryGroup_33" parent="Props/Ham_B1" unique_id=1572530832 instance=ExtResource("43_wo1gq")]
 transform = Transform3D(0.8043466, 0, 0.67492694, 0, 1.05, 0, -0.67492694, 0, 0.8043466, 359.6, 0.19675529, 95.9)
 
-[node name="SandstoneBoulder_34" parent="Props/Ham_B1" unique_id=1999322297 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_34" parent="Props/Ham_B1" unique_id=1876037719 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.12155376, 0, 0.6893654, 0, 0.7, 0, -0.6893654, 0, 0.12155376, 363.4, 0.26681438, 97.2)
 
-[node name="PhoNgam_B" type="Node3D" parent="Props" unique_id=1860690837]
+[node name="PhoNgam_B" type="Node3D" parent="Props" unique_id=727382548]
 
 [node name="SandstoneArch_00" parent="Props/PhoNgam_B" unique_id=460890986 instance=ExtResource("48_1mmy8")]
 transform = Transform3D(0.7719843, -0.08113882, 0.19353752, 0.083622776, 0.7956175, 0, -0.19247732, 0.02023018, 0.7762366, 290.6, -1.639109, 9.2)
 
-[node name="RuinPillar_01" parent="Props/PhoNgam_B" unique_id=534835369 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_01" parent="Props/PhoNgam_B" unique_id=934237632 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.92956936, -0.14556387, 0.3386916, 0.1035112, 0.98484325, 0.1391731, -0.35381675, -0.09431268, 0.9305476, 286, -1.2774512, 12.4)
 
-[node name="SandstoneBoulder_02" parent="Props/PhoNgam_B" unique_id=950422444 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_02" parent="Props/PhoNgam_B" unique_id=1656616448 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, 293.6, -0.61009455, 7.4)
 
-[node name="RuinedHouseA_03" parent="Props/PhoNgam_B" unique_id=1274922711 instance=ExtResource("49_lkcxr")]
+[node name="RuinedHouseA_03" parent="Props/PhoNgam_B" unique_id=1966623546 instance=ExtResource("49_lkcxr")]
 transform = Transform3D(0.9248361, -0.07092902, 0.37369406, 0.10427384, 0.99209934, -0.06975647, -0.36579385, 0.10347982, 0.9249253, 288.6, -4.325701, 33)
 
-[node name="RuinPillar_04" parent="Props/PhoNgam_B" unique_id=756034759 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_04" parent="Props/PhoNgam_B" unique_id=1591474933 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.8205526, 0.20730841, 0.30613184, -0.18609546, 0.8755103, -0.09407561, -0.3194714, 0.02247138, 0.8410904, 293.2, -1.5482303, 33.6)
 
-[node name="RuinPillar_05" parent="Props/PhoNgam_B" unique_id=906510900 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_05" parent="Props/PhoNgam_B" unique_id=372473589 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.6476761, -0.010164574, 0.761848, 0.1384107, 0.98484325, -0.104528464, -0.7492383, 0.17314851, 0.6392664, 320.6, -1.1909376, 17.4)
 
-[node name="SandstoneBoulder_06" parent="Props/PhoNgam_B" unique_id=2055363196 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_06" parent="Props/PhoNgam_B" unique_id=319200037 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.8693332, 0, 0.23293713, 0, 0.9, 0, -0.23293713, 0, 0.8693332, 322.6, -0.65739226, 16.4)
 
-[node name="RuinedHouseB_07" parent="Props/PhoNgam_B" unique_id=884726914 instance=ExtResource("50_uvo1n")]
+[node name="RuinedHouseB_07" parent="Props/PhoNgam_B" unique_id=768437061 instance=ExtResource("50_uvo1n")]
 transform = Transform3D(0.96660346, 0.08456684, -0.2419219, -0.08715574, 0.9961947, 0, 0.24100132, 0.021084882, 0.9702957, 343.6, -4.352082, 31)
 
-[node name="RuinPillar_08" parent="Props/PhoNgam_B" unique_id=759030402 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_08" parent="Props/PhoNgam_B" unique_id=562294701 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9781476, -0.2079117, 0, 0.20712054, 0.9744255, 0.08715574, -0.018120697, -0.085251175, 0.9961947, 339, -1.6358622, 32.4)
 
-[node name="SandstoneBoulder_09" parent="Props/PhoNgam_B" unique_id=21133924 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_09" parent="Props/PhoNgam_B" unique_id=236959489 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.34202015, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, 0.34202015, 348.4, -0.5162359, 25.8)
 
-[node name="RuinedHouseA_10" parent="Props/PhoNgam_B" unique_id=1437625326 instance=ExtResource("49_lkcxr")]
+[node name="RuinedHouseA_10" parent="Props/PhoNgam_B" unique_id=111878828 instance=ExtResource("49_lkcxr")]
 transform = Transform3D(0.9361168, -0.081899606, -0.34202012, 0.08715574, 0.9961947, 0, 0.34071866, -0.029809017, 0.9396926, 389.4, -4.3383107, 31)
 
-[node name="RuinPillar_11" parent="Props/PhoNgam_B" unique_id=1051675336 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_11" parent="Props/PhoNgam_B" unique_id=863544095 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.32260236, 0.14004654, 0.9361168, -0.1729874, 0.98106027, -0.08715574, -0.93059283, -0.13381976, 0.34071866, 385.2, -1.339431, 31.6)
 
-[node name="SandstoneBoulder_12" parent="Props/PhoNgam_B" unique_id=1975905696 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_12" parent="Props/PhoNgam_B" unique_id=643882853 instance=ExtResource("31_50wlw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 366.4, -0.6635733, 29.8)
 
-[node name="RuinPillar_13" parent="Props/PhoNgam_B" unique_id=386988060 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_13" parent="Props/PhoNgam_B" unique_id=507780975 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.9945219, -0.104528464, 0, 0.1035112, 0.98484325, -0.1391731, 0.014547551, 0.1384107, 0.99026805, 414.8, -1.3543253, 31.4)
 
-[node name="SandstoneBoulder_14" parent="Props/PhoNgam_B" unique_id=2111097628 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_14" parent="Props/PhoNgam_B" unique_id=1523802645 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, 417.4, -0.6345103, 33)
 
-[node name="SandstoneBoulder_15" parent="Props/PhoNgam_B" unique_id=1436596327 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_15" parent="Props/PhoNgam_B" unique_id=1617117988 instance=ExtResource("31_50wlw")]
 transform = Transform3D(0.91925335, 0, 0.77134514, 0, 1.2, 0, -0.77134514, 0, 0.91925335, 440.6, -0.63690054, 10.4)
 
-[node name="DesertPotteryGroup_16" parent="Props/PhoNgam_B" unique_id=1254675512 instance=ExtResource("43_wo1gq")]
+[node name="DesertPotteryGroup_16" parent="Props/PhoNgam_B" unique_id=1993517772 instance=ExtResource("43_wo1gq")]
 transform = Transform3D(0.68943995, 0, 0.5785088, 0, 0.9, 0, -0.5785088, 0, 0.68943995, 282.8, 2.6, 22.8)
 
-[node name="DesertSupplyPile_17" parent="Props/PhoNgam_B" unique_id=281649147 instance=ExtResource("47_w25is")]
+[node name="DesertSupplyPile_17" parent="Props/PhoNgam_B" unique_id=2051955969 instance=ExtResource("47_w25is")]
 transform = Transform3D(-0.7361216, 0, 0.42500007, 0, 0.85, 0, -0.42500007, 0, -0.7361216, 300, 2.6, 23.2)
 
-[node name="DesertPotteryGroup_18" parent="Props/PhoNgam_B" unique_id=1637131617 instance=ExtResource("43_wo1gq")]
+[node name="DesertPotteryGroup_18" parent="Props/PhoNgam_B" unique_id=1721199298 instance=ExtResource("43_wo1gq")]
 transform = Transform3D(-0.15628336, 0, 0.8863269, 0, 0.9, 0, -0.8863269, 0, -0.15628336, 329.4, 2.6, 22.4)
 
-[node name="DesertRuinedCrates_19" parent="Props/PhoNgam_B" unique_id=1580339991 instance=ExtResource("36_foc2a")]
+[node name="DesertRuinedCrates_19" parent="Props/PhoNgam_B" unique_id=712926759 instance=ExtResource("36_foc2a")]
 transform = Transform3D(0.13891858, 0, 0.7878462, 0, 0.8, 0, -0.7878462, 0, 0.13891858, 346, 6.85, 7.4)
 
-[node name="DesertWaymarkerBanner_20" parent="Props/PhoNgam_B" unique_id=213314277 instance=ExtResource("21_4bjyx")]
+[node name="DesertWaymarkerBanner_20" parent="Props/PhoNgam_B" unique_id=1449610673 instance=ExtResource("21_4bjyx")]
 transform = Transform3D(0.9824088, 0.068696715, 0.17364818, -0.06975647, 0.9975641, 0, -0.17322518, -0.012113084, 0.9848077, 325.9, 2.6, 36.6)
 
-[node name="DesertPotteryGroup_21" parent="Props/PhoNgam_B" unique_id=839101920 instance=ExtResource("43_wo1gq")]
+[node name="DesertPotteryGroup_21" parent="Props/PhoNgam_B" unique_id=135271027 instance=ExtResource("43_wo1gq")]
 transform = Transform3D(0.8863269, 0, 0.15628336, 0, 0.9, 0, -0.15628336, 0, 0.8863269, 373, 6.9, 9.8)
 
-[node name="RuinPillar_22" parent="Props/PhoNgam_B" unique_id=1004441930 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_22" parent="Props/PhoNgam_B" unique_id=1943973146 instance=ExtResource("23_y40f0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 419.2, 2.6, 15.4)
 
-[node name="RuinPillar_23" parent="Props/PhoNgam_B" unique_id=1705348988 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_23" parent="Props/PhoNgam_B" unique_id=1143014198 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, 421.8, 1.8, 11.8)
 
-[node name="RuinPillar_24" parent="Props/PhoNgam_B" unique_id=755365557 instance=ExtResource("23_y40f0")]
+[node name="RuinPillar_24" parent="Props/PhoNgam_B" unique_id=265224944 instance=ExtResource("23_y40f0")]
 transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 434.8, 2.1, 25)
 
-[node name="SandstoneBoulder_25" parent="Props/PhoNgam_B" unique_id=839883326 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_25" parent="Props/PhoNgam_B" unique_id=821732330 instance=ExtResource("31_50wlw")]
 transform = Transform3D(1.0806465, 0, 0.39332312, 0, 1.15, 0, -0.39332312, 0, 1.0806465, 422.8, 2.35, 15.6)
 
-[node name="SandstoneBoulder_26" parent="Props/PhoNgam_B" unique_id=1852890680 instance=ExtResource("31_50wlw")]
+[node name="SandstoneBoulder_26" parent="Props/PhoNgam_B" unique_id=1514834648 instance=ExtResource("31_50wlw")]
 transform = Transform3D(-0.39332312, 0, 1.0806465, 0, 1.15, 0, -1.0806465, 0, -0.39332312, 429.6, 2.35, 24.6)
 
-[node name="DesertRuinedCrates_27" parent="Props/PhoNgam_B" unique_id=1181922942 instance=ExtResource("36_foc2a")]
+[node name="DesertRuinedCrates_27" parent="Props/PhoNgam_B" unique_id=365759286 instance=ExtResource("36_foc2a")]
 transform = Transform3D(-0.7987387, 0, -0.29071712, 0, 0.85, 0, 0.29071712, 0, -0.7987387, 314.4, 2.4886165, 28.6)
 
-[node name="DesertSupplyPile_28" parent="Props/PhoNgam_B" unique_id=285553504 instance=ExtResource("47_w25is")]
+[node name="DesertSupplyPile_28" parent="Props/PhoNgam_B" unique_id=1462137268 instance=ExtResource("47_w25is")]
 transform = Transform3D(0.44999996, 0, -0.7794229, 0, 0.9, 0, 0.7794229, 0, 0.44999996, 408.2, 2.7735074, 22.9)
 
-[node name="DesertExtinguishedCampfire_29" parent="Props/PhoNgam_B" unique_id=508924141 instance=ExtResource("35_f8nrc")]
+[node name="DesertExtinguishedCampfire_29" parent="Props/PhoNgam_B" unique_id=492822935 instance=ExtResource("35_f8nrc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 406.2, 2.586572, 24)
 
-[node name="DesertRuinedCrates_30" parent="Props/PhoNgam_B" unique_id=887265786 instance=ExtResource("36_foc2a")]
+[node name="DesertRuinedCrates_30" parent="Props/PhoNgam_B" unique_id=1155775216 instance=ExtResource("36_foc2a")]
 transform = Transform3D(0.44999996, 0, 0.7794229, 0, 0.9, 0, -0.7794229, 0, 0.44999996, 402.4, 2.8168354, 29.4)
 
-[node name="SpawnPoint" type="Marker3D" parent="." unique_id=623651067]
+[node name="SpawnPoint" type="Marker3D" parent="." unique_id=1361549805]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 0.3238019, 170.4)
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=1591032701]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=944863801]
 
-[node name="GameHud" parent="HUD" unique_id=1064880267 instance=ExtResource("51_0dyoc")]
+[node name="GameHud" parent="HUD" unique_id=2048204927 instance=ExtResource("51_0dyoc")]
 
 [node name="Player" parent="." unique_id=380979789 instance=ExtResource("52_shx38")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 0.3238019, 170.4)
@@ -971,22 +971,22 @@ show_passive_hud = false
 max_health = 100
 base_movement_speed = 9.0
 
-[node name="HudHost" type="Node" parent="." unique_id=6657695 node_paths=PackedStringArray("hud", "player")]
+[node name="HudHost" type="Node" parent="." unique_id=2015758946 node_paths=PackedStringArray("hud", "player")]
 script = ExtResource("53_aw3tx")
 hud = NodePath("../HUD/GameHud")
 player = NodePath("../Player")
 
-[node name="Gameplay" type="Node3D" parent="." unique_id=845440854]
+[node name="Gameplay" type="Node3D" parent="." unique_id=1135111980]
 
-[node name="FreshStart" type="Node" parent="Gameplay" unique_id=464287947]
+[node name="FreshStart" type="Node" parent="Gameplay" unique_id=1044954527]
 script = ExtResource("54_r503l")
 
-[node name="PhoNgam_A" type="Node3D" parent="Gameplay" unique_id=297766141]
+[node name="PhoNgam_A" type="Node3D" parent="Gameplay" unique_id=620909187]
 
-[node name="ChoRoi" type="Marker3D" parent="Gameplay/PhoNgam_A" unique_id=895691989]
+[node name="ChoRoi" type="Marker3D" parent="Gameplay/PhoNgam_A" unique_id=1808563064]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 292, 0.7759401, 168.6)
 
-[node name="Loc_LenKhu2" type="Node3D" parent="Gameplay/PhoNgam_A" unique_id=1071786837]
+[node name="Loc_LenKhu2" type="Node3D" parent="Gameplay/PhoNgam_A" unique_id=1218668900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 305.2, 0, 168.3)
 script = ExtResource("55_p0x0t")
 chest = NodePath("../Ruong")
@@ -998,27 +998,27 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 301, 0.0065655396, 165.6)
 amber = 10
 heal = false
 
-[node name="ChoDap_K2" type="Marker3D" parent="Gameplay" unique_id=935327798]
+[node name="ChoDap_K2" type="Marker3D" parent="Gameplay" unique_id=763449680]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 143.6, 0.058511466, 169.2)
 
-[node name="MiengGieng_K2" type="Marker3D" parent="Gameplay" unique_id=9861063]
+[node name="MiengGieng_K2" type="Marker3D" parent="Gameplay" unique_id=159949263]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138.5, 0, 168)
 
-[node name="Khu1" type="Node3D" parent="Gameplay" unique_id=348708428]
+[node name="Khu1" type="Node3D" parent="Gameplay" unique_id=84285378]
 
-[node name="Arena_K1" type="Area3D" parent="Gameplay/Khu1" unique_id=1129503129]
+[node name="Arena_K1" type="Area3D" parent="Gameplay/Khu1" unique_id=1586790997]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, 168)
 script = ExtResource("57_a70j1")
 title = "Bãi cát lún"
 close_delay = 0.0
 
-[node name="Vung" type="CollisionShape3D" parent="Gameplay/Khu1/Arena_K1" unique_id=977544127]
+[node name="Vung" type="CollisionShape3D" parent="Gameplay/Khu1/Arena_K1" unique_id=929597310]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("BoxShape3D_i257w")
 
-[node name="Wave1" type="Node3D" parent="Gameplay/Khu1/Arena_K1" unique_id=13902190]
+[node name="Wave1" type="Node3D" parent="Gameplay/Khu1/Arena_K1" unique_id=457862272]
 
-[node name="Scarab_1" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave1" unique_id=1979684183]
+[node name="Scarab_1" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave1" unique_id=1549417380]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.7, 0.05, -1.4)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1033,7 +1033,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave1" unique_id=1866894567]
+[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave1" unique_id=1660168672]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0.05, -4)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1048,7 +1048,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave1" unique_id=798871675]
+[node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave1" unique_id=1302572141]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.05, 5.4)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1063,9 +1063,9 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Wave2" type="Node3D" parent="Gameplay/Khu1/Arena_K1" unique_id=44005723]
+[node name="Wave2" type="Node3D" parent="Gameplay/Khu1/Arena_K1" unique_id=1501571867]
 
-[node name="SandViper_1" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave2" unique_id=568364274]
+[node name="SandViper_1" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave2" unique_id=1622146592]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4, 0.05, 2)
 script = ExtResource("59_japvg")
 camo = false
@@ -1085,7 +1085,7 @@ role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="SandViper_2" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave2" unique_id=1703669344]
+[node name="SandViper_2" type="CharacterBody3D" parent="Gameplay/Khu1/Arena_K1/Wave2" unique_id=1073524547]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 0.05, -4.8)
 script = ExtResource("59_japvg")
 camo = false
@@ -1105,7 +1105,7 @@ role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="BaiLun" type="Node3D" parent="Gameplay/Khu1" unique_id=1270445577]
+[node name="BaiLun" type="Node3D" parent="Gameplay/Khu1" unique_id=205138498]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, 168)
 script = ExtResource("60_b1782")
 arena = NodePath("../Arena_K1")
@@ -1113,33 +1113,33 @@ target = NodePath("../../PhoNgam_A/ChoRoi")
 storm = NodePath("../DaiBao_1")
 sinkers = Array[NodePath]([NodePath("../Go_1"), NodePath("../Go_2")])
 
-[node name="Go_1" type="StaticBody3D" parent="Gameplay/Khu1" unique_id=1195430424]
+[node name="Go_1" type="StaticBody3D" parent="Gameplay/Khu1" unique_id=1895070775]
 transform = Transform3D(-0.8660254, 0, 0.50000006, 0, 1, 0, -0.50000006, 0, -0.8660254, 31.2, 0, 170.2)
 script = ExtResource("61_6njpb")
 mound = true
 
-[node name="Go_2" type="StaticBody3D" parent="Gameplay/Khu1" unique_id=1776489247]
+[node name="Go_2" type="StaticBody3D" parent="Gameplay/Khu1" unique_id=1809992942]
 transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, 20.6, 0, 164.6)
 script = ExtResource("61_6njpb")
 mound = true
 
-[node name="XuongRong_1" type="StaticBody3D" parent="Gameplay/Khu1" unique_id=193724421]
+[node name="XuongRong_1" type="StaticBody3D" parent="Gameplay/Khu1" unique_id=279267428]
 transform = Transform3D(-0.9396926, 0, -0.34202015, 0, 1, 0, 0.34202015, 0, -0.9396926, 38.8, 0, 162.6)
 script = ExtResource("61_6njpb")
 
-[node name="XuongRong_2" type="StaticBody3D" parent="Gameplay/Khu1" unique_id=1617601579]
+[node name="XuongRong_2" type="StaticBody3D" parent="Gameplay/Khu1" unique_id=1580545962]
 transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, 38.8, 0, 173.6)
 script = ExtResource("61_6njpb")
 size = 0.95
 
-[node name="DaiBao_1" type="Node3D" parent="Gameplay/Khu1" unique_id=384104675]
+[node name="DaiBao_1" type="Node3D" parent="Gameplay/Khu1" unique_id=1084434086]
 transform = Transform3D(0.9077775, 0, -0.4194521, 0, 1, 0, 0.4194521, 0, 0.9077775, 66, 0, 167)
 script = ExtResource("62_q5tca")
 size = Vector2(38, 50)
 grains = 900
 soft = 8.0
 
-[node name="GioLatCat" type="Node3D" parent="Gameplay/Khu1" unique_id=1410261587]
+[node name="GioLatCat" type="Node3D" parent="Gameplay/Khu1" unique_id=353387563]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, 168)
 script = ExtResource("63_dy2ld")
 storm = NodePath("../DaiBao_1")
@@ -1148,9 +1148,9 @@ lesson_rock = NodePath("../Go_2")
 rocks = Array[NodePath]([NodePath("../Go_2"), NodePath("../Go_1")])
 land = Vector2(0.7, -0.6)
 
-[node name="Khu2" type="Node3D" parent="Gameplay" unique_id=186442365]
+[node name="Khu2" type="Node3D" parent="Gameplay" unique_id=285049339]
 
-[node name="Gieng_XuongA" type="Node3D" parent="Gameplay/Khu2" unique_id=1220796655]
+[node name="Gieng_XuongA" type="Node3D" parent="Gameplay/Khu2" unique_id=687493471]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138.5, 0, 168)
 script = ExtResource("64_h5amu")
 kind = 1
@@ -1158,42 +1158,42 @@ radius = 2.0
 depth = 3.0
 target = NodePath("../../PhoNgam_A/ChoRoi")
 
-[node name="Pit_K2a" type="Node3D" parent="Gameplay/Khu2" unique_id=272549736]
+[node name="Pit_K2a" type="Node3D" parent="Gameplay/Khu2" unique_id=626619159]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 149.5, 0, 164)
 script = ExtResource("64_h5amu")
 radius = 2.4
 
-[node name="Pit_K2b_TayNam" type="Node3D" parent="Gameplay/Khu2" unique_id=1324583578]
+[node name="Pit_K2b_TayNam" type="Node3D" parent="Gameplay/Khu2" unique_id=1536082408]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 169.5, 0, 170)
 script = ExtResource("64_h5amu")
 depth = 1.35
 
-[node name="Pit_K2b_Dong" type="Node3D" parent="Gameplay/Khu2" unique_id=1518722161]
+[node name="Pit_K2b_Dong" type="Node3D" parent="Gameplay/Khu2" unique_id=20790955]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187, 0, 165.5)
 script = ExtResource("64_h5amu")
 depth = 1.35
 
-[node name="Pit_K2b_Bac" type="Node3D" parent="Gameplay/Khu2" unique_id=1436548451]
+[node name="Pit_K2b_Bac" type="Node3D" parent="Gameplay/Khu2" unique_id=1401228209]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 175.5, 0, 157.2)
 script = ExtResource("64_h5amu")
 radius = 2.3
 depth = 1.25
 
-[node name="DaiBao_K2" type="Node3D" parent="Gameplay/Khu2" unique_id=666034047]
+[node name="DaiBao_K2" type="Node3D" parent="Gameplay/Khu2" unique_id=1231500035]
 transform = Transform3D(0.9077775, 0, -0.4194521, 0, 1, 0, 0.4194521, 0, 0.9077775, 107, 0, 167)
 script = ExtResource("62_q5tca")
 size = Vector2(38, 50)
 grains = 900
 soft = 8.0
 
-[node name="BaiHoc_HoCat" type="Node3D" parent="Gameplay/Khu2" unique_id=476772482]
+[node name="BaiHoc_HoCat" type="Node3D" parent="Gameplay/Khu2" unique_id=1832576883]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 149.5, 0, 164)
 script = ExtResource("65_umxpx")
 pit = NodePath("../Pit_K2a")
 
-[node name="Quai" type="Node3D" parent="Gameplay/Khu2" unique_id=794274850]
+[node name="Quai" type="Node3D" parent="Gameplay/Khu2" unique_id=675228154]
 
-[node name="Scarab_1" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=1178607167]
+[node name="Scarab_1" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=132654018]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 176.4, 0.025023812, 163.4)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1209,7 +1209,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=1314533910]
+[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=1942433881]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 181.4, 0.03894993, 161)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1225,7 +1225,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=1655825105]
+[node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=1408371022]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 177.6, 0.08575507, 168.4)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1241,7 +1241,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="SandViper_4" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=1501059953]
+[node name="SandViper_4" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=978194157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 182.4, 0.037545037, 158.4)
 script = ExtResource("59_japvg")
 camo = false
@@ -1261,7 +1261,7 @@ role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="SandViper_5" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=602487629]
+[node name="SandViper_5" type="CharacterBody3D" parent="Gameplay/Khu2/Quai" unique_id=333423874]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 182, 0.027732365, 170.6)
 script = ExtResource("59_japvg")
 camo = false
@@ -1281,63 +1281,63 @@ role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="Ruong_BaiXuong" parent="Gameplay/Khu2" unique_id=2122942402 instance=ExtResource("56_v058n")]
+[node name="Ruong_BaiXuong" parent="Gameplay/Khu2" unique_id=979938055 instance=ExtResource("56_v058n")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 195.8, 0.023288554, 134.8)
 amber = 14
 magnet = true
 heal = false
 
-[node name="Khu3" type="Node3D" parent="Gameplay" unique_id=2068422499]
+[node name="Khu3" type="Node3D" parent="Gameplay" unique_id=1386154697]
 
-[node name="ChoDap_Bac1" type="Marker3D" parent="Gameplay/Khu3" unique_id=1315527333]
+[node name="ChoDap_Bac1" type="Marker3D" parent="Gameplay/Khu3" unique_id=1361152389]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 186.6, 4.009516, 125.4)
 
-[node name="Loc_Bac1" type="Node3D" parent="Gameplay/Khu3" unique_id=2092429388]
+[node name="Loc_Bac1" type="Node3D" parent="Gameplay/Khu3" unique_id=631709823]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185.6, 0.037382733, 131.6)
 script = ExtResource("55_p0x0t")
 target_land = NodePath("../ChoDap_Bac1")
 always = true
 tint = Color(1, 0.95, 0.88, 1)
 
-[node name="ChoDap_Bac2" type="Marker3D" parent="Gameplay/Khu3" unique_id=1607354223]
+[node name="ChoDap_Bac2" type="Marker3D" parent="Gameplay/Khu3" unique_id=1879613263]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 189.8, 8.048388, 106.8)
 
-[node name="Loc_Bac2" type="Node3D" parent="Gameplay/Khu3" unique_id=1735944342]
+[node name="Loc_Bac2" type="Node3D" parent="Gameplay/Khu3" unique_id=918557714]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 193.6, 3.9721634, 113.6)
 script = ExtResource("55_p0x0t")
 target_land = NodePath("../ChoDap_Bac2")
 always = true
 tint = Color(1, 0.95, 0.88, 1)
 
-[node name="Khu4" type="Node3D" parent="Gameplay" unique_id=1561486692]
+[node name="Khu4" type="Node3D" parent="Gameplay" unique_id=422824952]
 
-[node name="CauThang_Xuong" type="Node3D" parent="Gameplay/Khu4" unique_id=1972887974]
+[node name="CauThang_Xuong" type="Node3D" parent="Gameplay/Khu4" unique_id=712640301]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 186.4, 8, 102)
 script = ExtResource("66_24alw")
 partner = NodePath("../../Ham_B1/CauThang_Len")
 
-[node name="TroiLen" type="Marker3D" parent="Gameplay/Khu4" unique_id=704324140]
+[node name="TroiLen" type="Marker3D" parent="Gameplay/Khu4" unique_id=506835823]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 108, 11.996521, 85.6)
 
-[node name="SanDa" type="MeshInstance3D" parent="Gameplay/Khu4/TroiLen" unique_id=191504403]
+[node name="SanDa" type="MeshInstance3D" parent="Gameplay/Khu4/TroiLen" unique_id=1482386451]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 0.03, 0)
 material_override = ExtResource("67_yt7q6")
 mesh = ExtResource("68_lfnb5")
 
-[node name="ChoDap" type="Marker3D" parent="Gameplay/Khu4" unique_id=823188017]
+[node name="ChoDap" type="Marker3D" parent="Gameplay/Khu4" unique_id=1934978692]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 103.6, 12.054551, 83.4)
 
-[node name="Ham_B1" type="Node3D" parent="Gameplay" unique_id=1564358235]
+[node name="Ham_B1" type="Node3D" parent="Gameplay" unique_id=454430319]
 
-[node name="CauThang_Len" type="Node3D" parent="Gameplay/Ham_B1" unique_id=1927716235]
+[node name="CauThang_Len" type="Node3D" parent="Gameplay/Ham_B1" unique_id=158519209]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 295, 0, 98)
 script = ExtResource("66_24alw")
 way = 1
 partner = NodePath("../../Khu4/CauThang_Xuong")
 
-[node name="Quai" type="Node3D" parent="Gameplay/Ham_B1" unique_id=77593895]
+[node name="Quai" type="Node3D" parent="Gameplay/Ham_B1" unique_id=932311694]
 
-[node name="Scarab_1" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=148800624]
+[node name="Scarab_1" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=842600149]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 319.6, 0.027970197, 101.6)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1351,7 +1351,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=2055190571]
+[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=1270452231]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 322.8, 0.031571854, 99)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1365,7 +1365,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=1198515634]
+[node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=1685181563]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 328.8, 0.04594253, 79)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1379,7 +1379,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_4" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=598561381]
+[node name="Scarab_4" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=153882407]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 335.6, 0.018122353, 77.6)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1393,7 +1393,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="SandViper_5" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=611449053]
+[node name="SandViper_5" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=863126389]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 336, 0.03730035, 82)
 script = ExtResource("59_japvg")
 camo = false
@@ -1412,7 +1412,7 @@ role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="TinhAnh" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=461478687]
+[node name="TinhAnh" type="CharacterBody3D" parent="Gameplay/Ham_B1/Quai" unique_id=1407817158]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 352.6, 0.02915288, 101.4)
 script = ExtResource("69_4ij0d")
 display_name = "Thú đội sọ"
@@ -1433,13 +1433,13 @@ steady_time = 0.0
 model_path = "res://assets/models/enemies/desert/skull_beast/skull_beast.glb"
 windup_pose = 0.0
 
-[node name="BepLua" type="Node3D" parent="Gameplay/Ham_B1" unique_id=1656305160]
+[node name="BepLua" type="Node3D" parent="Gameplay/Ham_B1" unique_id=1940653348]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 354.3, 0.13549803, 79)
 script = ExtResource("70_8bjv8")
 radius = 0.34
 height = 0.95
 
-[node name="BinhMau" type="Area3D" parent="Gameplay/Ham_B1" unique_id=1665281683]
+[node name="BinhMau" type="Area3D" parent="Gameplay/Ham_B1" unique_id=1386028729]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 356, 0.23024349, 79.4)
 script = ExtResource("71_bvlud")
 lifetime = 0.0
@@ -1448,39 +1448,39 @@ lifetime = 0.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 307, 0.0109474845, 79.4)
 amber = 6
 
-[node name="Loc" type="Node3D" parent="Gameplay/Ham_B1" unique_id=1519359723]
+[node name="Loc" type="Node3D" parent="Gameplay/Ham_B1" unique_id=1301627897]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 361.2, 0, 101)
 script = ExtResource("55_p0x0t")
 chest = NodePath("../Ruong")
 target = NodePath("../../Khu4/TroiLen")
 target_land = NodePath("../../Khu4/ChoDap")
 
-[node name="HaTinhAnh" type="Node" parent="Gameplay/Ham_B1" unique_id=1041357970]
+[node name="HaTinhAnh" type="Node" parent="Gameplay/Ham_B1" unique_id=219299827]
 script = ExtResource("73_h6b5s")
 foes = Array[NodePath]([NodePath("../Quai/TinhAnh")])
 
-[node name="Ruong" parent="Gameplay/Ham_B1" unique_id=3740910 instance=ExtResource("56_v058n")]
+[node name="Ruong" parent="Gameplay/Ham_B1" unique_id=1504766067 instance=ExtResource("56_v058n")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 361.4, -0.009974687, 104.8)
 amber = 12
 heal = false
 unlock_sources = Array[NodePath]([NodePath("../HaTinhAnh")])
 locked_hint = "Hạ Thú đội sọ trước đã!"
 
-[node name="Khu5" type="Node3D" parent="Gameplay" unique_id=392596281]
+[node name="Khu5" type="Node3D" parent="Gameplay" unique_id=1493387735]
 
-[node name="VucBao" type="Node3D" parent="Gameplay/Khu5" unique_id=1262102357]
+[node name="VucBao" type="Node3D" parent="Gameplay/Khu5" unique_id=948046067]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, 12, 50)
 script = ExtResource("74_ev3hx")
 surface = ExtResource("75_vv7wl")
 blocks = PackedVector3Array(-3, 31.599998, 2.5, -11, 27.199997, 2.5, -7.4000015, 19, 2.5, -11.199997, 10.799999, 2.5, -7, 2.7999992, 2.5, 0.80000305, -0.20000076, 2.5, -18.400002, 23.599998, 1.6, -17.400002, 16.599998, 1.6, 13, 34, 9, 16, 2.5999985, 8)
 
-[node name="BacNhay" type="Node3D" parent="Gameplay/Khu5" unique_id=2072174594]
+[node name="BacNhay" type="Node3D" parent="Gameplay/Khu5" unique_id=1329814172]
 
-[node name="Bac_1" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=771496095]
+[node name="Bac_1" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=2119716071]
 transform = Transform3D(1, 0, 0, 0, 0.99939084, -0.034899496, 0, 0.034899496, 0.99939084, 91, 12, 81.6)
 script = ExtResource("76_iixc4")
 
-[node name="Bac_2" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=292759846]
+[node name="Bac_2" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=2027907379]
 transform = Transform3D(0.9986295, -0.05233596, 0, 0.052049257, 0.99315894, -0.104528464, 0.0054705977, 0.10438521, 0.9945219, 83, 12.5, 77.2)
 script = ExtResource("76_iixc4")
 wide = 1.08
@@ -1488,21 +1488,21 @@ shape = 1
 turn = -20.0
 deco = true
 
-[node name="Bac_3" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=1291912737]
+[node name="Bac_3" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=376979651]
 transform = Transform3D(1, 0, 0, 0, 0.9998477, -0.017452406, 0, 0.017452406, 0.9998477, 86.6, 11.75, 69)
 script = ExtResource("76_iixc4")
 wide = 0.94
 shape = 2
 turn = 15.0
 
-[node name="Bac_4" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=1531641202]
+[node name="Bac_4" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=670924247]
 transform = Transform3D(0.9986295, 0.05233596, 0, -0.051945854, 0.99118584, -0.12186935, -0.006378149, 0.12170233, 0.99254614, 82.8, 12.6, 60.8)
 script = ExtResource("76_iixc4")
 wide = 1.04
 turn = 28.0
 deco = true
 
-[node name="Bac_5" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=2120538018]
+[node name="Bac_5" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=484839745]
 transform = Transform3D(1, 0, 0, 0, 0.99965733, -0.02617695, 0, 0.02617695, 0.99965733, 87, 12.05, 52.8)
 script = ExtResource("76_iixc4")
 wide = 0.96
@@ -1510,34 +1510,34 @@ shape = 2
 turn = -30.0
 deco = true
 
-[node name="Bac_6" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=600776952]
+[node name="Bac_6" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=94079038]
 transform = Transform3D(0.9975641, 0.06975647, 0, -0.06923652, 0.9901284, -0.12186935, -0.008501176, 0.12157249, 0.99254614, 94.8, 12.4, 49.8)
 script = ExtResource("76_iixc4")
 shape = 1
 turn = 20.0
 
-[node name="BacPhu_1" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=1213144185]
+[node name="BacPhu_1" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=1254008509]
 transform = Transform3D(0.9975641, -0.06975647, 0, 0.06949103, 0.9937681, -0.08715574, 0.0060796766, 0.08694343, 0.9961947, 75.6, 12.3, 73.6)
 script = ExtResource("76_iixc4")
 small = true
 
-[node name="BacPhu_2" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=2029852470]
+[node name="BacPhu_2" type="StaticBody3D" parent="Gameplay/Khu5/BacNhay" unique_id=1112471428]
 transform = Transform3D(0.9986295, -0.05233596, 0, 0.052208472, 0.9961969, -0.06975647, 0.0036507717, 0.06966087, 0.9975641, 76.6, 12, 66.6)
 script = ExtResource("76_iixc4")
 small = true
 wide = 1.15
 turn = 170.0
 
-[node name="VaiDay" type="Node3D" parent="Gameplay/Khu5" unique_id=1148537945]
+[node name="VaiDay" type="Node3D" parent="Gameplay/Khu5" unique_id=954488782]
 
-[node name="Day_1" type="Node3D" parent="Gameplay/Khu5/VaiDay" unique_id=894825061]
+[node name="Day_1" type="Node3D" parent="Gameplay/Khu5/VaiDay" unique_id=922127363]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88.7, 11.2, 68.6)
 script = ExtResource("77_sjnig")
 to = Vector3(13.900002, 2.1999998, -4)
 sag = 1.5
 rags = PackedFloat32Array(0.34, 0.62, 0.8)
 
-[node name="Day_2" type="Node3D" parent="Gameplay/Khu5/VaiDay" unique_id=261424841]
+[node name="Day_2" type="Node3D" parent="Gameplay/Khu5/VaiDay" unique_id=137206462]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80.9, 12, 59.8)
 script = ExtResource("77_sjnig")
 to = Vector3(-10.300003, 1.6000004, -6.200001)
@@ -1545,19 +1545,19 @@ sag = 1.3
 rags = PackedFloat32Array(0.4, 0.68)
 seed_ = 2
 
-[node name="tatter_snag_1" type="MeshInstance3D" parent="Gameplay/Khu5/VaiDay" unique_id=1005628518]
+[node name="tatter_snag_1" type="MeshInstance3D" parent="Gameplay/Khu5/VaiDay" unique_id=592598871]
 transform = Transform3D(0.9848077, 0, 0.17364818, 0, 1, 0, -0.17364818, 0, 0.9848077, 99.6, 12.40181, 88.4)
 mesh = ExtResource("78_ex2gw")
 
-[node name="rope_mess_2" type="MeshInstance3D" parent="Gameplay/Khu5/VaiDay" unique_id=1389098126]
+[node name="rope_mess_2" type="MeshInstance3D" parent="Gameplay/Khu5/VaiDay" unique_id=1643628731]
 transform = Transform3D(0.90630776, 0, 0.42261827, 0, 1, 0, -0.42261827, 0, 0.90630776, 103.6, 11.98876, 79.6)
 mesh = ExtResource("79_u5cqr")
 
-[node name="rope_mess_3" type="MeshInstance3D" parent="Gameplay/Khu5/VaiDay" unique_id=1104206364]
+[node name="rope_mess_3" type="MeshInstance3D" parent="Gameplay/Khu5/VaiDay" unique_id=1061679950]
 transform = Transform3D(0.65113777, 0, -0.54636943, 0, 0.85, 0, 0.54636943, 0, 0.65113777, 62.6, 12.103931, 65)
 mesh = ExtResource("79_u5cqr")
 
-[node name="rope_mess_4" type="MeshInstance3D" parent="Gameplay/Khu5/VaiDay" unique_id=1345682523]
+[node name="rope_mess_4" type="MeshInstance3D" parent="Gameplay/Khu5/VaiDay" unique_id=80121058]
 transform = Transform3D(-0.7794228, 0, 0.45000005, 0, 0.9, 0, -0.45000005, 0, -0.7794228, 114.2, 12.000737, 55.4)
 mesh = ExtResource("79_u5cqr")
 
@@ -1566,7 +1566,7 @@ transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.939
 amber = 6
 magnet = true
 
-[node name="Gieng_XuongB" type="Node3D" parent="Gameplay/Khu5" unique_id=155801311]
+[node name="Gieng_XuongB" type="Node3D" parent="Gameplay/Khu5" unique_id=2100076464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 111.5, 12, 52.6)
 script = ExtResource("64_h5amu")
 kind = 1
@@ -1575,153 +1575,151 @@ depth = 3.0
 target = NodePath("../../PhoNgam_B/ChoRoi")
 light = 1.5
 
-[node name="Ngoc" type="Node3D" parent="Gameplay/Khu5" unique_id=1035204748]
+[node name="Ngoc" type="Node3D" parent="Gameplay/Khu5" unique_id=872892886]
 
-[node name="Ngoc_1" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=1714865535]
+[node name="Ngoc_1" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=2046413127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 91, 12.7, 81.6)
 script = ExtResource("81_lxyeb")
 magnet = true
 magnet_radius = 2.6
 
-[node name="Ngoc_2" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=469130241]
+[node name="Ngoc_2" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=857787914]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.6, 12.45, 69)
 script = ExtResource("81_lxyeb")
 magnet = true
 magnet_radius = 2.6
 
-[node name="Ngoc_3" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=1261918831]
+[node name="Ngoc_3" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=1078948164]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87, 12.75, 52.8)
 script = ExtResource("81_lxyeb")
 magnet = true
 magnet_radius = 2.6
 
-[node name="Ngoc_4" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=1165523461]
+[node name="Ngoc_4" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=1648077456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.6, 13, 73.6)
 script = ExtResource("81_lxyeb")
 magnet = true
 magnet_radius = 2.6
 
-[node name="Ngoc_5" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=125702933]
+[node name="Ngoc_5" type="Area3D" parent="Gameplay/Khu5/Ngoc" unique_id=1409838925]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 111.5, 12.1, 52.6)
 script = ExtResource("81_lxyeb")
 magnet = true
 magnet_radius = 2.6
 
-[node name="BacCuoiSap" type="Node3D" parent="Gameplay/Khu5" unique_id=613121638]
+[node name="BacCuoiSap" type="Node3D" parent="Gameplay/Khu5" unique_id=94422025]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 109.5, 12, 52.6)
 script = ExtResource("82_p34td")
 pillar = NodePath("../BacNhay/Bac_6")
 checkpoint = NodePath("../../Checkpoints/Checkpoint_5b")
 
-[node name="PhoNgam_B" type="Node3D" parent="Gameplay" unique_id=2038190952]
+[node name="PhoNgam_B" type="Node3D" parent="Gameplay" unique_id=896628665]
 
-[node name="ChoRoi" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=677895742]
+[node name="ChoRoi" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=794439036]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 285.6, 2.6, 21.2)
 
-[node name="BienCat" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1604928225]
+[node name="BienCat" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=375114115]
 script = ExtResource("83_dvoyc")
 zones = Array[Rect2]([Rect2(272, -2, 176, 45)])
 tint = Color(1.18, 0.82, 0.66, 1)
 
-[node name="MaiNha" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1547400258]
+[node name="MaiNha" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=810908990]
 
-[node name="Mai_1" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1305897074]
+[node name="Mai_1" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1141473824]
 transform = Transform3D(0.9961947, 0, 0.08715574, 0, 1, 0, -0.08715574, 0, 0.9961947, 285.6, 2.6, 20.4)
 script = ExtResource("84_ynh0w")
 
-[node name="Mai_2" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=811380999]
+[node name="Mai_2" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1715096692]
 transform = Transform3D(0.99254614, 0, -0.12186935, 0, 1, 0, 0.12186935, 0, 0.99254614, 296.6, 2.6, 13)
 script = ExtResource("84_ynh0w")
 kind = "roof_l2"
 size = Vector2(7.8, 7)
 
-[node name="Mai_3" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=471894329]
+[node name="Mai_3" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1193625183]
 transform = Transform3D(0.9945219, 0, 0.104528464, 0, 1, 0, -0.104528464, 0, 0.9945219, 298, 2.6, 25.4)
 script = ExtResource("84_ynh0w")
 kind = "roof_m"
 size = Vector2(7.6, 7.2)
 
-[node name="Mai_4" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=857441804]
+[node name="Mai_4" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=219204532]
 transform = Transform3D(0.9961947, 0, -0.08715574, 0, 1, 0, 0.08715574, 0, 0.9961947, 327.2, 2.6, 24.8)
 script = ExtResource("84_ynh0w")
 size = Vector2(7, 7.4)
 
-[node name="Mai_5" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1058428765]
+[node name="Mai_5" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1986309345]
 transform = Transform3D(0.9975641, 0, 0.06975647, 0, 1, 0, -0.06975647, 0, 0.9975641, 338.4, 2.6, 22.8)
 script = ExtResource("84_ynh0w")
 kind = "roof_m"
 size = Vector2(6.8, 7.6)
 
-[node name="MaiCao_1" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1517686058]
+[node name="MaiCao_1" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1899835481]
 transform = Transform3D(0.9975641, 0, -0.06975647, 0, 1, 0, 0.06975647, 0, 0.9975641, 343, 6.9, 9)
 script = ExtResource("84_ynh0w")
 kind = "roof_high"
 size = Vector2(8.4, 7)
 
-[node name="MaiNut_1" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1863257752]
+[node name="MaiGo_1" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1074666018]
 transform = Transform3D(0.99026805, 0, 0.1391731, 0, 1, 0, -0.1391731, 0, 0.99026805, 346.8, 6.9, 17.8)
 script = ExtResource("84_ynh0w")
 kind = "roof_crack_high"
 size = Vector2(4.3, 4.6)
-cracked = true
 
-[node name="MaiPhu" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=542189062]
+[node name="MaiPhu" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=362440681]
 transform = Transform3D(0.9781476, 0, 0.2079117, 0, 1, 0, -0.2079117, 0, 0.9781476, 327.8, 2.6, 35.2)
 script = ExtResource("84_ynh0w")
 kind = "roof_s"
 size = Vector2(5.4, 4.9)
 
-[node name="Mai_6" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1672316833]
+[node name="Mai_6" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=506209578]
 transform = Transform3D(0.9975641, 0, -0.06975647, 0, 1, 0, 0.06975647, 0, 0.9975641, 373.4, 2.6, 21.6)
 script = ExtResource("84_ynh0w")
 kind = "roof_l2"
 size = Vector2(6.8, 8.4)
 
-[node name="MaiCao_2" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1431233623]
+[node name="MaiCao_2" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1399482506]
 transform = Transform3D(0.9961947, 0, 0.08715574, 0, 1, 0, -0.08715574, 0, 0.9961947, 370.5, 6.9, 8)
 script = ExtResource("84_ynh0w")
 kind = "roof_high"
 size = Vector2(7, 6)
 
-[node name="Mai_7" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=459880137]
+[node name="Mai_7" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1996155460]
 transform = Transform3D(0.99254614, 0, 0.12186935, 0, 1, 0, -0.12186935, 0, 0.99254614, 382.6, 2.6, 23)
 script = ExtResource("84_ynh0w")
 kind = "roof_s"
 size = Vector2(4.3, 4.9)
 
-[node name="MaiNut_2" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=965946439]
+[node name="MaiGo_2" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1641015960]
 transform = Transform3D(0.9945219, 0, -0.104528464, 0, 1, 0, 0.104528464, 0, 0.9945219, 390.8, 2.6, 20.6)
 script = ExtResource("84_ynh0w")
 kind = "roof_crack"
 size = Vector2(4.3, 4.9)
-cracked = true
 
-[node name="MaiDen" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=505748307]
+[node name="MaiDen" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1114152200]
 transform = Transform3D(0.9986295, 0, 0.05233596, 0, 1, 0, -0.05233596, 0, 0.9986295, 427, 2.6, 20)
 script = ExtResource("84_ynh0w")
 kind = "roof_temple"
 size = Vector2(19, 19)
 
-[node name="Be_Loc_1" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=114649213]
+[node name="Be_Loc_1" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=1298281066]
 transform = Transform3D(0.9945219, 0, 0.104528464, 0, 1, 0, -0.104528464, 0, 0.9945219, 340.4, 2.6, 16)
 script = ExtResource("84_ynh0w")
 kind = "roof_s"
 size = Vector2(3.4, 3.4)
 
-[node name="Be_Loc_2" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=754473208]
+[node name="Be_Loc_2" type="StaticBody3D" parent="Gameplay/PhoNgam_B/MaiNha" unique_id=743682400]
 transform = Transform3D(0.9961947, 0, -0.08715574, 0, 1, 0, 0.08715574, 0, 0.9961947, 371.6, 2.6, 14.3)
 script = ExtResource("84_ynh0w")
 kind = "roof_s"
 size = Vector2(3.4, 3.4)
 
-[node name="CatTran_1" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1286950790]
+[node name="CatTran_1" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1328660692]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 332.8, 0, 14.9)
 script = ExtResource("85_j38vb")
 lanes = PackedVector4Array(0, 1, 0, 0)
 sea = NodePath("../BienCat")
 block = Vector2(-6.2, 5)
 
-[node name="CatTran_2" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=347598973]
+[node name="CatTran_2" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=772878385]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 386.7, 0, 14.7)
 script = ExtResource("85_j38vb")
 cliff = "fall_cliff_3"
@@ -1729,17 +1727,17 @@ lanes = PackedVector4Array(-8.1, 1.05, -1.2, 0, 0, 0.76, 0.6, 1, 8.1, 1, -0.4, 2
 sea = NodePath("../BienCat")
 block = Vector2(-11.6, 15)
 
-[node name="RuongPhu_1" parent="Gameplay/PhoNgam_B" unique_id=593756654 instance=ExtResource("72_6ootx")]
+[node name="RuongPhu_1" parent="Gameplay/PhoNgam_B" unique_id=1709049839 instance=ExtResource("72_6ootx")]
 transform = Transform3D(0.9396926, 0, -0.34202012, 0, 1, 0, 0.34202012, 0, 0.9396926, 329.2, 2.6, 36.3)
 amber = 4
 magnet = true
 
-[node name="RuongPhu_2" parent="Gameplay/PhoNgam_B" unique_id=476437326 instance=ExtResource("72_6ootx")]
+[node name="RuongPhu_2" parent="Gameplay/PhoNgam_B" unique_id=1480583834 instance=ExtResource("72_6ootx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 371.7, 6.9, 7.6)
 amber = 4
 magnet = true
 
-[node name="Loc_1" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1781060508]
+[node name="Loc_1" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1525412964]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 340.4, 2.6, 16)
 script = ExtResource("55_p0x0t")
 target_land = NodePath("../Len_Loc_1")
@@ -1747,10 +1745,10 @@ always = true
 height = 9.0
 floor_scale = 0.62
 
-[node name="Len_Loc_1" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=1109599664]
+[node name="Len_Loc_1" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=155330156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 341.8, 6.95, 10.6)
 
-[node name="Loc_2" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=288149400]
+[node name="Loc_2" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=551426950]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 371.6, 2.6, 14.3)
 script = ExtResource("55_p0x0t")
 target_land = NodePath("../Len_Loc_2")
@@ -1758,28 +1756,28 @@ always = true
 height = 9.0
 floor_scale = 0.62
 
-[node name="Len_Loc_2" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=146768820]
+[node name="Len_Loc_2" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=1908419448]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 369.6, 6.95, 9.6)
 
-[node name="BepLua" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=473439356]
+[node name="BepLua" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1961646476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 406.2, 2.706572, 24)
 script = ExtResource("70_8bjv8")
 radius = 0.34
 height = 0.95
 
-[node name="BinhMau_1" type="Area3D" parent="Gameplay/PhoNgam_B" unique_id=187114948]
+[node name="BinhMau_1" type="Area3D" parent="Gameplay/PhoNgam_B" unique_id=2003375921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 359.4, 2.8125079, 24.6)
 script = ExtResource("71_bvlud")
 lifetime = 0.0
 
-[node name="BinhMau_2" type="Area3D" parent="Gameplay/PhoNgam_B" unique_id=1515068876]
+[node name="BinhMau_2" type="Area3D" parent="Gameplay/PhoNgam_B" unique_id=630717451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 405.6, 2.6780868, 28.8)
 script = ExtResource("71_bvlud")
 lifetime = 0.0
 
-[node name="Quai" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1921498487]
+[node name="Quai" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1516920332]
 
-[node name="Scarab_1" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=387977050]
+[node name="Scarab_1" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=2028486770]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 299.6, 2.65, 26.6)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1793,7 +1791,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=1087435862]
+[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=872827970]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 343.6, 6.95, 7.4)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1807,7 +1805,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="SandViper_3" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=458431188]
+[node name="SandViper_3" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=1456723782]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 345.4, 6.95, 10)
 script = ExtResource("59_japvg")
 camo = false
@@ -1826,7 +1824,7 @@ role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="Scarab_4" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=1743715073]
+[node name="Scarab_4" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=4977419]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 374.8, 2.65, 21.4)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1840,7 +1838,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_5" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=1622726471]
+[node name="Scarab_5" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Quai" unique_id=1561160923]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 373.4, 2.65, 24.4)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1854,20 +1852,20 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Arena_MaiDen" type="Area3D" parent="Gameplay/PhoNgam_B" unique_id=18692112]
+[node name="Arena_MaiDen" type="Area3D" parent="Gameplay/PhoNgam_B" unique_id=1554233577]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 427, 2.6, 20)
 script = ExtResource("57_a70j1")
 wave_delay = 3.0
 title = "Mái đền"
 close_delay = 0.0
 
-[node name="Vung" type="CollisionShape3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen" unique_id=859948274]
+[node name="Vung" type="CollisionShape3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen" unique_id=19672974]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 shape = SubResource("BoxShape3D_0dh04")
 
-[node name="Wave1" type="Node3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen" unique_id=1373097262]
+[node name="Wave1" type="Node3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen" unique_id=711859861]
 
-[node name="SandViper_1" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave1" unique_id=1522777498]
+[node name="SandViper_1" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave1" unique_id=833406858]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.05, -0.4)
 script = ExtResource("59_japvg")
 camo = false
@@ -1887,7 +1885,7 @@ role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave1" unique_id=1647833051]
+[node name="Scarab_2" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave1" unique_id=1760881304]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.05, -5.4)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1902,7 +1900,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave1" unique_id=232139987]
+[node name="Scarab_3" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave1" unique_id=472208055]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 0.05, 6)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1917,9 +1915,9 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="Wave2" type="Node3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen" unique_id=956166561]
+[node name="Wave2" type="Node3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen" unique_id=1165960693]
 
-[node name="SandViper_4" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave2" unique_id=1634693440]
+[node name="SandViper_4" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave2" unique_id=1982236698]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.05, -5)
 script = ExtResource("59_japvg")
 camo = false
@@ -1939,7 +1937,7 @@ role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="Scarab_5" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave2" unique_id=1333866966]
+[node name="Scarab_5" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave2" unique_id=1090643158]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.05, 1.6)
 script = ExtResource("58_c6ttg")
 display_name = "Bọ hung"
@@ -1954,7 +1952,7 @@ role = 1
 model_path = "res://assets/models/enemies/desert/scarab/scarab.glb"
 model_scale = 0.9
 
-[node name="SandViper_6" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave2" unique_id=1749573709]
+[node name="SandViper_6" type="CharacterBody3D" parent="Gameplay/PhoNgam_B/Arena_MaiDen/Wave2" unique_id=1388753279]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.05, 6.4)
 script = ExtResource("59_japvg")
 camo = false
@@ -1974,19 +1972,19 @@ role = 2
 model_path = "res://assets/models/enemies/desert/sand_snake/sand_viper.glb"
 model_scale = 1.1
 
-[node name="Ruong" parent="Gameplay/PhoNgam_B" unique_id=973500597 instance=ExtResource("80_2sstf")]
+[node name="Ruong" parent="Gameplay/PhoNgam_B" unique_id=504478839 instance=ExtResource("80_2sstf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 432.8, 2.6, 13)
 amber = 8
 magnet = true
 unlock_sources = Array[NodePath]([NodePath("../Arena_MaiDen")])
 
-[node name="TroiLen_Tam" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=371576231]
+[node name="TroiLen_Tam" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=188007348]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 107.6, 12.001209, 53)
 
-[node name="ChoDap_Tam" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=1842255179]
+[node name="ChoDap_Tam" type="Marker3D" parent="Gameplay/PhoNgam_B" unique_id=1020407777]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105.4, 12.037123, 51.6)
 
-[node name="Loc" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=518527897]
+[node name="Loc" type="Node3D" parent="Gameplay/PhoNgam_B" unique_id=1036655078]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 432.8, 2.6, 18.6)
 script = ExtResource("55_p0x0t")
 chest = NodePath("../Ruong")
@@ -1994,46 +1992,46 @@ target = NodePath("../TroiLen_Tam")
 target_land = NodePath("../ChoDap_Tam")
 arrive_text = "Khu tiếp theo chưa dựng, bạn được đưa về bờ khu 5"
 
-[node name="Checkpoints" type="Node3D" parent="Gameplay" unique_id=551257410]
+[node name="Checkpoints" type="Node3D" parent="Gameplay" unique_id=789810790]
 
 [node name="Checkpoint_1" parent="Gameplay/Checkpoints" unique_id=717517474 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 0.04241417, 172.4)
 
-[node name="Checkpoint_A" parent="Gameplay/Checkpoints" unique_id=490198903 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_A" parent="Gameplay/Checkpoints" unique_id=499952945 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 292.4, 0.08771952, 165.8)
 
-[node name="Checkpoint_2" parent="Gameplay/Checkpoints" unique_id=1998179908 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_2" parent="Gameplay/Checkpoints" unique_id=2094018975 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 144.4, 0.020952255, 174)
 
-[node name="Checkpoint_3" parent="Gameplay/Checkpoints" unique_id=733319823 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_3" parent="Gameplay/Checkpoints" unique_id=305152984 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 195.8, -0.0025870265, 141)
 
-[node name="Checkpoint_3c" parent="Gameplay/Checkpoints" unique_id=1730485476 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_3c" parent="Gameplay/Checkpoints" unique_id=35794656 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 183.8, 7.9790993, 106.2)
 
-[node name="Checkpoint_4b" parent="Gameplay/Checkpoints" unique_id=1646115748 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_4b" parent="Gameplay/Checkpoints" unique_id=1987714401 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 349.4, 0.032571726, 75.7)
 
-[node name="Checkpoint_5" parent="Gameplay/Checkpoints" unique_id=1491677998 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_5" parent="Gameplay/Checkpoints" unique_id=1597482813 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 103.6, 11.964837, 87.2)
 
-[node name="Checkpoint_5b" parent="Gameplay/Checkpoints" unique_id=1587968382 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_5b" parent="Gameplay/Checkpoints" unique_id=724102668 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105.6, 11.980921, 49.5)
 
-[node name="Checkpoint_B" parent="Gameplay/Checkpoints" unique_id=739424070 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_B" parent="Gameplay/Checkpoints" unique_id=1651870124 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 2.6, 18.4)
 
-[node name="Checkpoint_B2" parent="Gameplay/Checkpoints" unique_id=1571628539 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_B2" parent="Gameplay/Checkpoints" unique_id=1763769805 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 312.4, 2.5995748, 25.8)
 
-[node name="Checkpoint_B3" parent="Gameplay/Checkpoints" unique_id=1396362893 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_B3" parent="Gameplay/Checkpoints" unique_id=1491490253 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 360.2, 2.6107595, 21.2)
 
-[node name="Checkpoint_B4" parent="Gameplay/Checkpoints" unique_id=1784123389 instance=ExtResource("86_n4k2j")]
+[node name="Checkpoint_B4" parent="Gameplay/Checkpoints" unique_id=1812750607 instance=ExtResource("86_n4k2j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 403.4, 2.5738704, 24)
 
-[node name="DebugStart" type="Node" parent="." unique_id=1941957728]
+[node name="DebugStart" type="Node" parent="." unique_id=1519477071]
 script = ExtResource("87_npv1o")
 points = [["1 Chỗ xuất phát (chơi từ đầu)", "Checkpoint_1"], ["1 Trước cơn bão (vào bão thì quái mới ra)", Vector3(36, 0.3, 168)], ["1 Quái trồi lên ngay", Vector3(39.6, 0.3, 167.5), "Gameplay/Khu1/GioLatCat", "trigger"], ["1 Bãi sập ngay – khỏi đánh", Vector3(16.5, 0.3, 169), "Gameplay/Khu1/BaiLun", "debug_sink"], ["A Phố ngầm (rương, lốc)", "Checkpoint_A"], ["2 Miệng giếng", "Checkpoint_2"], ["2 Đẩy quái xuống hố (gió làm mẫu)", Vector3(143.6, 0.35851148, 169.2)], ["2 Bãi xương (quái, ba hố)", Vector3(163, 0.32220292, 165.2)], ["3 Chân vách (lốc)", "Checkpoint_3"], ["3 Lưng chừng vách", Vector3(191, 4.3183036, 122)], ["3 Đỉnh vách (cửa hầm)", "Checkpoint_3c"], ["4 Hầm dài – phòng quái đầu", Vector3(311, 0.31557932, 101)], ["4 Hầm dài – phòng nghỉ trước tinh anh", "Checkpoint_4b"], ["5 Nhảy đá trên vực bão (parkour)", "Checkpoint_5"], ["5 Bờ bên kia vực (giếng xuống khu phố)", "Checkpoint_5b"], ["B Mái nhà đầu tiên (rơi từ giếng xuống)", "Checkpoint_B"], ["B Dòng cát tràn đầu tiên", "Checkpoint_B2"], ["B Ba làn sóng cát", "Checkpoint_B3"], ["B Hang nghỉ trước mái đền", "Checkpoint_B4"]]
 
-[node name="Decor" parent="." unique_id=1068817415 instance=ExtResource("88_an74c")]
+[node name="Decor" parent="." unique_id=773672497 instance=ExtResource("88_an74c")]

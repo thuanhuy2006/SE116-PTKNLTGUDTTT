@@ -139,15 +139,15 @@ const SOLID_B := [Rect2(327.0, -8.0, 9.4, 16.8), Rect2(377.6, -8.0, 30.0, 16.4)]
 const CAVES_B := [[Vector3(308.8, 23.0, 2.7), Vector3(312.6, 27.4, 3.6), Vector3(317.2, 25.4, 2.8)],
 	[Vector3(354.8, 18.0, 2.9), Vector3(359.0, 22.8, 3.7), Vector3(363.8, 20.6, 2.8)],
 	[Vector3(399.8, 21.4, 3.1), Vector3(404.2, 27.0, 4.6), Vector3(410.0, 24.2, 3.3)]]
-## mái nhà: [tên, mẫu, tâm x, tâm z, rộng, sâu, cao, nứt, xoay (độ)]
+## mái nhà: [tên, mẫu, tâm x, tâm z, rộng, sâu, cao, xoay (độ)]
 const ROOFS_B := [
-	["Mai_1", "roof_l", 285.6, 20.4, 8.0, 7.6, ROOF_Y, false, 5.0], ["Mai_2", "roof_l2", 296.6, 13.0, 7.8, 7.0, ROOF_Y, false, -7.0], ["Mai_3", "roof_m", 298.0, 25.4, 7.6, 7.2, ROOF_Y, false, 6.0],
-	["Mai_4", "roof_l", 327.2, 24.8, 7.0, 7.4, ROOF_Y, false, -5.0], ["Mai_5", "roof_m", 338.4, 22.8, 6.8, 7.6, ROOF_Y, false, 4.0],
-	["MaiCao_1", "roof_high", 343.0, 9.0, 8.4, 7.0, ROOF_HIGH, false, -4.0], ["MaiNut_1", "roof_crack_high", 346.8, 17.8, 4.3, 4.6, ROOF_HIGH, true, 8.0],
-	["MaiPhu", "roof_s", 327.8, 35.2, 5.4, 4.9, ROOF_Y, false, 12.0],
-	["Mai_6", "roof_l2", 373.4, 21.6, 6.8, 8.4, ROOF_Y, false, -4.0], ["MaiCao_2", "roof_high", 370.5, 8.0, 7.0, 6.0, ROOF_HIGH, false, 5.0],
-	["Mai_7", "roof_s", 382.6, 23.0, 4.3, 4.9, ROOF_Y, false, 7.0], ["MaiNut_2", "roof_crack", 390.8, 20.6, 4.3, 4.9, ROOF_Y, true, -6.0],
-	["MaiDen", "roof_temple", 427.0, 20.0, 19.0, 19.0, ROOF_Y, false, 3.0],
+	["Mai_1", "roof_l", 285.6, 20.4, 8.0, 7.6, ROOF_Y, 5.0], ["Mai_2", "roof_l2", 296.6, 13.0, 7.8, 7.0, ROOF_Y, -7.0], ["Mai_3", "roof_m", 298.0, 25.4, 7.6, 7.2, ROOF_Y, 6.0],
+	["Mai_4", "roof_l", 327.2, 24.8, 7.0, 7.4, ROOF_Y, -5.0], ["Mai_5", "roof_m", 338.4, 22.8, 6.8, 7.6, ROOF_Y, 4.0],
+	["MaiCao_1", "roof_high", 343.0, 9.0, 8.4, 7.0, ROOF_HIGH, -4.0], ["MaiGo_1", "roof_crack_high", 346.8, 17.8, 4.3, 4.6, ROOF_HIGH, 8.0],
+	["MaiPhu", "roof_s", 327.8, 35.2, 5.4, 4.9, ROOF_Y, 12.0],
+	["Mai_6", "roof_l2", 373.4, 21.6, 6.8, 8.4, ROOF_Y, -4.0], ["MaiCao_2", "roof_high", 370.5, 8.0, 7.0, 6.0, ROOF_HIGH, 5.0],
+	["Mai_7", "roof_s", 382.6, 23.0, 4.3, 4.9, ROOF_Y, 7.0], ["MaiGo_2", "roof_crack", 390.8, 20.6, 4.3, 4.9, ROOF_Y, -6.0],
+	["MaiDen", "roof_temple", 427.0, 20.0, 19.0, 19.0, ROOF_Y, 3.0],
 ]
 ## vách cát tràn: [tên, mẫu vách, x, z chân vách, các dòng [x, rộng, nhô nam, chậm (s)] – x, rộng, nhô phải khớp fall_cliff_* trong bộ dựng Blender, nhịp (s), khối chắn x]
 const FALLS_B := [["CatTran_1", "fall_cliff_2", 332.8, 14.9, [Vector4(0.0, 1.0, 0.0, 0.0)], 4.0, Vector2(-6.2, 5.0)],
@@ -961,7 +961,7 @@ func _add_terrain(n: String, data: ForestTerrainData, path: String, mat: Materia
 func ground(x: float, z: float) -> float:
 	if x > 230.0:
 		for f in ROOFS_B:
-			var fq := Vector2(x - float(f[2]), z - float(f[3])).rotated(deg_to_rad(f[8]))
+			var fq := Vector2(x - float(f[2]), z - float(f[3])).rotated(deg_to_rad(f[7]))
 			if absf(fq.x) < float(f[4]) * 0.5 and absf(fq.y) < float(f[5]) * 0.5:
 				return f[6]
 		for r in ROOMS:
@@ -1572,9 +1572,8 @@ func _build_pho_b(g: Node3D) -> Marker3D:
 		r.name = f[0]
 		r.kind = f[1]
 		r.size = Vector2(f[4], f[5])
-		r.cracked = f[7]
 		r.position = Vector3(f[2], f[6], f[3])
-		r.rotation_degrees.y = f[8]
+		r.rotation_degrees.y = f[7]
 		_add(roofs, r)
 	# vách bắc có cát tràn xuống, qua đúng các khoảng phải nhảy
 	for q in FALLS_B:

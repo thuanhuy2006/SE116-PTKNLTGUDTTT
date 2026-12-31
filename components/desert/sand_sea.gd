@@ -121,7 +121,6 @@ func take(f: Foxy3D, push: Vector3) -> void:
 		f.global_position = lv.respawn_position
 		SandTravel.hold(f, false)
 	SandTravel.reset_look(f)
-	get_tree().call_group("rooftop", "on_player_respawned")
 	_grab = false
 
 
