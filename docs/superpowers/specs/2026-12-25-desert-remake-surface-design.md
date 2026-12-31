@@ -196,7 +196,7 @@ Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6
 - **Bệ đá** (`StepPillar`, 3 dáng lớn + 1 dáng nhỏ, dựng lại 30/12): khối đá liền cùng màu với vách vực, mép trên vỡ không đều, có góc sụt, thân gãy thành mảng dọc, chân có tảng vỡ tựa vào; mặt trên cát đọng loang lổ. Va chạm bám đúng đường viền đá. Cao thấp lệch nhau tối đa 0,85 m, bốn bệ nghiêng 6–8° xuôi gió, còn lại 0–2°; đứng yên, không trượt.
 - **Trang trí nhẹ** (30/12, người dùng chọn thay cho lều, tượng, bộ xương): vải rách bay theo gió + dây thừng quấn ở mép nam bệ 2, 4, 5; hai sợi dây cũ căng từ bệ 3, 4 sang vách có vải mắc; vài đống dây bung và một mảnh vải ở các bãi. Tất cả chỉ là hình, không va chạm (`DECO_5`, `ROPES_5`, `TATTERS_5`, `RopeSpan`).
 - **Nhánh phụ – 2 bậc nhỏ (bán kính 1,3 và 1,5 m) sang khu đất riêng khoét vào vách tây:** rẽ từ bậc 2, qua hai bậc nhỏ là tới khu đất ~12 × 9 m có rương bạc (6 Ngọc); lấy xong nhảy ngược lại hai bậc đó về tuyến chính. Trên bậc đá không đặt gì để không vướng chân (người dùng chốt, sau khi thử rương đặt trên bậc).
-- **Bất ngờ cuối đoạn** (`StepCollapse`): vừa chạm bờ bên kia là lưu điểm hồi sinh, rồi bậc đá cuối nứt, rung và đổ sập xuống bão (~1,6 s). Không zoom / lia camera, không lời thoại, không khóa điều khiển.
+- **Bất ngờ cuối đoạn** (`StepCollapse`): vừa chạm bờ bên kia là lưu điểm hồi sinh, rồi bậc đá cuối nứt, rung và đổ sập xuống bão (~1,6 s), chìm mất hẳn, không để lại gốc đá. Không zoom / lia camera, không lời thoại, không khóa điều khiển.
 - **Ngọc dẫn đường:** bậc 1, 3, 5, bậc phụ 1, miệng giếng.
 - **Rơi:** bị bão cuốn về phía nam → màn tối → trụ hồi sinh gần nhất, không mất máu (luật hố cát).
 - **Bờ bên kia:** trụ hồi sinh, giếng vành đá ánh xanh ngọc xuống khu phố ngầm.
@@ -211,10 +211,11 @@ Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6
 - **Luật:** rơi xuống cát là chìm → trụ hồi sinh gần nhất, không mất máu. Quạt quái nhỏ về phía mép (≤ 4,5 m) là văng xuống cát = hạ; quái tự đi / lao đòn thì dừng ở mép.
 - **Cụm 1 – làm quen:** ba mái, một Bọ hung.
 - **Cụm 2 – dòng cát đầu tiên:** cát từ trên cao tràn xuống một vách đá liền ở phía bắc (không hốc, không miệng phun – người dùng chê tinh anh đứng quạt sóng, rồi miệng gió xây và hốc đá). Lúc nghỉ chỉ rỉ mỏng; tới lượt thì chảy dày dần 0,8 s, cát ứ ra 0,8 s, rồi đổ ào qua khe 9 m/s; nhịp 4 s. Đứng trên mái luôn an toàn; đang nhảy mà cát tới thì bị cuốn xuống, không mất máu. **Độ khó vừa phải** (người dùng chốt): nhảy bừa dính khoảng 1/5 số lần. **Trụ cát** trên tháp đá giữa hai nhà đưa lên mái cao (hai quái) → mái gỗ mục → hang 2. Nhánh phụ phía nam có rương.
+- **Vách cát tràn là một phần của vách hầm** (`SOLID_B`, `fall_cliff()`): đầu vách quành góc chui vào vách hầm, mặt trên chìm vào bóng tối. Đứng trên mái cao nhìn ngang vẫn phải là khối đá đặc.
 - **Trụ cát lên mái cao:** đặt trên một tháp đá cụt nhô khỏi cát giữa hai nhà, cao vượt mái cao để thấy từ xa; nhảy sang là được đưa lên. Người dùng chê trụ cát đặt trên mái là vô lý; đã thử gió xanh ngọc thay cát nhưng nhìn không tự nhiên → giữ trụ cát.
 - **Cụm 3 – ba dòng cát** to nhỏ, trước sau khác nhau trên cùng một vách, đổ lần lượt trái → phải cách nhau 1 s, nhịp 4 s; giữa là một mái nhỏ và một mái gỗ mục (giẫm lên ~1,25 s là sập, mọc lại sau). Nhánh phụ: trụ cát (cũng trên tháp giữa hai nhà) lên mái cao có rương.
 - **Hang 1, 2, 3:** chỗ nghỉ, có trụ hồi sinh, không quái, không bẫy; hang 3 dài nhất, có bếp lửa, bình máu.
-- **Cụm 4 – cao trào:** mái đền lớn, hai đợt ba quái cách nhau 3 s → rương (8 Ngọc) → trụ cát.
+- **Cụm 4 – cao trào:** mái đền lớn (cùng kiểu phế tích với các nhà, đá lát cũ lộ từng mảng giữa đất cát), hai đợt ba quái cách nhau 3 s → rương (8 Ngọc) → trụ cát.
 - **Tạm:** khu sau chưa dựng nên trụ cát đưa về bờ khu 5.
 - **Code:** `Rooftop`, `SandSea`, `SandFalls` (`components/desert/`); hình nhà `ruin()` / `ruin_crack()`, vách cát tràn `fall_cliff()` trong `build_remake_kit.py` + `desert_ruin.gdshader`; bố cục `SEAS_B`, `SPURS_B`, `CAVES_B`, `ROOFS_B`, `FALLS_B` trong builder. Kiểm tra: `desert_remake_autotest.gd -- mai`, `-- mai2`.
 

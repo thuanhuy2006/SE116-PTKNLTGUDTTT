@@ -42,7 +42,7 @@ func _initialize() -> void:
 		_kit_mesh(n, load(KIT + "tatter_material.tres"))
 	# mái nhà khu hầm cuối: Rooftop tự lắp mesh + va chạm
 	for n in ["roof_l", "roof_l2", "roof_m", "roof_s", "roof_crack", "roof_crack_high", "roof_high", "roof_temple"]:
-		_kit_mesh(n, load(KIT + ("well_stone_material.tres" if n == "roof_temple" else "ruin_material.tres")))
+		_kit_mesh(n, load(KIT + "ruin_material.tres"))
 	# vách có cát tràn: SandFalls tự lắp mesh + vật liệu
 	for n in ["fall_cliff_2", "fall_cliff_3"]:
 		_kit_mesh(n, null)
