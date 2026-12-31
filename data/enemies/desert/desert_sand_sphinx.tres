@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyStats" format=3]
+
+[ext_resource type="Script" path="res://entities/enemies/enemy_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+display_name = "Nhân Sư"
+max_hp = 720.0
+damage = 14
+move_speed = 3.0
+windup_time = 1.1
+recover_time = 0.9
+attack_cooldown = 0.8
+detect_radius = 10.0
+size_scale = 1.0

@@ -9,6 +9,8 @@
 			"touch": [["destina", "Chạm [b]Đánh thường[/b] quạt nó vào [b]vật cản[/b]!"]]},
 		"desert.guide_fan_pair": {"mode": "guide", "press": "attack", "once": false, "dim": 0.62, "pages": [["destina", "Bấm {attack} quạt [b]hai con[/b] vào nhau!"]],
 			"touch": [["destina", "Chạm [b]Đánh thường[/b] quạt [b]hai con[/b] vào nhau!"]]},
+		"desert.guide_sand_wave": {"mode": "guide", "press": "jump", "once": false, "dim": 0.62, "pages": [["destina", "Bấm {jump} nhảy qua [b]sóng cát[/b]!"]],
+			"touch": [["destina", "Chạm [b]Nhảy[/b] để qua [b]sóng cát[/b]!"]]},
 		"desert.lesson_fire": {"mode": "play", "pages": [
 			["destina", "Gió của Sylph đang ở trong tay ngươi. Đứng sau đài đang cháy, nhìn về đài tắt kia – rồi vung [b]Quạt[/b] ({fan})."],
 			["destina", "Ngọn lửa sẽ cưỡi gió mà sang. Đài nào cũng chỉ cần một ngọn lửa trước nó."]

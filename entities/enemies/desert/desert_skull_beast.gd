@@ -38,6 +38,7 @@ const SNOUT := Vector3(0.0, 0.75, 2.85)   # đầu mõm lúc nghỉ
 var fx: Fx
 var shot: Shot
 var _stars: Daze            # có sao riêng → ForestEnemy không gắn StunStars chung
+var three_bars := true        # false (Nhân Sư): thanh máu liền như mọi quái, lúc choáng đánh bao nhiêu mất bấy nhiêu
 var _exposed := false
 var _core := -1               # xương lõi điểm yếu
 var _spent := false           # lần choáng này đã đánh vỡ một vạch
@@ -126,16 +127,26 @@ func _build_fx() -> void:
 	fx.name = "Fx"
 	fx.size_k = total_scale() / 1.05
 	visual.add_child(fx)
-	shot = Shot.new()
-	shot.name = "KhoiCat"
-	shot.beast = self
-	shot.fx = fx
-	visual.add_child(shot)
+	_build_attack()
 	_stars = Daze.new()
 	_stars.name = "SaoChoang"
 	visual.add_child(_stars)
 	if model == null:
 		return
+	_bind_model()
+
+
+## Đồ của đòn đánh, dựng sẵn một lần (Nhân Sư dùng sóng cát thay khối cát)
+func _build_attack() -> void:
+	shot = Shot.new()
+	shot.name = "KhoiCat"
+	shot.beast = self
+	shot.fx = fx
+	visual.add_child(shot)
+
+
+## Lấy các xương, clip mà luật và hiệu ứng cần (con khác dùng model khác thì ghi đè)
+func _bind_model() -> void:
 	if anim:
 		for c in [&"Idle", &"Move"]:
 			anim.get_animation(c).loop_mode = Animation.LOOP_LINEAR
@@ -145,7 +156,11 @@ func _build_fx() -> void:
 	for e in _sk.find_children("Glare*", "", true, false):
 		_eyes.append(e)
 		_eye_size.append((e as Node3D).scale)
-	# sọ dài quá thân: thêm vùng nhận đòn theo đầu
+	_add_head_shape()
+
+
+## Đầu nằm ngoài thân: thêm vùng nhận đòn theo đầu
+func _add_head_shape() -> void:
 	_head_shape = CollisionShape3D.new()
 	_head_shape.name = "Head"
 	var s := SphereShape3D.new()
@@ -420,7 +435,10 @@ func _brace_fx(wind: Vector3) -> void:
 
 ## Trúng lõi: số "-1" vàng cam to cạnh lõi, lõi lóe trắng, tiếng nứt pha lê + cú thịch nặng tay
 func _damage_number(dmg: float, absorbed: float, blocked: bool, weak: bool, bonus: bool) -> void:
-	if not _exposed or _spent or dmg <= 0.0:
+	if not three_bars and _exposed and dmg > 0.0:
+		fx.core_hit(0.45)
+		Sfx.play_3d(&"stone_break", global_position, -4.0, 0.06, 1.6)
+	if not three_bars or not _exposed or _spent or dmg <= 0.0:
 		super(dmg, absorbed, blocked, weak, bonus)
 		return
 	fx.core_hit(1.2)
@@ -433,7 +451,7 @@ func _damage_number(dmg: float, absorbed: float, blocked: bool, weak: bool, bonu
 
 ## Lúc lộ lõi: một nhát bất kỳ (vũ khí nào cũng vậy) mất trọn một ô
 func take_hit(amount: float, hit_dir: Vector3) -> void:
-	if not _exposed or _spent or state == State.DEAD:
+	if not three_bars or not _exposed or _spent or state == State.DEAD:
 		super(amount, hit_dir)
 		return
 	var one := max_hp / BARS
@@ -490,6 +508,8 @@ static func _seg_white() -> StandardMaterial3D:
 
 func _build_bar() -> void:
 	super()
+	if not three_bars:
+		return
 	_bar.scale = Vector3.ONE * 1.6
 	_bar_fill.visible = false
 	(_bar.get_node("Bg") as Node3D).visible = false
