@@ -65,7 +65,8 @@ void fragment() {
 	float left = 1.0;
 	for (int i = 0; i < layers; i++) {
 		float k = float(i) / n;                                     // 0 nóc → 1 sát đất
-		float g = texture(height_tex, p.xz / size + 0.5).r;
+		vec2 gg = texture(height_tex, p.xz / size + 0.5).rg;         // r = mặt đất · g = vách gần đó cao tới đâu
+		float g = gg.r;
 		float fast = speed * (1.15 - 0.45 * k);
 		float bend = 0.9 * sin(p.z * 0.13 + k * 5.0 - TIME * 0.8);
 		float a = texture(dust_tex, vec2((p.x + bend) * 0.047 + k * 0.37, p.z * 0.0205 - TIME * fast * 0.0205 + k * 0.61)).r;
@@ -76,7 +77,7 @@ void fragment() {
 		float side = 1.0 - smoothstep(-0.55, 1.0, x + (0.5 - a) * 0.55 + (0.5 - gust) * 0.45);
 		side *= smoothstep(-1.6, 3.4, eye_out(turn * p.xz) + (a - 0.5) * 3.2 + (gust - 0.5) * 2.4);
 		float ends = smoothstep(0.0, 9.0, size.y * 0.5 - abs(p.z));
-		float low = smoothstep(0.0, 0.7, p.y - g) * (1.0 - smoothstep(1.2, 3.2, g));
+		float low = smoothstep(0.0, 0.7, p.y - g) * (1.0 - smoothstep(1.2, 3.2, gg.g));
 		float tall = smoothstep(0.0, 0.55, k + (gust - 0.45) * 0.5 + (m - 0.5) * 0.3);       // càng gần đất càng dày
 		float d = side * ends * low * tall * (0.22 + 1.15 * smoothstep(0.22, 0.88, m)) * mix(0.68, 1.75, gust);
 		float al = 1.0 - exp(-d * density * strength * thin * 5.0 / n);

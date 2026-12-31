@@ -61,6 +61,7 @@ const CLOTH_COLOR := Color(0.07, 0.44, 0.46)
 const BEND := {"edge_bush": 0.45, "edge_agave": 0.2, "edge_tumble": 0.9, "desert_grass": 1.0, "desert_shrub": 0.55, "agave_plant": 0.4, "tumbleweed": 0.9}
 ## Phần nhìn thấy rộng hơn vùng tính (ngang, dọc)
 const SPILL := Vector2(13.0, 8.0)
+const WALL_GAP := 4.5
 
 var inside := false
 var time_in := 0.0
@@ -114,13 +115,33 @@ func _height_texture() -> ImageTexture:
 	var v := _view()
 	var w := clampi(int(v.x * 2.0), 8, 96)
 	var h := clampi(int(v.y * 2.0), 8, 160)
-	var img := Image.create(w, h, false, Image.FORMAT_RH)
+	var img := Image.create(w, h, false, Image.FORMAT_RGH)
+	var ys := PackedFloat32Array()
+	ys.resize(w * h)
 	for j in h:
 		for i in w:
 			var p := global_transform * Vector3(((i + 0.5) / w - 0.5) * v.x, 0, ((j + 0.5) / h - 0.5) * v.y)
 			var y := ForestTerrain.height_any(p.x, p.z)
-			img.set_pixel(i, j, Color(clampf((y if not is_nan(y) else 0.0) - global_position.y, -1.0, 12.0), 0, 0))
+			ys[j * w + i] = clampf((y if not is_nan(y) else 0.0) - global_position.y, -1.0, 12.0)
+	# kênh thứ hai: chỗ cao nhất trong vòng `WALL_GAP` m – bão vây quanh sân tan dần trước khi tới chân vách, không bay phủ lên mặt vách
+	var near := ys
+	if eye.x > 0.0:
+		near = _spread_max(_spread_max(ys, w, h, int(WALL_GAP * w / v.x), true), w, h, int(WALL_GAP * h / v.y), false)
+	for j in h:
+		for i in w:
+			img.set_pixel(i, j, Color(ys[j * w + i], near[j * w + i], 0))
 	return ImageTexture.create_from_image(img)
+
+
+static func _spread_max(a: PackedFloat32Array, w: int, h: int, r: int, across: bool) -> PackedFloat32Array:
+	var out := a.duplicate()
+	for j in h:
+		for i in w:
+			var m := -9.0
+			for k in range(maxi((i if across else j) - r, 0), mini((i if across else j) + r, (w if across else h) - 1) + 1):
+				m = maxf(m, a[j * w + k] if across else a[k * w + i])
+			out[j * w + i] = m
+	return out
 
 
 func _mat(shader: Shader, ht: Texture2D, params: Dictionary, priority: int) -> ShaderMaterial:

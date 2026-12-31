@@ -28,12 +28,15 @@ float eye_out(vec2 q) {
 
 varying vec2 lp;
 varying float gy;
+varying float wall;
 varying flat mat2 turn;
 
 void vertex() {
 	lp = VERTEX.xz;
 	turn = mat2(MODEL_MATRIX[0].xz, MODEL_MATRIX[2].xz);
-	gy = textureLod(height_tex, lp / size + 0.5, 0.0).r;
+	vec2 gg = textureLod(height_tex, lp / size + 0.5, 0.0).rg;
+	gy = gg.r;
+	wall = gg.g;
 	VERTEX.y = gy + 0.10;
 }
 
@@ -47,7 +50,7 @@ void fragment() {
 	float side = 1.0 - smoothstep(-0.3, 1.0, e);
 	float gap = smoothstep(-2.6, 2.6, eye_out(turn * lp) + (a - 0.5) * 3.0) * strength;
 	float ends = gap * smoothstep(0.0, 8.0, size.y * 0.5 - abs(lp.y));
-	float low = 1.0 - smoothstep(0.9, 2.4, gy);                 // không trườn lên mặt vách
+	float low = 1.0 - smoothstep(0.9, 2.4, mix(gy, wall, 0.5));                 // không trườn lên mặt vách
 	float dark = shade * (1.0 - smoothstep(-0.7, 0.6, e)) * ends * low;
 	float sand = snake * 0.68 * side * ends * low;
 	ALPHA = clamp(dark + sand * (1.0 - dark), 0.0, 0.95);

@@ -8,6 +8,7 @@ uniform vec4 col_a : source_color = vec4(0.99, 0.88, 0.66, 1.0);
 uniform vec4 col_b : source_color = vec4(0.58, 0.40, 0.24, 1.0);
 uniform vec2 size = vec2(18.0, 48.0);
 uniform float speed = 20.0;
+uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform float len = 0.30;
 uniform float width = 0.045;
 uniform float alpha = 0.5;
@@ -50,6 +51,7 @@ void vertex() {
 	float edge = smoothstep(0.46, 0.18, abs(c.x - 0.5));
 	fade = alpha * smoothstep(0.5, 0.38, abs(z) / size.y) * edge;
 	fade *= smoothstep(-0.5, 2.5, eye_out(a.xz - MODEL_MATRIX[3].xz)) * strength;
+	fade *= 1.0 - smoothstep(1.2, 3.2, textureLod(height_tex, vec2(path(c, z).x, z) / size + 0.5, 0.0).g);
 	vec3 dir = normalize(w - CAMERA_POSITION_WORLD);
 	vec3 to = foxy - CAMERA_POSITION_WORLD;
 	fade *= mix(0.35, 1.0, smoothstep(0.8, 2.0, length(to - dir * dot(to, dir))));
