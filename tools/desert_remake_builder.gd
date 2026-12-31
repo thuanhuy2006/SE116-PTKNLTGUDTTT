@@ -1173,6 +1173,7 @@ func _build_player_ui() -> void:
 	foxy.position = sp.position
 	foxy.set("max_health", 100)
 	foxy.set("base_movement_speed", 9.0)
+	foxy.set("fall_damage_height", 999.0)      # map nhiều tầng: nhảy xuống không bao giờ mất máu (6 m tính cả cú nhảy nên xuống mái thấp cũng dính)
 	foxy.set("show_passive_hud", false)
 	_add(_root, foxy)
 	var hh := Node.new()
