@@ -1411,14 +1411,14 @@ def temple(k, rng, w=19.0, d=19.0, h=4.2):
             L = rng.uniform(1.0, 2.1)
             cx, cy = x + L / 2, y + rh / 2
             n = noise.noise(Vector((cx * 0.17, cy * 0.17, 4.0))) + 0.35 * noise.noise(Vector((cx * 0.6, cy * 0.6, 9.0)))
-            if n > -0.04 and rng.random() < 0.90 and inside(cx, cy, 1.5) and math.hypot(cx - 5.9, cy - 1.1) > 2.9:      # chừa miệng trụ cát
+            if n > -0.04 and rng.random() < 0.90 and inside(cx, cy, 1.5):
                 sink = 0.05 * max(0.0, min(1.0, (n + 0.04) / 0.3))             # rìa mảng chìm dần dưới đất
                 m = Matrix.Translation((cx, cy, -0.095 + sink + rng.uniform(-0.012, 0.012))) @ Matrix.Rotation(rng.uniform(-0.035, 0.035), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.012, 0.012), 4, "X")
                 k.block(m, (L - 0.07, rh - 0.07, 0.24), dat(rng.uniform(0.80, 1.0), rng.uniform(0.70, 0.95)), 0.05, 0.05, rng)
             x += L
         y += rh
     # chân cột gãy sát mép bắc và đông (ngoài lối đi và chỗ đánh)
-    for x, y, t in ((-3.4, 8.1, 0.95), (1.2, 8.2, 0.45), (8.2, -1.6, 0.6), (-8.1, 1.2, 0.35)):
+    for x, y, t in ((-3.5, 8.0, 0.95), (3.5, 8.0, 0.55), (8.2, -1.6, 0.6), (-8.1, 1.2, 0.35)):
         k.block(Matrix.Translation((x, y, 0.10)) @ Matrix.Rotation(rng.uniform(-0.1, 0.1), 4, "Z"), (1.25, 1.25, 0.34), dat(0.0, 0.85), 0.06, 0.03, rng)
         top = [Vector((x, y, 0.2)), Vector((x, y, 0.2 + t * 0.6)), Vector((x + 0.03, y, 0.2 + t))]
         k.tube(top, [0.47, 0.45, 0.43], 12, dat(0.10, 0.92))
