@@ -44,13 +44,13 @@ const AREAS := [
 ## Bãi chữ nhật bo góc: [tên, x, z, nửa rộng x, nửa rộng z, bán kính góc]
 const BOXES := [["K6", 196.0, 25.6, 21.5, 16.4, 9.0]]      # khu 6: sân (mắt bão) + vành bão vây quanh
 ## Khu 6 (31/12): sân đánh Nhân Sư nằm trong mắt bão. Sân trống: chỉ có vòng cột đá đổ ở rìa (bị khối cát hất vào là choáng, như vách phòng tinh anh 1)
-const K6 := Vector2(196.0, 30.0)
-const EYE_6 := Vector2(12.6, 11.0)
+const K6 := Vector2(196.0, 28.6)
+const EYE_6 := Vector2(13.0, 12.8)
 const LANE_6 := 7.5
 const STORM_6 := [196.0, 25.0, 58.0, 58.0, WIND]
-const SPHINX_6 := Vector2(196.0, 29.4)
-const CHEST_6 := Vector2(200.4, 20.8)
-const OUT_6 := Vector2(191.8, 20.8)
+const SPHINX_6 := Vector2(196.0, 29.6)
+const CHEST_6 := Vector2(200.6, 23.2)
+const OUT_6 := Vector2(192.0, 24.4)
 ## [x0, z0, x1, z1, nửa bề rộng]
 const PATHS := [
 	# khu 5: lòng vực kéo dài lên bắc quá tầm nhìn (bão từ đó đổ về) và xuống nam qua phía tây bãi đáp
@@ -261,18 +261,25 @@ const PROPS_4 := [
 	["desert_waymarker_banner", 102.2, 50.2, 10, 1.1, 0.0, 0, -4],      # bờ bên kia
 	["dead_tree", 114.4, 85.2, 40, 1.15, 0.05, 0, 0],
 ]
-## khu 6: vòng cột cổ đổ nát quanh rìa sân (phía bắc cao, phía nam chìm gần hết cho khỏi che), vài mảng tường và tượng chìm trong vành bão
+## khu 6: sân đền tròn cũ của Nhân Sư. Điểm nhấn = cổng đền sụp ngay sau lưng nó (phía bắc, luôn trong khung hình lúc đánh); hai tượng canh lối
+## vào; hàng cột vòng quanh còn bốn cây đứng (bắc cao, nam gãy thấp khỏi che Foxy), hai cây đã đổ ra ngoài. Bốn cột + mặt cổng (`GATE_HITS`) là chỗ
+## quạt Nhân Sư đập vào thì khuỵu: người chơi vào từ phía nam nên nhát quạt đầu thường hất nó về bắc, trúng cổng
 const PROPS_6 := [
-	# năm cột đứng vòng quanh Nhân Sư (~7,5 m), chừa lối vào phía nam: quạt nó đập vào thì khuỵu. Cột đầu ở ngay sau lưng nó –
-	# người chơi vào từ phía nam nên nhát quạt đầu tiên thường hất nó về bắc. Hai cột phía nam thấp cho khỏi che Foxy
-	["ruin_pillar", 196.3, 21.9, 0, 1.15, 0.5, 3, -2],
-	["ruin_pillar", 189.3, 25.6, 10, 1.15, 0.3, 0, 4], ["ruin_pillar", 202.9, 25.4, 60, 1.15, 0.7, -3, -3],
-	["ruin_pillar", 189.4, 33.4, 70, 1.12, 1.8, 3, 4], ["ruin_pillar", 202.7, 33.6, 20, 1.12, 1.9, -3, -5],
-	["desert_waymarker_banner", 190.8, 46.8, 8, 1.1, 0.0, 0, 4], ["desert_waymarker_banner", 201.2, 46.8, -10, 1.1, 0.0, 0, -5],
-	["arena_wall_straight_ew", 190.0, 14.8, 6, 1.0, 1.2, 0, 3], ["arena_wall_broken_corner", 182.6, 16.0, 0, 1.0, 1.4, 0, 0],
-	["arena_wall_straight_ew", 203.0, 14.4, -5, 1.0, 1.5, 0, -4], ["desert_anubis_statue", 210.4, 17.4, -30, 1.15, 0.5, 0, 6],
+	["court_floor", 196.0, 29.6, 0, 1.0, 0.0, 0, 0],
+	["court_gate", 196.0, 20.4, 0, 1.0, 0.0, 0, 0],
+	["court_column_a", 188.9, 25.8, 10, 1.0, 0.0, 0, 2], ["court_column_a", 203.1, 25.8, 60, 1.0, 0.0, -2, 0],
+	["court_column_b", 188.8, 33.2, 20, 1.0, 0.0, 0, 0], ["court_column_b", 203.2, 33.2, 120, 1.0, 0.0, 0, 0],
+	["court_column_fallen", 184.6, 29.4, 205, 1.0, 0.1, 0, 0], ["court_column_fallen", 206.6, 37.6, -25, 1.0, 0.1, 0, 0],
+	["statue_plinth", 190.6, 41.6, 8, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 190.6, 41.6, 188, 0.26, -0.93, 0, 0],
+	["statue_plinth", 201.4, 41.6, -8, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 201.4, 41.6, 172, 0.26, -0.93, 0, 0],
+	["desert_waymarker_banner", 190.8, 47.4, 8, 1.1, 0.0, 0, 4], ["desert_waymarker_banner", 200.4, 49.2, -10, 1.1, 0.0, 0, -5],
+	["arena_wall_broken_corner", 182.6, 16.0, 0, 1.0, 1.4, 0, 0], ["desert_anubis_statue", 210.4, 17.4, -30, 1.15, 0.5, 0, 6],
 	["sandstone_boulder", 179.4, 34.0, 20, 1.1, 0.3, 0, 0], ["sandstone_boulder", 212.4, 34.6, 80, 1.0, 0.3, 0, 0],
 ]
+const COURT_6 := Vector2(196.0, 29.6)
+const GATE_HITS := [Vector2(193.2, 21.0), Vector2(196.0, 21.0), Vector2(198.8, 21.0)]
+## hai dải cờ cũ trên mặt cổng (điểm màu của sân), dây thừng: [mesh, x, cao, z, quay, cỡ]
+const TATTERS_6 := [["court_banner_l", 192.55, 4.9, 21.26, 0, 1.0], ["court_banner_s", 199.4, 3.1, 21.32, 0, 1.0], ["rope_mess", 190.6, 0.03, 36.4, 200, 1.0], ["rope_mess", 201.8, 0.03, 23.9, 30, 0.8]]
 ## đồ trong khu hầm cuối B (tọa độ thế giới)
 const PROPS_B := [
 	# mỗi khoang hai cụm ở hốc tường, đồ to nhỏ dựa vào nhau, chìm nghiêng trong cát
@@ -605,7 +612,8 @@ func _build_ground() -> void:
 			pave = maxf(pave, smoothstep(1.9, 0.7, _sd_seg(p, Vector2(-13, 169.8), Vector2(-3, 166.4), 0.0) + 1.7 * n) * 0.8)
 			pave = maxf(pave, smoothstep(1.9, 0.7, _sd_seg(p, Vector2(-3, 166.4), Vector2(11.5, 167.6), 0.0) + 1.7 * n) * 0.8)
 			if p.x > 160.0 and p.y < 66.0:              # sân cổ: đá lát còn sót từng mảng, dày ở giữa; đường lát từ chỗ đáp vào sân
-				pave = maxf(pave, smoothstep(0.92, 0.60, (p - K6).length() / 11.6 + 0.34 * n) * 0.9)
+				var rc := p.distance_to(COURT_6)          # lát kín tới viền đá, cát chỉ lấn vài mảng gần rìa
+				pave = maxf(pave, smoothstep(10.1, 9.6, rc) * (1.0 - smoothstep(0.20, 0.46, n) * smoothstep(5.0, 8.6, rc)) * 0.9)
 				pave = maxf(pave, smoothstep(2.6, 1.0, _sd_seg(p, Vector2(196.0, 53.4), Vector2(196.0, 38.0), 0.0) + 1.6 * n) * 0.85)
 			pave *= smoothstep(1.12, 1.42, rho + 0.25 * n)      # bãi sập khu 1: toàn cát, đường lát dừng ở mép bãi
 			for pit in PITS:
@@ -1190,10 +1198,20 @@ func _build_props() -> void:
 	var g6 := _group(g, "Khu6")
 	for i in PROPS_6.size():
 		var n6 := _put(g6, PROPS_6[i], i)
-		if PROPS_6[i][0] == "ruin_pillar":
+		if PROPS_6[i][0] in ["court_column_a", "court_column_b"]:
 			n6.add_to_group("wing_pillar", true)
-			_root.set_editable_instance(n6, true)          # đá xám sáng như vành giếng: nhìn ra cột ĐÁ, nổi trên nền bão
-			(n6.get_node("Visual") as MeshInstance3D).material_override = load(KIT + "wing_pillar_material.tres")
+		elif PROPS_6[i][0] == "pyramid_sphinx":              # tượng canh lối vào: cùng màu đá với sân
+			_root.set_editable_instance(n6, true)
+			(n6.get_node("Visual") as MeshInstance3D).material_override = load(KIT + "court_statue_material.tres")
+	for i in GATE_HITS.size():
+		_mark(g6, "MatCong_%d" % (i + 1), GATE_HITS[i]).add_to_group("wing_pillar", true)
+	for i in TATTERS_6.size():
+		var t: Array = TATTERS_6[i]
+		var mt := MeshInstance3D.new()
+		mt.name = "VaiDay_%d" % (i + 1)
+		mt.mesh = load(KIT + t[0] + "_mesh.res")
+		mt.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(t[4])).scaled(Vector3.ONE * float(t[5])), Vector3(t[1], t[2], t[3]))
+		_add(g6, mt)
 	var ga := _group(g, "PhoNgam_A")
 	for i in PROPS_A.size():
 		_put(ga, PROPS_A[i], i, A0)

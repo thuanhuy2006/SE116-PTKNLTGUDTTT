@@ -2195,7 +2195,7 @@ func t_khu6b() -> void:
 	check(not lift.is_on, "chưa mở rương thì trụ cát chưa mọc")
 	await secs(4.5)
 	check(get_nodes_in_group("sand_storm").all(func(z: Node) -> bool: return z.name != "BaoVay"), "bão tan hẳn")
-	check(await walk(186.0, 32.0, 4.0) and await walk(178.5, 28.5, 4.0), "đi lại được ra chỗ từng là bão")
+	check(await walk(187.0, 36.4, 4.0) and await walk(180.0, 37.6, 4.0), "đi lại được ra chỗ từng là bão")
 	var g0 := _gems()
 	put(box.global_position.x + 0.2, box.global_position.z + 1.6)
 	f.face_direction(box.global_position - f.global_position, true)
@@ -2213,10 +2213,10 @@ func t_khu6b() -> void:
 func t_khu6d() -> void:
 	var e = _k6().get_node("NhanSu")
 	var cols := get_nodes_in_group("wing_pillar")
-	check(cols.size() == 5, "năm cột đá quanh sân (%d)" % cols.size())
+	check(cols.size() == 7, "bốn cột và ba điểm trên mặt cổng (%d)" % cols.size())
 	for c in cols:
 		var far: float = ((c.global_position - e.home) * Vector3(1, 0, 1)).length()
-		check(far > 6.0 and far < 8.6, "  cột cách Nhân Sư %.1f m" % far)
+		check(far > 6.0 and far < 9.2, "  cột cách Nhân Sư %.1f m" % far)
 	f.get_node("Health").set("immune", true)
 	f.switch_weapon(&"Fan")
 	put(196.0, 36.0)
