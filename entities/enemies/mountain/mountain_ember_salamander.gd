@@ -94,7 +94,7 @@ func _windup_update(delta: float) -> void:
 	if not windup_locked():
 		_lock_circle()
 	var arc := deg_to_rad(arc_deg)
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	for i in _marks.size():
 		var t := float(i) / float(_marks.size() - 1)
 		var p := circle_point(_a0 + _dir * arc * t)

@@ -186,7 +186,7 @@ func zap_reach() -> float:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	var r := zap_reach() * (0.4 + 0.6 * k)
 	_ring.scale = Vector3(r, 0.05, r)
 

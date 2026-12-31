@@ -172,7 +172,7 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	if _move_kind == Move.DIVE:
 		hide_lane()
 		_ring.visible = false

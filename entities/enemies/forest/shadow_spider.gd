@@ -20,6 +20,7 @@ var _flee := Vector3.ZERO
 
 
 func _init() -> void:
+	lock_time = 0.3
 	super()
 	display_name = "Nhện bóng tối"
 	detect_radius = 11.0

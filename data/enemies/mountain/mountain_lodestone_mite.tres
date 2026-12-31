@@ -9,6 +9,7 @@ max_hp = 90.0
 damage = 12
 move_speed = 2.8
 windup_time = 1.35
+lock_time = 0.4
 recover_time = 2.1
 attack_cooldown = 1.0
 detect_radius = 11.0

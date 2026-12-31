@@ -68,12 +68,12 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	_ring.visible = false
-	set_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
+	warn_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
 	if _player and not windup_locked():
 		face(_to_player())
 	elif windup_locked():
 		_target_facing = _facing
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	show_lane(_lane_len(), lane_width, 0.25 + 0.75 * k, windup_locked())
 	body_pivot.position.x = sin(_state_time * 60.0) * 0.04
 

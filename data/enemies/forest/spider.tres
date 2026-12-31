@@ -8,6 +8,7 @@ display_name = "Nhện rừng"
 max_hp = 80.0
 move_speed = 3.6
 windup_time = 0.88
+lock_time = 0.3
 recover_time = 1.65
 detect_radius = 9.0
 size_scale = 1.5

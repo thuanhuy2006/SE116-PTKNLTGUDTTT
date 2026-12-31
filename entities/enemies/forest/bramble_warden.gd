@@ -292,13 +292,17 @@ func _pose_update(delta: float) -> void:
 	if state == State.WINDUP and not is_guarding():
 		# bung người, rướn cao
 		_pose.scale = _pose.scale.lerp(Vector3(0.9, 1.22, 0.9), t)
-		_pose.rotation = _pose.rotation.lerp(Vector3(-0.2, 0, sin(_state_time * 40.0) * 0.04), t)
+		_pose.rotation = _pose.rotation.lerp(Vector3(-0.2, 0, 0.0 if windup_locked() else sin(_state_time * 40.0) * 0.04), t)
 		return
 	if is_guarding():
 		_pose.scale = _pose.scale.lerp(Vector3(0.95, 0.75, 0.95), t)
 		_pose.rotation = _pose.rotation.lerp(Vector3.ZERO, t)
 		return
 	super(delta)
+
+
+func telegraph_time() -> float:
+	return whip_warn
 
 
 func is_guarding() -> bool:
@@ -333,8 +337,8 @@ func _windup_update(delta: float) -> void:
 		set_tint(GUARD_COLOR, 0.12)
 		_ring.visible = false
 		return
-	var k := clampf((_state_time - (windup_time - whip_warn)) / maxf(whip_warn, 0.01), 0.0, 1.0)
-	set_tint(Color(1, 0.3, 0.1), 0.25 + 0.2 * sin(_state_time * 30.0))
+	var k := clampf((_state_time - (windup_time - whip_warn)) / maxf(whip_warn - windup_aim_lock, 0.01), 0.0, 1.0)
+	warn_tint(Color(1, 0.3, 0.1), 0.25 + 0.2 * sin(_state_time * 30.0))
 	_ring.visible = true
 	var r := whip_radius + maxf(total_scale() - 1.0, 0.0) * body_radius()
 	_ring.scale = Vector3(r, 0.05, r) * (0.4 + 0.6 * k)

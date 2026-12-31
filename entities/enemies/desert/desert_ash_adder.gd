@@ -81,12 +81,12 @@ func _windup_start() -> void:
 func _windup_update(delta: float) -> void:
 	super(delta)
 	if _bite:
-		var kb := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+		var kb := windup_progress()
 		_ring.scale = Vector3(1.0, 0.05, 1.0) * (bite_range * kb + 0.2)
 		return
-	if _player and _state_time < windup_time - 0.2:
+	if _player and not windup_locked():
 		_aim = _player.global_position
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	_ring.global_position = _aim + Vector3.UP * 0.06
 	_ring.scale = Vector3(1.0, 0.05, 1.0) * PoisonPuddle.RADIUS * (0.4 + 0.6 * k)
 

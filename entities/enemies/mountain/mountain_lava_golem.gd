@@ -122,10 +122,10 @@ func _windup_update(delta: float) -> void:
 		return
 	if _player and not windup_locked():
 		_throw_target = _player.global_position
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	_throw_ring.global_position = _throw_target + Vector3.UP * 0.06
 	_throw_ring.scale = Vector3(1.6, 0.05, 1.6) * (0.4 + 0.6 * k)
-	set_tint(LAVA, 0.3 + 0.3 * sin(_state_time * 22.0))
+	warn_tint(LAVA, 0.3 + 0.3 * sin(_state_time * 22.0))
 	face(_to_player())
 
 

@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void:
 			_howling -= delta
 			if _howling <= 0.0 and _ring:
 				_ring.visible = false
-				_ring_mat.albedo_color = Color(1, 0.15, 0.1, 0.85)
+				_ring_mat.albedo_color = Color(1, 0.15, 0.1, RING_ALPHA)
 	super(delta)
 
 
@@ -330,7 +330,7 @@ func _hide_lane() -> void:
 
 
 func is_aim_locked() -> bool:
-	return (state == State.WINDUP and _state_time >= windup_time - aim_lock_time) or (_pausing and _state_time >= pounce_pause - aim_lock_time * 0.6)
+	return windup_locked() or (_pausing and _state_time >= pounce_pause - aim_lock_time * 0.6)
 
 
 func _windup_start() -> void:
@@ -340,9 +340,9 @@ func _windup_start() -> void:
 
 ## Gồng: quay theo Foxy, `aim_lock_time` giây cuối khóa hướng; vệt đỏ dài dần
 func _windup_update(_delta: float) -> void:
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	_ring.visible = false
-	set_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
+	warn_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
 	var locked := is_aim_locked()
 	if _player and not locked:
 		face(_to_player())
@@ -405,7 +405,7 @@ func _attack_update(_delta: float) -> Vector3:
 		# Khựng báo cú vồ sau: quay về Foxy nhưng không quá repounce_max_turn_deg so với cú trước, rồi khóa hướng
 		velocity.x = 0.0
 		velocity.z = 0.0
-		set_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
+		warn_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
 		var locked := is_aim_locked()
 		if _player and not locked:
 			var want := atan2(_to_player().x, _to_player().z)

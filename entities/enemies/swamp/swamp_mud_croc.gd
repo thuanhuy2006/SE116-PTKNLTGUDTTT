@@ -186,7 +186,7 @@ func _windup_start() -> void:
 		windup_time = 0.9
 	_ring.visible = _croc_move == 0
 	_ring.position = Vector3(0, 0.05, 0)
-	_ring_mat.albedo_color.a = 0.85
+	_ring_mat.albedo_color.a = RING_ALPHA
 	if _croc_move == 2:
 		if _spit_ring == null:
 			_spit_ring = make_ground_ring(spit_radius)
@@ -198,8 +198,8 @@ func _windup_update(delta: float) -> void:
 	if not always_up:
 		super(delta)
 		return
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
-	set_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
+	var k := windup_progress()
+	warn_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
 	var locked := windup_locked()
 	if _player and not locked:
 		face(_to_player())

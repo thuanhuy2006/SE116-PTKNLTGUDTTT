@@ -410,11 +410,14 @@ func _kit_ranged(to: Vector3, dist: float, delta: float) -> Vector3:
 	return super(to, dist, delta)
 
 
+var _cast_center := Vector3.ZERO
+
 ## Gồng: vòng đỏ ở chỗ từng cột lốc sẽ mọc (quanh Foxy)
 func _windup_start() -> void:
 	super()
 	_ring.visible = false
 	_cast_done = false
+	_cast_center = _player.global_position if _player else global_position
 	_cast_spots.clear()
 	var n := mini(tornado_count, max_tornadoes - _alive_tornadoes())
 	var base := randf() * TAU
@@ -427,9 +430,11 @@ func _windup_start() -> void:
 
 
 func _windup_update(delta: float) -> void:
-	set_tint(Color(1, 0.6, 0.2), 0.3 + 0.3 * sin(_state_time * 20.0))
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
-	var c := _player.global_position if _player else global_position
+	warn_tint(Color(1, 0.6, 0.2), 0.3 + 0.3 * sin(_state_time * 20.0))
+	var k := windup_progress()
+	if _player and not windup_locked():
+		_cast_center = _player.global_position
+	var c := _cast_center
 	for i in _cast_rings.size():
 		var r := _cast_rings[i]
 		r.visible = i < _cast_spots.size()
@@ -448,7 +453,7 @@ func _hide_cast_rings() -> void:
 
 func _attack_start() -> void:
 	super()
-	var c := _player.global_position if _player else global_position
+	var c := _cast_center   # chỗ đã khóa, đúng vòng đỏ đang hiện
 	for i in _cast_spots.size():
 		SandTornado.spawn(self, c + _cast_spots[i], tornado_life, tornado_speed, tornado_damage)
 	_hide_cast_rings()

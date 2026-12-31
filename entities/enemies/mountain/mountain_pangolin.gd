@@ -109,7 +109,7 @@ func _windup_start() -> void:
 func _windup_update(delta: float) -> void:
 	super(delta)
 	_ring.visible = false
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	show_lane(roll_speed * roll_time * 0.75, 1.2, k, windup_locked())
 	if body_pivot:
 		body_pivot.rotation.x += delta * 12.0 * k

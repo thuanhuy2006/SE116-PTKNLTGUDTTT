@@ -20,6 +20,7 @@ var _tendril_mat: StandardMaterial3D
 
 
 func _init() -> void:
+	lock_time = 0.3
 	super()
 	display_name = "Mắt Dập Đèn"
 	max_hp = 26.0

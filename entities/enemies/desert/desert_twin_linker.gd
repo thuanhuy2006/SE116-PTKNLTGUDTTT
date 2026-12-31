@@ -205,11 +205,11 @@ func _windup_start() -> void:
 func _windup_update(delta: float) -> void:
 	if not linked():
 		super(delta)
-		var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+		var k := windup_progress()
 		var r := solo_zap_radius + maxf(total_scale() - 1.0, 0.0) * body_radius()
 		_ring.scale = Vector3(r, 0.05, r) * (0.3 + 0.7 * k)
 		return
-	set_tint(Color(1, 0.15, 0.1), 0.4 + 0.3 * sin(_state_time * 30.0))
+	warn_tint(Color(1, 0.15, 0.1), 0.4 + 0.3 * sin(_state_time * 30.0))
 	if _player and not windup_locked():
 		_center = _center.lerp(_player.global_position, minf(delta * 6.0, 1.0))
 	_ring.visible = true

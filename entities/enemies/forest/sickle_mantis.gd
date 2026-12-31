@@ -91,12 +91,12 @@ func _windup_start() -> void:
 func _windup_update(delta: float) -> void:
 	super(delta)
 	if _slash:
-		_ring.scale = Vector3(slash_range, 0.05, slash_range) * clampf(_state_time / windup_time, 0.3, 1.0)
+		_ring.scale = Vector3(slash_range, 0.05, slash_range) * maxf(windup_progress(), 0.3)
 		return
 	_ring.visible = false
 	if _player and not windup_locked():
 		_aim = _player.global_position
-	_place_dots(clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0))
+	_place_dots(windup_progress())
 
 
 func _attack_start() -> void:

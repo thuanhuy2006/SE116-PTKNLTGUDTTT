@@ -147,6 +147,11 @@ enum Role { DEFAULT, PACK, SKIRMISH, RANGED, GUARD, SUPPORT }
 @export var attack_cooldown := 0.8
 ## Giây cuối lúc báo đòn ngừng quay theo Foxy (khóa hướng) – lướt ngang lúc này là né
 @export var windup_aim_lock := 0.15
+## Nhịp KHÓA (giây) cho loài KHÔNG có file thông số riêng – cùng nghĩa với `EnemyStats.lock_time`
+@export var lock_time := 0.0
+## Báo đòn HAI NHỊP (31/12/2026): NGẮM (quay theo Foxy, gồng dần) → KHÓA (`windup_aim_lock` giây cuối: chốt hướng, đứng khựng,
+## thu mình hẳn, "!" nảy nhẹ) → ra đòn đúng lúc vòng vàng quanh dấu "!" khép kín. Bật bằng `EnemyStats.lock_time` > 0.
+var two_beat := false
 
 @export_group("Model")
 ## Phóng to cả con quái (hình + va chạm + vùng nhận đòn + tầm đánh) – 12/2026 góp ý playtest "quái nhỏ, dễ thương quá".
@@ -330,6 +335,10 @@ const DARK_SHADER := preload("res://assets/shaders/enemy_infect_darken.gdshader"
 const ALERT_BRIGHT_TIME := 0.2
 const ALERT_COLOR := Color(1.0, 0.35, 0.1)
 const ALERT_BRIGHT_COLOR := Color(1.0, 0.95, 0.35)
+const ALERT_RING_SHADER := preload("res://assets/shaders/alert_ring.gdshader")
+const ALERT_RING_SIZE := 1.1
+## Vùng trúng đòn diện rộng (31/12/2026): viền dịu lại + lớp đỏ mờ phủ kín bên trong (`EnemyFx.add_ring_fill`)
+const RING_ALPHA := 0.62
 const LANE_COLOR := Color(1, 0.15, 0.1)
 ## Báo đòn: dấu "!" trên đầu, vệt đỏ đòn lao; hồi đòn
 var _alert_sign: Label3D
@@ -825,13 +834,14 @@ func _build_ring() -> void:
 	_ring_mat = StandardMaterial3D.new()
 	_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ring_mat.albedo_color = Color(1, 0.15, 0.1, 0.85)
+	_ring_mat.albedo_color = Color(1, 0.15, 0.1, RING_ALPHA)
 	_ring_mat.no_depth_test = false
 	_ring.material_override = _ring_mat
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.position.y = 0.05
 	_ring.scale = Vector3(1, 0.05, 1) * 0.01
 	_ring.visible = false
+	EnemyFx.add_ring_fill(_ring)
 	add_child(_ring)
 
 
@@ -907,9 +917,22 @@ func _apply_pace() -> void:
 		windup_time = st.real_windup()
 		recover_time = st.real_recover()
 		attack_cooldown = st.real_cooldown()
+		_apply_lock(st.lock_time)
 		return
 	windup_time = maxf(windup_time * windup_scale, min_windup)
 	recover_time = recover_time * recover_scale
+	_apply_lock(lock_time)
+
+
+## Phần NGẮM ngắn nhất (giây): khóa hướng ngay khi vừa gồng thì không kịp nhận ra con nào sắp đánh
+const MIN_AIM_TIME := 0.3
+
+func _apply_lock(t: float) -> void:
+	if t <= 0.0:
+		return
+	two_beat = true
+	windup_aim_lock = t
+	windup_time = maxf(windup_time, t + MIN_AIM_TIME)
 
 
 const STATS_DIR := "res://data/enemies/"
@@ -957,6 +980,26 @@ func _ensure_alert() -> void:
 	_alert_sign.position.y = alert_height()
 	_alert_sign.visible = false
 	add_child(_alert_sign)
+	if two_beat:
+		_make_alert_ring()
+
+
+## Vòng đếm quanh dấu "!" (báo đòn hai nhịp): nét vàng kéo theo chiều kim đồng hồ, khép kín = ra đòn
+var _alert_ring_mat: ShaderMaterial
+
+func _make_alert_ring() -> void:
+	_alert_ring_mat = ShaderMaterial.new()
+	_alert_ring_mat.shader = ALERT_RING_SHADER
+	_alert_ring_mat.set_shader_parameter("stroke_color", ALERT_BRIGHT_COLOR)
+	_alert_ring_mat.render_priority = 38   # sau dấu "!" (39 / 40)
+	var ring := MeshInstance3D.new()
+	ring.name = "AlertRing"
+	ring.mesh = _get_shared_unit_quad()
+	ring.scale = Vector3.ONE * ALERT_RING_SIZE
+	ring.material_override = _alert_ring_mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.add_to_group("no_hit_flash")
+	_alert_sign.add_child(ring)
 
 
 func _alert_base_scale() -> float:
@@ -988,6 +1031,17 @@ func _pose_update(delta: float) -> void:
 	var sc := Vector3.ONE
 	var pos := Vector3.ZERO
 	var p := windup_pose
+	if p > 0.0 and state == State.WINDUP and two_beat and not _airborne:
+		var aim := windup_progress()
+		var a := 0.45 * aim * aim * (3.0 - 2.0 * aim)
+		if windup_locked():
+			# KHÓA: thu mình hẳn xuống trong 0,08 s rồi đứng im phắc – không run, để mắt bắt được khoảnh khắc chốt đòn
+			var since := _state_time - (windup_time - windup_aim_lock)
+			a = lerpf(a, 1.0, 1.0 - pow(1.0 - clampf(since / 0.08, 0.0, 1.0), 2.0))
+		_pose.rotation = Vector3(-0.42 * a * p, 0.0, 0.0)
+		_pose.scale = Vector3(1.0 + 0.16 * a * p, 1.0 - 0.26 * a * p, 1.0 + 0.1 * a * p)
+		_pose.position = Vector3(0.0, 0.0, -0.32 * a * p)
+		return
 	if p > 0.0 and state == State.WINDUP and not _airborne:
 		var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
 		var e := k * k * (3.0 - 2.0 * k)
@@ -1043,6 +1097,9 @@ func show_alert(elapsed: float, remaining: float) -> void:
 	_alert_sign.visible = true
 	_alert_shown = true
 	var base := _alert_base_scale()
+	if two_beat:
+		_show_alert_ring(elapsed, remaining, base)
+		return
 	var pop := clampf(elapsed / 0.12, 0.0, 1.0)
 	var s := base * pop * 1.25
 	var bright := remaining <= ALERT_BRIGHT_TIME
@@ -1057,6 +1114,19 @@ func show_alert(elapsed: float, remaining: float) -> void:
 	_alert_sign.position.y = alert_height() + (0.08 if bright else 0.0)
 
 
+## Kiểu hai nhịp (31/12/2026, người dùng chốt): "!" LUÔN vàng, nảy nhẹ lúc khóa hướng; thời gian đọc ở vòng vàng quanh dấu
+func _show_alert_ring(elapsed: float, remaining: float, base: float) -> void:
+	if _alert_ring_mat == null:
+		_make_alert_ring()
+	_alert_ring_mat.set_shader_parameter("progress", clampf(elapsed / maxf(elapsed + remaining, 0.01), 0.0, 1.0))
+	_alert_sign.modulate = ALERT_BRIGHT_COLOR
+	var s := base * 1.15 * clampf(elapsed / 0.12, 0.01, 1.0)
+	if remaining <= windup_aim_lock:
+		s *= lerpf(1.25, 1.0, clampf((windup_aim_lock - remaining) / 0.14, 0.0, 1.0))
+	_alert_sign.scale = Vector3.ONE * s
+	_alert_sign.position.y = alert_height() - 0.1 + 0.6 * base   # đáy vòng luôn trên thanh máu, kể cả quái to
+
+
 func hide_alert() -> void:
 	_alert_shown = false
 	if _alert_sign:
@@ -1066,6 +1136,24 @@ func hide_alert() -> void:
 ## Dấu "!" đang hiện (cho test / HUD)
 func is_alert_visible() -> bool:
 	return _alert_sign != null and _alert_sign.visible
+
+
+## Phủ màu lên thân lúc báo đòn – chỉ còn ở kiểu cũ; hai nhịp giữ màu gốc của quái (người dùng chốt 31/12/2026)
+func warn_tint(color: Color, amount: float) -> void:
+	if not two_beat:
+		set_tint(color, amount)
+
+
+## Thời gian clip Telegraph chạy (lớp con chỉ gồng ở đoạn cuối thì ghi đè)
+func telegraph_time() -> float:
+	return windup_time
+
+
+## Tiến độ 0..1 của phần báo đòn cho vòng đỏ / vệt / động tác: hai nhịp thì đầy ngay lúc KHÓA (thấy đủ vùng trúng đòn rồi mới
+## né), kiểu cũ thì đầy lúc ra đòn.
+func windup_progress() -> float:
+	var full := windup_time - windup_aim_lock if two_beat else windup_time
+	return clampf(_state_time / maxf(full, 0.01), 0.0, 1.0)
 
 
 ## Đang trong `windup_aim_lock` giây cuối của báo đòn (đã khóa hướng)
@@ -1122,6 +1210,7 @@ func make_ground_ring(radius := 1.0) -> MeshInstance3D:
 	r.top_level = true
 	r.scale = Vector3(radius, 0.05, radius)
 	r.visible = false
+	EnemyFx.add_ring_fill(r)
 	add_child(r)
 	return r
 
@@ -1219,6 +1308,8 @@ func _physics_process(delta: float) -> void:
 		State.WINDUP:
 			want = Vector3.ZERO
 			_windup_update(delta)
+			if two_beat and windup_locked() and body_pivot:
+				body_pivot.position.x = 0.0   # đã khóa thì đứng im, không rung nữa
 			show_alert(_state_time, windup_time - _state_time)
 			if _state_time >= windup_time:
 				_set_state(State.ATTACK)
@@ -1659,14 +1750,13 @@ func _on_detect() -> void:
 func _windup_start() -> void:
 	_ring.visible = true
 	_ring.scale = Vector3(0.2, 0.05, 0.2)
-	_ring_mat.albedo_color.a = 0.85
+	_ring_mat.albedo_color.a = RING_ALPHA
 
 
 func _windup_update(_delta: float) -> void:
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
-	var r := attack_range * 0.9 * k + 0.2
+	var r := attack_range * 0.9 * windup_progress() + 0.2
 	_ring.scale = Vector3(r, 0.05, r)
-	set_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
+	warn_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
 	if windup_locked():
 		_target_facing = _facing   # khóa hướng: không quay theo Foxy nữa
 	elif _player:
@@ -2635,6 +2725,9 @@ func _anim_update(delta: float, speed: float) -> void:
 	if _anim_lock > 0.0:
 		_anim_lock -= delta
 		return
+	if two_beat and windup_locked():
+		anim.speed_scale = 0.0   # giữ nguyên thế lấy đà
+		return
 	var clip := anim_for_state(speed)
 	if not anim.has_animation(clip):
 		clip = &"Idle"
@@ -2644,7 +2737,8 @@ func _anim_update(delta: float, speed: float) -> void:
 		&"Move":
 			spd = clampf(speed / maxf(move_speed * 0.8, 0.1), 0.6, 1.8)
 		&"Telegraph":
-			spd = length / maxf(windup_time, 0.1)
+			# hai nhịp: lấy đà xong đúng lúc khóa (0,97: không để clip hết trước, sẽ phát lại từ đầu)
+			spd = 0.97 * length / maxf(telegraph_time() - windup_aim_lock, 0.1) if two_beat else length / maxf(telegraph_time(), 0.1)
 		&"Attack":
 			spd = length / maxf(attack_anim_time(), 0.1)
 	anim.speed_scale = spd

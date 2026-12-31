@@ -59,6 +59,7 @@ var _arrow: GuideArrow
 
 
 func _init() -> void:
+	lock_time = 0.15
 	super()
 	display_name = "Ong hút sáng"
 	max_hp = 39.0      # 3 nhát kiếm

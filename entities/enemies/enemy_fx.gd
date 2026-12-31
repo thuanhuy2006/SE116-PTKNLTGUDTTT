@@ -95,6 +95,26 @@ static func ground_ring(radius: float, color := RED, alpha := 0.85) -> MeshInsta
 	return r
 
 
+static var _fill_mesh: CylinderMesh
+
+## Phủ màu mờ kín bên trong một vòng báo đòn diện rộng (con của vòng nên tự to nhỏ / ẩn hiện theo). Luôn nhạt hơn viền.
+static func add_ring_fill(ring: MeshInstance3D, color := Color(1.0, 0.08, 0.05), alpha := 0.34) -> void:
+	if _fill_mesh == null:
+		_fill_mesh = CylinderMesh.new()
+		_fill_mesh.top_radius = 0.9
+		_fill_mesh.bottom_radius = 0.9
+		_fill_mesh.height = 0.02
+		_fill_mesh.radial_segments = 24
+		_fill_mesh.cap_bottom = false
+	var d := MeshInstance3D.new()
+	d.name = "RingFill"
+	d.mesh = _fill_mesh
+	d.material_override = unshaded(color, alpha)
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	d.add_to_group("no_hit_flash")
+	ring.add_child(d)
+
+
 ## Đĩa tô nhạt trên đất (vùng sẽ bị đánh)
 static func ground_disc(radius: float, color := RED, alpha := 0.25) -> MeshInstance3D:
 	var d := MeshInstance3D.new()
@@ -337,7 +357,7 @@ class Blast:
 	func _ready() -> void:
 		_ring = EnemyFx.ground_ring(radius, color)
 		add_child(_ring)
-		_disc = EnemyFx.ground_disc(radius * 0.1, color, 0.3)
+		_disc = EnemyFx.ground_disc(radius * 0.1, color, 0.32)
 		add_child(_disc)
 		if drop_visual:
 			add_child(drop_visual)
@@ -351,7 +371,7 @@ class Blast:
 		_ring.global_position = global_position
 		_disc.global_position = global_position
 		_disc.scale = Vector3(radius * k, 1, radius * k)
-		(_ring.material_override as StandardMaterial3D).albedo_color.a = 0.5 + 0.45 * k
+		(_ring.material_override as StandardMaterial3D).albedo_color.a = 0.45 + 0.25 * k
 		if drop_visual:
 			drop_visual.position = Vector3.UP * (drop_height * (1.0 - k * k) + 0.15)
 			drop_visual.rotation += Vector3(7.0, 4.0, 0.0) * delta

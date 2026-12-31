@@ -147,7 +147,7 @@ func _windup_update(delta: float) -> void:
 	if _player and not windup_locked():
 		_dive_target = _player.global_position
 	_ring.global_position = Vector3(_dive_target.x, _dive_target.y + 0.05, _dive_target.z)
-	_ring.scale = Vector3(0.9, 0.05, 0.9) * clampf(_state_time / windup_time, 0.2, 1.0)
+	_ring.scale = Vector3(0.9, 0.05, 0.9) * maxf(windup_progress(), 0.2)
 	body_pivot.position.x = sin(_state_time * 60.0) * 0.04
 
 

@@ -86,7 +86,7 @@ func _windup_update(delta: float) -> void:
 	_ring.visible = false
 	if not windup_locked() and _player:
 		face(_to_player())
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	show_lane(bash_reach(), body_radius() * 2.0 + 0.6, 0.3 + 0.7 * k, windup_locked())
 
 

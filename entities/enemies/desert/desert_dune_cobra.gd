@@ -230,8 +230,8 @@ func _windup_start() -> void:
 
 
 func _windup_update(delta: float) -> void:
-	set_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	warn_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
+	var k := windup_progress()
 	match _cur_move:
 		Move.SWEEP:
 			var r := sweep_radius * (0.3 + 0.7 * k)
@@ -246,7 +246,7 @@ func _windup_update(delta: float) -> void:
 				_target_facing = _facing
 			_show_spit_rings(k)
 		Move.BURROW:
-			_ring.scale = Vector3(1, 0.05, 1) * (1.2 - 0.8 * k)
+			_ring.visible = false   # lặn xuống cát, chưa đánh ai
 			if _player:
 				face(_to_player())
 
@@ -390,7 +390,7 @@ func _burrow_update(delta: float) -> void:
 				_phase_t = 0.0
 				_ring.visible = true
 				_ring.top_level = true
-				_ring_mat.albedo_color.a = 0.85
+				_ring_mat.albedo_color.a = RING_ALPHA
 			else:
 				var v := to.normalized() * burrow_speed
 				if _rock_wall_ahead(to.normalized()):

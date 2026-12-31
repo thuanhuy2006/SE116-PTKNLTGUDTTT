@@ -320,7 +320,7 @@ func _windup_update(delta: float) -> void:
 	super(delta)
 	# Vòng đỏ đúng chỗ + tầm đuôi chích (tâm 1,2 m trước mặt, bán kính sting_reach × 0,6)
 	_ring.position = forward() * 1.2 + Vector3.UP * 0.05
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	_ring.scale = Vector3(1.0, 0.05, 1.0) * (sting_reach * 0.6) * (0.3 + 0.7 * k)
 
 

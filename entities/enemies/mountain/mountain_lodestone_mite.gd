@@ -88,7 +88,7 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	if _volley:
 		_ring.visible = false
 		if _player and not windup_locked():
@@ -96,10 +96,11 @@ func _windup_update(delta: float) -> void:
 		show_lane(shard_range * 0.8, 0.5, 0.3 + 0.7 * k, windup_locked(), 0.5)
 		return
 	var r := pull_radius + maxf(total_scale() - 1.0, 0.0) * body_radius()
-	_ring.scale = Vector3(r, 0.05, r)
-	set_tint(NORTH if fmod(_state_time, 0.2) < 0.1 else SOUTH, 0.5)
+	var hit := slam_radius + maxf(total_scale() - 1.0, 0.0) * body_radius()
+	_ring.scale = Vector3(hit, 0.05, hit) * (0.3 + 0.7 * k)   # vòng đỏ = tầm ĐẬP, không phải tầm hút
+	warn_tint(NORTH if fmod(_state_time, 0.2) < 0.1 else SOUTH, 0.5)
 	# từ trường hút Foxy về phía mình (va chạm thật – không kéo xuyên vách)
-	if _player and _player is CharacterBody3D:
+	if _player and _player is CharacterBody3D and not windup_locked():   # khóa thì thôi hút: lúc để thoát ra
 		var to := global_position - _player.global_position
 		to.y = 0.0
 		var d := to.length()

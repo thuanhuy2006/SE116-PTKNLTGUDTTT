@@ -276,7 +276,7 @@ func _windup_update(delta: float) -> void:
 	super(delta)
 	if _player and not windup_locked():
 		_aim = _predict()
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	_ring.global_position = _aim + Vector3.UP * 0.06
 	_ring.scale = Vector3(1.0, 0.05, 1.0) * DesertAshAdder.PoisonPuddle.RADIUS * (0.4 + 0.6 * k)
 	# phình má lấy đà

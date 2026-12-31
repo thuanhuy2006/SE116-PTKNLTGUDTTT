@@ -165,8 +165,8 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	if _throwing:
-		var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
-		set_tint(Color(1, 0.15, 0.1), 0.3 + 0.3 * sin(_state_time * 22.0))
+		var k := windup_progress()
+		warn_tint(Color(1, 0.15, 0.1), 0.3 + 0.3 * sin(_state_time * 22.0))
 		if _player and not windup_locked():
 			_rock_target = _player.global_position
 			face(_to_player())
@@ -177,7 +177,7 @@ func _windup_update(delta: float) -> void:
 		return
 	super(delta)
 	# Vòng báo đúng tầm sóng cát
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	var r := wave_radius * (0.35 + 0.65 * k)
 	_ring.scale = Vector3(r, 0.05, r)
 	body_pivot.position.y = -0.12 * k

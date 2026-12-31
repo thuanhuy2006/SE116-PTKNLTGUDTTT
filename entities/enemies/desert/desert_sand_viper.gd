@@ -24,7 +24,7 @@ extends ForestEnemy
 @export_group("Ngụy trang")
 @export var camo := true
 @export var ambush_radius := 3.0
-@export var ambush_windup := 0.32
+@export var ambush_windup := 0.5
 @export var ambush_damage_mult := 1.5
 @export var ambush_slow := 0.6
 @export var ambush_slow_time := 2.0
@@ -285,8 +285,8 @@ func _windup_start() -> void:
 
 
 func _windup_update(_delta: float) -> void:
-	var locked := _state_time >= windup_time - aim_lock_time
-	set_tint(Color(1, 0.15, 0.1), 0.4 + 0.35 * sin(_state_time * 30.0))
+	var locked := windup_locked()
+	warn_tint(Color(1, 0.15, 0.1), 0.4 + 0.35 * sin(_state_time * 30.0))
 	if _player and not locked:
 		face(_to_player())
 	_lane_mat.albedo_color.a = 0.75 if locked else 0.35

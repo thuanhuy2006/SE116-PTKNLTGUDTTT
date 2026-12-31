@@ -15,7 +15,7 @@ extends ForestEnemy
 @export var keep_distance := 5.5
 @export var beam_radius := 1.7
 ## Đón đầu: phần quãng Foxy sẽ chạy trong lúc báo đòn được cộng vào điểm nhắm (0 = nhắm thẳng chỗ đang đứng)
-@export_range(0.0, 1.0) var lead_factor := 0.7
+@export_range(0.0, 1.0) var lead_factor := 0.5
 @export var lead_max := 3.0
 
 @export_group("Khiên")
@@ -200,14 +200,14 @@ func _windup_update(delta: float) -> void:
 			_set_state(State.RECOVER)
 			return
 		set_tint(SHIELD_COLOR, 0.35 + 0.3 * sin(_state_time * 22.0))
-		var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+		var k := windup_progress()
 		update_tether(_forming, global_position + Vector3.UP * (scaled_height() * 0.6),
 				_shield_target.global_position + Vector3.UP * _shield_target.scaled_height() * 0.6, 0.3 + 0.7 * k, 1.0 - k)
 		hide_alert()
 		return
 	if not windup_locked():
 		_target = _aim_point()
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	var r := beam_radius * (0.4 + 0.6 * k)
 	_mark.global_position = _target + Vector3.UP * 0.06
 	_mark.scale = Vector3(r, 0.05, r)

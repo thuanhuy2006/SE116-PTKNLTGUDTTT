@@ -117,8 +117,8 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
-	_ring.scale = Vector3(1.0, 0.05, 1.0) * (0.3 + 0.6 * k)
+	var k := windup_progress()
+	_ring.visible = false   # đòn bắn xa: vòng dưới chân dễ tưởng là vùng trúng đòn
 	# Ngừng nhắm `windup_aim_lock` giây cuối → lướt ngang lúc này là né
 	if _player and not windup_locked():
 		_aim = _player.global_position

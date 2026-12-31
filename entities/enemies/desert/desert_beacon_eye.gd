@@ -109,7 +109,7 @@ func _windup_update(delta: float) -> void:
 	_ring.visible = false
 	if not windup_locked():
 		_aim_angles()
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	_place(_beam, _a0, beam_length * (0.3 + 0.7 * k), 0.35)
 	_beam_mat.albedo_color = Color(1, 0.2, 0.1, 0.35 + 0.3 * k)
 	_beam.visible = shows_warn_lane()   # vệt báo góc quét – tắt 12/2026 (báo đòn bằng mắt tụ sáng + run)

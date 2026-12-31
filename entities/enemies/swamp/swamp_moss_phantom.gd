@@ -164,8 +164,8 @@ func _windup_start() -> void:
 func _windup_update(_delta: float) -> void:
 	_ring.visible = false
 	hide_lane()
-	set_tint(Color(1, 0.15, 0.1), 0.35 + 0.3 * sin(_state_time * 30.0))
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	warn_tint(Color(1, 0.15, 0.1), 0.35 + 0.3 * sin(_state_time * 30.0))
+	var k := windup_progress()
 	if windup_locked():
 		_target_facing = _facing
 	elif _player:

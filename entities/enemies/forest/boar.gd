@@ -115,17 +115,17 @@ func _windup_start() -> void:
 
 
 func _windup_update(delta: float) -> void:
-	if _player and _state_time < windup_time * 0.75:
+	if _player and not windup_locked():
 		face(_to_player())
-	set_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
+	warn_tint(Color(1, 0.15, 0.1), 0.45 + 0.4 * sin(_state_time * 30.0))
 	_dir = forward()
-	var k := clampf(_state_time / windup_time, 0.0, 1.0)
+	var k := windup_progress()
 	var length := charge_distance * k
 	_line.scale = Vector3(1, 1, length)
 	_line.global_position = global_position + _dir * (length * 0.5 + 0.6) + Vector3.UP * 0.06
 	_line.rotation.y = _facing
 	# Cào đất
-	body_pivot.rotation.x = sin(_state_time * 25.0) * 0.08
+	body_pivot.rotation.x = 0.0 if windup_locked() else sin(_state_time * 25.0) * 0.08   # cào đất lúc ngắm, khóa thì đứng im
 	body_pivot.position.z = -0.15 * k
 
 

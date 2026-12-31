@@ -188,7 +188,7 @@ func _windup_start() -> void:
 func _windup_update(delta: float) -> void:
 	super(delta)
 	_ring.visible = false
-	show_lane(bolt_range * 0.7, 0.45, 0.3 + 0.7 * clampf(_state_time / windup_time, 0.0, 1.0), windup_locked(), 0.5)
+	show_lane(bolt_range * 0.7, 0.45, 0.3 + 0.7 * windup_progress(), windup_locked(), 0.5)
 
 
 func _attack_update(_delta: float) -> Vector3:

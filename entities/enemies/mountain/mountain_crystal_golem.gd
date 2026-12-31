@@ -88,4 +88,4 @@ func _break_armor() -> void:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	set_tint(CRYSTAL, 0.25 + 0.25 * sin(_state_time * 20.0))
+	warn_tint(CRYSTAL, 0.25 + 0.25 * sin(_state_time * 20.0))

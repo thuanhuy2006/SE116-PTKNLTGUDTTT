@@ -165,7 +165,7 @@ func _windup_update(delta: float) -> void:
 	_ring.visible = false
 	if not windup_locked():
 		_pick_target()
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	var r := land_radius * (0.45 + 0.55 * k)
 	_mark.global_position = _target + Vector3.UP * 0.06
 	_mark.scale = Vector3(r, 0.05, r)

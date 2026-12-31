@@ -114,7 +114,7 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	if _bite:
 		var r := (bite_radius + maxf(total_scale() - 1.0, 0.0) * body_radius()) * (0.3 + 0.7 * k)
 		_ring.scale = Vector3(r, 0.05, r)

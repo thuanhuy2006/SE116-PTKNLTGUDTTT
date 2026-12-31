@@ -27,6 +27,7 @@ var _attack_dir: Vector3 = Vector3.FORWARD
 
 
 func _init() -> void:
+	lock_time = 0.36
 	_apply_kind_stats()
 	patrol_radius = 0.0
 	detect_radius = 48.0
@@ -128,7 +129,7 @@ func _windup_update(delta: float) -> void:
 	super(delta)
 	var pulse := 0.35 + 0.35 * sin(_state_time * 24.0)
 	var col := BOSS_VFX.S1_SAND_GOLD if minion_kind == MinionKind.SCORPION else BOSS_VFX.S1_TURQUOISE
-	set_tint(col, pulse)
+	warn_tint(col, pulse)
 
 
 func _attack_start() -> void:

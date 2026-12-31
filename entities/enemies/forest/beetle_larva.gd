@@ -89,7 +89,8 @@ func _fuse_update() -> void:
 	_fuse_ring.global_position = global_position + Vector3.UP * 0.05
 	var r := blast_radius * (0.4 + 0.6 * k)
 	_fuse_ring.scale = Vector3(r, 0.05, r)
-	set_tint(Color(1.0, 0.2, 0.1), 0.4 + 0.5 * absf(sin(_life * (10.0 + 20.0 * k))))
+	if state != State.WINDUP:
+		show_alert(_life - (life_time - fuse_time), life_time - _life)   # vòng quanh "!" khép kín = nổ
 	if visual:
 		visual.scale = Vector3.ONE * total_scale() * (1.0 + 0.35 * k)
 
@@ -118,7 +119,7 @@ func _set_state(s: State) -> void:
 func _windup_update(delta: float) -> void:
 	super(delta)
 	_ring.visible = false
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	show_lane(dash_reach(), 0.7, 0.3 + 0.7 * k, windup_locked())
 
 

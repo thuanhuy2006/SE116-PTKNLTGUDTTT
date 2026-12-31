@@ -74,10 +74,10 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	if not _bite:
 		# Phun tơ: vòng báo nhỏ quanh nhện (không phải vùng cắn) + vệt mảnh chỉ đường tơ bay; giây cuối khóa hướng
-		_ring.scale = Vector3(1.0, 0.05, 1.0) * (0.3 + 0.7 * k)
+		_ring.visible = false   # đòn bắn xa: vòng dưới chân dễ tưởng là vùng trúng đòn
 		if _player and not windup_locked():
 			_aim = _player.global_position
 		var d := _aim - global_position

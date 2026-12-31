@@ -92,7 +92,8 @@ func _windup_start() -> void:
 			_marks.append(m)
 	else:
 		_ring.visible = false
-		var m := EnemyFx.ground_ring(boulder_radius)
+		var m := EnemyFx.ground_ring(boulder_radius, EnemyFx.RED, RING_ALPHA)
+		EnemyFx.add_ring_fill(m)
 		add_child(m)
 		_marks.append(m)
 
@@ -102,7 +103,7 @@ func _windup_update(delta: float) -> void:
 	_ring.visible = false
 	if _player and not windup_locked():
 		_center = _player.global_position
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	if _cage:
 		for i in _marks.size():
 			var p := pillar_pos(i)

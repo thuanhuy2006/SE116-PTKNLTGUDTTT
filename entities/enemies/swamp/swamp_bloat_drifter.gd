@@ -77,7 +77,7 @@ func _windup_start() -> void:
 
 func _windup_update(delta: float) -> void:
 	super(delta)
-	var k := clampf(_state_time / maxf(windup_time, 0.01), 0.0, 1.0)
+	var k := windup_progress()
 	var r := scaled_blast()
 	_ring.visible = true
 	_ring.scale = Vector3(r, 0.05, r) * (0.35 + 0.65 * k)
@@ -164,13 +164,14 @@ class BloatBlast:
 		_ring.material_override = _mat
 		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_ring.scale = Vector3(radius, 0.4, radius)
+		EnemyFx.add_ring_fill(_ring)
 		add_child(_ring)
 
 	func _physics_process(delta: float) -> void:
 		if _done:
 			return
 		_t += delta
-		_mat.albedo_color.a = 0.5 + 0.4 * sin(_t * 40.0)
+		_mat.albedo_color.a = 0.6 + 0.2 * sin(_t * 40.0)
 		if _t >= fuse:
 			_explode()
 

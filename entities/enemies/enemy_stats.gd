@@ -27,6 +27,10 @@ extends Resource
 @export_range(0.25, 3.0, 0.05) var attack_speed := 1.0
 ## Thời gian báo đòn (giây) – dấu "!" + vòng / vệt đỏ. GDD: 0,4 – 1,0 s.
 @export_range(0.1, 3.0, 0.05) var windup_time := 0.6
+## Nhịp KHÓA (giây, nằm trong `windup_time`): quái chốt hướng / chốt chỗ đánh, đứng khựng, gồng mạnh rồi mới ra đòn – đây là
+## lúc người chơi né. Luật chung: từ lúc khóa tới lúc trúng ≥ 0,45 s, nên thường đặt 0,3–0,4 (đòn còn mất ~0,1 s để tới nơi).
+## 0 = kiểu cũ (khóa hướng 0,15 s cuối, không có nhịp khựng). KHÔNG chia cho `attack_speed`: đánh nhanh hơn vẫn né được.
+@export_range(0.0, 1.0, 0.01) var lock_time := 0.0
 ## Thời gian đứng hồi sau đòn (giây) – lúc người chơi phản đòn.
 @export_range(0.0, 5.0, 0.05) var recover_time := 1.0
 ## Chờ thêm bấy nhiêu giây trước khi được báo đòn tiếp (vẫn đuổi / vây trong lúc chờ).

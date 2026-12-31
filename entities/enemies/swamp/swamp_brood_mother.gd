@@ -84,7 +84,8 @@ func _windup_start() -> void:
 	if _flick:
 		return
 	for i in eggs_per_throw:
-		var m := EnemyFx.ground_ring(0.7)
+		var m := EnemyFx.ground_ring(0.7, EnemyFx.RED, RING_ALPHA)
+		EnemyFx.add_ring_fill(m)
 		add_child(m)
 		_marks.append(m)
 	_pick_spots()
@@ -108,7 +109,7 @@ func _pick_spots() -> void:
 func _windup_update(delta: float) -> void:
 	super(delta)
 	if _flick:
-		_ring.scale = Vector3(flick_range, 0.05, flick_range) * clampf(_state_time / windup_time, 0.3, 1.0)
+		_ring.scale = Vector3(flick_range, 0.05, flick_range) * maxf(windup_progress(), 0.3)
 		return
 	_ring.visible = false
 	if not windup_locked() and _player:
@@ -119,7 +120,7 @@ func _windup_update(delta: float) -> void:
 		if i < _spots.size():
 			var p := _spots[i]
 			_marks[i].global_position = Vector3(p.x, EnemyFx.ground_y(self, p) + 0.05, p.z)
-			_marks[i].scale = Vector3(0.7, 0.05, 0.7) * clampf(_state_time / windup_time, 0.3, 1.0)
+			_marks[i].scale = Vector3(0.7, 0.05, 0.7) * maxf(windup_progress(), 0.3)
 
 
 func _attack_start() -> void:
