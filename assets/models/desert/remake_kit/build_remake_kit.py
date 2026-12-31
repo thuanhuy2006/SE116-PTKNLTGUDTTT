@@ -1606,6 +1606,187 @@ def fall_cliff(k, rng, x0, x1, tl, tr, lanes, cols=5.5):
             crag(k, (x, -0.35 - off(x) + rng.uniform(-0.6, 0.6), 0.0), (t * 1.15, t, t * 0.8), 50 + q)
 
 
+# ---------------------------------------------------------------- sân đền Nhân Sư (khu 6, 31/12/2026)
+OLD, OLD_S, OLD_L = (0.885, 0.782, 0.675), (0.575, 0.470, 0.365), (0.965, 0.885, 0.775)
+
+
+def old(tone=1.0, foot=0.5):
+    """Đá đền cũ: mặt trên bạc nắng, mặt đứng sẫm hơn, chân lấm cát, loang ố từng mảng."""
+    def fn(co, f):
+        c = mix(OLD_S, OLD, (f.normal.z + 0.75) / 1.1)
+        c = mix(c, OLD_L, 0.55 * max(0.0, f.normal.z - 0.5) * 2.0)
+        c = tuple(v * tone for v in c)
+        c = mix(c, tuple(v * 0.72 for v in c), max(0.0, noise.noise(co * 0.9 + Vector((3, 7, 1)))) * 0.9)
+        return mix(PAVE_D, c, 0.35 + (co.z - 0.02) / foot) if co.z < foot else c
+    return fn
+
+
+def court_floor(k, rng):
+    """Nền sân tròn: viền đá quanh sân (vài viên mất, vài viên lún nghiêng), một vòng đá phẳng và bệ tròn giữa sân. Chừa lối vào phía nam."""
+    n = 30
+    for q in range(n):
+        a = 2 * math.pi * (q + 0.5) / n
+        off = abs((a - 1.5 * math.pi + math.pi) % (2 * math.pi) - math.pi)
+        if off < 0.27 or q in (4, 13, 22):
+            continue
+        w = math.pi / n - 0.012
+        sink = rng.choice([0.0, 0.0, 0.0, -0.05, -0.10])
+        arc(k, a - w, a + w, 9.55 + rng.uniform(-0.05, 0.05), 10.45, -0.35, 0.24 + sink, old(rng.uniform(0.90, 1.05), 0.10), rng, 0.05, 4, 0.03, rng.uniform(-0.05, 0.05))
+    for q in range(22):                                            # vòng đá phẳng chìm ngang mặt sân
+        a = 2 * math.pi * (q + 0.5) / 22
+        if q in (3, 9, 16):
+            continue
+        w = math.pi / 22 - 0.010
+        arc(k, a - w, a + w, 5.55, 6.25, -0.30, 0.045 + rng.uniform(-0.012, 0.010), old(rng.uniform(0.86, 0.98), 0.02), rng, 0.03, 4, 0.012)
+    for r0, r1, m, top in ((1.35, 2.45, 9, 0.065), (2.52, 3.45, 14, 0.055)):      # bệ tròn thấp Nhân Sư đứng
+        for q in range(m):
+            a = 2 * math.pi * (q + 0.5) / m + r0
+            w = math.pi / m - 0.012 / r0 * 1.6
+            arc(k, a - w, a + w, r0, r1, -0.30, top + rng.uniform(-0.015, 0.012), old(rng.uniform(0.90, 1.06), 0.02), rng, 0.035, 5, 0.012)
+    plate(k, [(math.cos(2 * math.pi * q / 14) * 1.28, math.sin(2 * math.pi * q / 14) * 1.28) for q in range(14)], -0.3, 0.07, old(1.02, 0.02), 0.04, None, rng, 0.01)
+
+
+def _drum(k, rng, c, r, h, m, fn, snap=0.0):
+    """Một khúc thân cột (trục z của ma trận m); snap > 0: đầu trên gãy xiên."""
+    a0 = len(k.bm.verts)
+    k.bm.verts.ensure_lookup_table()
+    fs = k.tube([Vector((0, 0, z)) for z in (0, 0.05, h - 0.05, h)], [r - 0.045, r, r * 0.985, r * 0.985 - 0.045], 14, lambda co, f: (0, 0, 0))
+    vs = list({v for f in fs for v in f.verts})
+    tw, sd = rng.uniform(0, 0.4), rng.uniform(0, 50)
+    for v in vs:
+        if snap and v.co.z > h * 0.6:
+            v.co.z += snap * (v.co.x / r) + 0.22 * noise.noise(Vector((v.co.x * 3 + sd, v.co.y * 3, 0)))
+        v.co = m @ Vector(c) + m.to_3x3() @ (Matrix.Rotation(tw, 3, "Z") @ v.co)
+    bmesh.ops.recalc_face_normals(k.bm, faces=fs)
+    k.paint(fs, fn)
+
+
+def _base(k, rng, z=0.0):
+    k.block(Matrix.Translation((0, 0, z + 0.10)) @ Matrix.Rotation(rng.uniform(-0.04, 0.04), 4, "Z"), (1.75, 1.75, 0.46), old(0.96), 0.06, 0.03, rng)
+    k.tube([Vector((0, 0, z + q)) for q in (0.30, 0.38, 0.52, 0.60)], [0.70, 0.76, 0.76, 0.62], 16, old(1.02))
+
+
+def court_column(k, rng, h, whole):
+    _base(k, rng)
+    z, r, q = 0.58, 0.56, 0
+    I = Matrix.Identity(4)
+    while z < h - 0.3:
+        d = min(1.25, h - z)
+        last = z + d >= h - 0.3
+        _drum(k, rng, (rng.uniform(-0.025, 0.025), rng.uniform(-0.025, 0.025), z), r, d - 0.015, I, old(rng.uniform(0.92, 1.05)), 0.0 if whole or not last else 0.34)
+        z += d
+        r -= 0.012
+    if whole:
+        k.tube([Vector((0, 0, z + q)) for q in (0.0, 0.10, 0.30, 0.36)], [r - 0.02, r + 0.04, r + 0.22, r + 0.20], 16, old(1.0))
+        k.block(Matrix.Translation((0, 0, z + 0.50)) @ Matrix.Rotation(rng.uniform(-0.05, 0.05), 4, "Z"), (1.55, 1.55, 0.30), old(1.05), 0.06, 0.04, rng)
+    for q in range(3):
+        a = rng.uniform(0, 6.28)
+        crag2(k, (math.cos(a) * 1.15, math.sin(a) * 1.15, 0.02), rng.uniform(0.14, 0.28), rng)
+
+
+def crag2(k, c, s, rng):
+    m = Matrix.Translation(c) @ Matrix.Rotation(rng.uniform(0, 3), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.4, 0.4), 4, "X")
+    k.block(m, (s * 2, s * rng.uniform(1.2, 1.8), s * 1.2), old(rng.uniform(0.85, 1.0), 0.25), s * 0.22, s * 0.22, rng)
+
+
+def court_column_fallen(k, rng):
+    """Cột đổ: chân đế còn trơ, các khúc thân lăn thành hàng về phía +x, đầu cột nằm úp cuối hàng."""
+    _base(k, rng, -0.06)
+    x = 1.35
+    for q in range(3):
+        L = rng.uniform(1.15, 1.35)
+        m = Matrix.Translation((x, 0.10 * q + rng.uniform(-0.14, 0.14), 0.34 - 0.05 * q)) @ Matrix.Rotation(rng.uniform(-0.16, 0.16), 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "Y")
+        _drum(k, rng, (0, 0, 0), 0.54 - 0.01 * q, L, m, old(rng.uniform(0.90, 1.03), 0.35), 0.25 if q == 0 else 0.0)
+        x += L + rng.uniform(0.10, 0.30)
+    k.block(Matrix.Translation((x + 0.45, 0.2, 0.25)) @ Matrix.Rotation(0.5, 4, "Z") @ Matrix.Rotation(1.05, 4, "Y"), (1.45, 1.45, 0.32), old(1.0, 0.3), 0.06, 0.04, rng)
+    for q in range(4):
+        crag2(k, (rng.uniform(0.8, x), rng.choice([-1, 1]) * rng.uniform(0.7, 1.0), 0.02), rng.uniform(0.14, 0.26), rng)
+
+
+def _course(k, rng, x0, x1, depth, z, h, y=0.0, tone=1.0):
+    """Một hàng đá xây dọc x, mỗi viên dài ngắn khác nhau."""
+    x = x0
+    while x < x1 - 0.05:
+        L = min(rng.uniform(0.85, 1.45), x1 - x)
+        if x1 - x - L < 0.5:
+            L = x1 - x
+        k.block(Matrix.Translation((x + L / 2, y + rng.uniform(-0.03, 0.03), z + h / 2)) @ Matrix.Rotation(rng.uniform(-0.012, 0.012), 4, "Z"),
+                (L - 0.035, depth, h - 0.03), old(tone * rng.uniform(0.88, 1.04)), 0.055, 0.03, rng)
+        x += L
+
+
+def court_gate(k, rng):
+    """Cổng đền sụp ở đầu bắc sân: trụ trái còn cao và giữ nửa đà cửa, trụ phải gãy bậc thang, đà cửa còn lại rơi chắn lối, đá lấp kín cửa."""
+    H = 0.66
+    for q in range(8):                                             # trụ trái (tây)
+        w = 0.05 * q
+        _course(k, rng, -5.0 + w, -1.95 - w, 2.1 - 2 * w, q * H, H)
+    k.block(Matrix.Translation((-3.45, 0, 8 * H + 0.17)), (3.15, 2.15, 0.36), old(1.05), 0.08, 0.04, rng)      # gờ mái
+    k.block(Matrix.Translation((-1.55, 0.05, 6.1 * H)) @ Matrix.Rotation(0.05, 4, "Y"), (2.6, 1.35, 0.80), old(1.0), 0.09, 0.07, rng)      # nửa đà cửa còn gác
+    cutx = [5.0, 5.0, 5.0, 4.6, 3.9, 3.1]
+    for q in range(6):                                             # trụ phải (đông), gãy bậc thang
+        w = 0.05 * q
+        _course(k, rng, 1.95 + w, cutx[q] - w, 2.1 - 2 * w, q * H, H)
+    for sg, rows in ((-1, [7.6, 7.1, 6.2]), (1, [7.2, 6.3])):       # tường cánh thấp dần ra hai bên
+        for q, e in enumerate(rows):
+            a, b = sorted((sg * 5.02, sg * e))
+            _course(k, rng, a, b, 1.15, q * H, H, 0.15, 0.95)
+    for z, y, w in ((0.0, -1.35, 5.0), (0.0, -1.95, 5.8)):          # hai bậc thềm trước cửa
+        _course(k, rng, -w / 2, w / 2, 0.75, -0.30, 0.52 if y > -1.6 else 0.40, y)
+    k.block(Matrix.Translation((0.75, -0.55, 0.95)) @ Matrix.Rotation(0.12, 4, "Z") @ Matrix.Rotation(0.60, 4, "Y") @ Matrix.Rotation(0.25, 4, "X"), (3.0, 0.95, 0.78), old(1.03), 0.09, 0.07, rng)
+    for q in range(26):                                            # đá lấp cửa, thoải ra phía trước
+        x, y = rng.uniform(-1.75, 1.75), rng.uniform(-0.9, 1.0)
+        top = 2.3 - 0.9 * abs(x) * 0.4 + 0.9 * y
+        crag2(k, (x, y, max(0.1, rng.uniform(0.15, 1.0) * top)), rng.uniform(0.30, 0.58), rng)
+    for q in range(9):                                             # đá rơi quanh chân
+        crag2(k, (rng.choice([-1, 1]) * rng.uniform(2.6, 6.8), -rng.uniform(1.2, 2.0), 0.02), rng.uniform(0.16, 0.36), rng)
+
+
+def court_banner(k, rng, W, L):
+    """Dải cờ cũ treo sát mặt tường (gốc = giữa thanh treo, vải buông xuống, mặt nhìn nam): nếp gấp dọc, gấu rách, phai màu dần xuống dưới."""
+    nx, ny, sd = 16, 26, rng.uniform(0, 40)
+    tear = [0.10 + 0.30 * abs(noise.noise(Vector((i * 0.55 + sd, 0, 0)))) + (0.22 if i % 5 == 2 else 0.0) for i in range(nx + 1)]
+    V = []
+    for j in range(ny + 1):
+        t = j / ny
+        row = []
+        for i in range(nx + 1):
+            u = i / nx - 0.5
+            z = -t * L * (1.0 - tear[i] * (0.6 + 0.4 * abs(u) * 2))
+            fold = 0.055 * math.sin(u * 17.0 + 1.2 * t + sd) * (0.35 + 0.65 * t)
+            row.append(k.bm.verts.new((u * W * (1.0 - 0.10 * t) + 0.05 * math.sin(t * 5 + sd) * t, -0.16 - fold - 0.10 * t, z)))
+        V.append(row)
+    fs = []
+    for j in range(ny):
+        for i in range(nx):
+            f = k.bm.faces.new([V[j][i], V[j + 1][i], V[j + 1][i + 1], V[j][i + 1]])
+            f.normal_update()
+            fs.append(f)
+    def dye(co, f):
+        t = -co.z / L
+        c = mix((0.40, 0.80, 0.765), (0.26, 0.62, 0.60), 0.5 + 0.5 * math.sin(co.x / W * 17.0 + 1.2 * t + sd + 1.4))
+        if abs(abs(co.x) / W - 0.36) < 0.045:
+            c = mix(c, (0.97, 0.82, 0.52), 0.8)                   # hai đường viền vàng phai
+        return mix(c, PAVE_D, 0.15 + 0.45 * max(0.0, t - 0.35))
+    k.paint(fs, dye)
+    for f in fs:                                                   # alpha = độ dính: gấu cờ khẽ đung đưa theo gió
+        for lp in f.loops:
+            c = lp[k.col]
+            lp[k.col] = (c[0], c[1], c[2], 1.0 - 0.55 * (lp.vert.co.z / L) ** 2)
+    k.tube([Vector((-W / 2 - 0.22, -0.14, 0.03)), Vector((W / 2 + 0.22, -0.14, 0.03))], [0.055, 0.055], 8, lambda co, f: (0.42, 0.30, 0.20))
+    for x in (-W / 2 - 0.1, W / 2 + 0.1):
+        k.block(Matrix.Translation((x, -0.03, 0.03)), (0.14, 0.28, 0.16), lambda co, f: OLD_S, 0.02, 0.01, rng)
+
+
+def statue_plinth(k, rng):
+    """Bệ hai bậc cho tượng canh lối vào, dài theo hướng bắc nam; mặt bệ cao 0,95."""
+    k.block(Matrix.Translation((0, 0, 0.10)), (2.7, 4.7, 0.60), old(0.94), 0.07, 0.05, rng)
+    for q, (y0, y1) in enumerate(((-2.1, -0.75), (-0.72, 0.85), (0.88, 2.1))):
+        k.block(Matrix.Translation((rng.uniform(-0.03, 0.03), (y0 + y1) / 2, 0.66)), (2.25, y1 - y0, 0.58), old(rng.uniform(0.96, 1.04)), 0.07, 0.04, rng)
+    for q in range(4):
+        crag2(k, (rng.choice([-1, 1]) * rng.uniform(1.4, 1.8), rng.uniform(-2.2, 2.0), 0.03), rng.uniform(0.15, 0.30), rng)
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bone, rock = material("GiantBone", 0.82), material("WellStone", 0.9)
 import sys
@@ -1630,6 +1811,11 @@ for name, build, mat in (("giant_ribcage", ribcage, bone), ("giant_skull", lambd
                          ("roof_temple", lambda k, r: temple(k, random.Random(21)), rock),
                          ("fall_cliff_2", lambda k, r: fall_cliff(k, random.Random(11), -6.6, 5.5, 3.0, 0, [(0.0, 1.0, 0.0)]), rock),
                          ("fall_cliff_3", lambda k, r: fall_cliff(k, random.Random(11), -12.2, 15.4, 0, 3.4, [(-8.1, 1.05, -1.2), (0.0, 0.76, 0.6), (8.1, 1.0, -0.4)]), rock),
+                         ("court_floor", lambda k, r: court_floor(k, random.Random(5)), rock), ("court_gate", lambda k, r: court_gate(k, random.Random(14)), rock),
+                         ("court_column_a", lambda k, r: court_column(k, random.Random(3), 4.3, True), rock), ("court_column_b", lambda k, r: court_column(k, random.Random(8), 2.2, False), rock),
+                         ("court_column_fallen", lambda k, r: court_column_fallen(k, random.Random(6)), rock),
+                         ("court_banner_l", lambda k, r: court_banner(k, random.Random(2), 1.5, 3.7), rock), ("court_banner_s", lambda k, r: court_banner(k, random.Random(7), 1.35, 2.3), rock),
+                         ("statue_plinth", lambda k, r: statue_plinth(k, random.Random(4)), rock),
                          ("edge_tumble_roll", lambda k, r: edge_tumble(k, r, 0.0), rock)):      # gốc ở tâm: cỏ lăn theo gió
     if ONLY and name not in ONLY:
         continue

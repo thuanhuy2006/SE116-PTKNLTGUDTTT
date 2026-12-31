@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/desert/remake_kit/statue_plinth_mesh.res" id="1_suna7"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_b84vv"]
+size = Vector3(2.7, 1.9, 4.7)
+
+[node name="StatuePlinth" type="StaticBody3D" unique_id=1096721794]
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=678829559]
+mesh = ExtResource("1_suna7")
+
+[node name="Shape_1" type="CollisionShape3D" parent="." unique_id=110509143]
+shape = SubResource("BoxShape3D_b84vv")
