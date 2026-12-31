@@ -1316,7 +1316,7 @@ def ruin(k, rng, w, d, h, cuts, north=0.55, floors=1, plaster=0.55, deck=True):
         if side == "s":
             for lv in range(floors):
                 z0 = -1.02 - 2.75 * lv
-                xs = [L * 0.22, L * 0.80] if L > 5 else [L * 0.5]
+                xs = [L * 0.22, L * 0.80] if 5 < L < 9 else [L * q for q in (0.10, 0.27, 0.73, 0.90)] if L >= 9 else [L * 0.5]
                 ops += [(x - 0.36, x + 0.36, z0 - 0.42, z0 + 0.40, "w") for x in xs]
                 if L > 5 and lv == floors - 1:
                     ops.append((L * 0.50 - 0.55, L * 0.50 + 0.55, -h, z0 + 0.36, "d"))
@@ -1396,6 +1396,34 @@ def ruin(k, rng, w, d, h, cuts, north=0.55, floors=1, plaster=0.55, deck=True):
         k.block(Matrix.Translation((x, y, s * 0.25)) @ Matrix.Rotation(rng.uniform(0, 3), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.3, 0.3), 4, "X"), (s * 1.5, s, s * 0.8), dat(0.0, rng.uniform(0.7, 1.0)), 0.03, 0.02, rng)
 
 
+def temple(k, rng, w=19.0, d=19.0, h=4.2):
+    """Mái đền cuối khu: cùng kiểu phế tích với các nhà, rộng hơn; nền đá lát cũ lộ ra từng mảng giữa đất cát, vài chân cột gãy sát mép."""
+    cuts = (4.6, 2.6, 4.8, 3.2)
+    ruin(k, rng, w, d, h, cuts, 0.55, 1, 0.42)
+    def inside(x, y, g):
+        nw, ne, se, sw = cuts
+        return max(abs(x) - w / 2, abs(y) - d / 2) < -g and not any(x * sx + y * sy > (w + d) / 2 - c - g for (sx, sy), c in (((-1, 1), nw), ((1, 1), ne), ((1, -1), se), ((-1, -1), sw)))
+    y = -d / 2 + 0.8
+    while y < d / 2 - 0.8:
+        rh = rng.uniform(0.95, 1.45)
+        x = -w / 2 + rng.uniform(0.4, 1.4)
+        while x < w / 2 - 0.8:
+            L = rng.uniform(1.0, 2.1)
+            cx, cy = x + L / 2, y + rh / 2
+            n = noise.noise(Vector((cx * 0.17, cy * 0.17, 4.0))) + 0.35 * noise.noise(Vector((cx * 0.6, cy * 0.6, 9.0)))
+            if n > -0.04 and rng.random() < 0.90 and inside(cx, cy, 1.5) and math.hypot(cx - 5.9, cy - 1.1) > 2.9:      # chừa miệng trụ cát
+                sink = 0.05 * max(0.0, min(1.0, (n + 0.04) / 0.3))             # rìa mảng chìm dần dưới đất
+                m = Matrix.Translation((cx, cy, -0.095 + sink + rng.uniform(-0.012, 0.012))) @ Matrix.Rotation(rng.uniform(-0.035, 0.035), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.012, 0.012), 4, "X")
+                k.block(m, (L - 0.07, rh - 0.07, 0.24), dat(rng.uniform(0.80, 1.0), rng.uniform(0.70, 0.95)), 0.05, 0.05, rng)
+            x += L
+        y += rh
+    # chân cột gãy sát mép bắc và đông (ngoài lối đi và chỗ đánh)
+    for x, y, t in ((-3.4, 8.1, 0.95), (1.2, 8.2, 0.45), (8.2, -1.6, 0.6), (-8.1, 1.2, 0.35)):
+        k.block(Matrix.Translation((x, y, 0.10)) @ Matrix.Rotation(rng.uniform(-0.1, 0.1), 4, "Z"), (1.25, 1.25, 0.34), dat(0.0, 0.85), 0.06, 0.03, rng)
+        top = [Vector((x, y, 0.2)), Vector((x, y, 0.2 + t * 0.6)), Vector((x + 0.03, y, 0.2 + t))]
+        k.tube(top, [0.47, 0.45, 0.43], 12, dat(0.10, 0.92))
+
+
 def ruin_crack(k, rng, w, d, h):
     """Mái gỗ mục: tường đá bốn phía, trên gác ván khô cong vênh, hở lỗ nhìn xuống hố tối."""
     ruin(k, rng, w, d, h, (0.3, 0.3, 0.3, 0.3), 0.0, 1, 0.3, False)
@@ -1452,7 +1480,8 @@ def crag(k, c, s, seed, g=0.86):
 
 
 def fall_cliff(k, rng, x0, x1, tl, tr, lanes, cols=5.5):
-    """Một mảng vách đá nhiều lớp trầm tích từ x0 tới x1 (hai đầu thấp dần trong tl / tr mét). lanes: [x, bề rộng, nhô ra nam (m)] –
+    """Một mảng vách đá nhiều lớp trầm tích từ x0 tới x1. Hai đầu: thấp dần trong tl / tr mét, hoặc 0 = quành góc chạy về phía bắc rồi chui vào
+    vách hầm (đứng trên mái cao nhìn ngang vẫn là khối đá đặc). Mặt trên lùi vào trong thì tối dần (màu đỉnh B). lanes: [x, bề rộng, nhô ra nam (m)] –
     chỗ cát tràn từ mặt vách xuống. Màu đỉnh: R = cát phủ, G = sáng tối. Gốc = chân dòng cát, ngang mặt cát."""
     def N(x, y, z=0.0): return noise.noise(Vector((x, y, z)))
     def ss(a, b, x):
@@ -1460,6 +1489,8 @@ def fall_cliff(k, rng, x0, x1, tl, tr, lanes, cols=5.5):
         return t * t * (3 - 2 * t)
     PT = [(-a, b - 0.2) for a, b in FALL_PATH]                      # (bắc, cao) của đáy rãnh
     def chute(z):
+        if z >= PT[0][1]:                      # cao hơn đầu dòng: ở tít phía sau, không phải ở chân dòng
+            return PT[0][0]
         for (a0, b0), (a1, b1) in zip(PT, PT[1:]):
             if b1 <= z <= b0:
                 return a0 + (a1 - a0) * (z - b0) / (b1 - b0)
@@ -1478,7 +1509,7 @@ def fall_cliff(k, rng, x0, x1, tl, tr, lanes, cols=5.5):
     def H(x):
         m = 1 - ss(0.80, 1.45, lane(x, 7.0))
         j = 0.5 * N(x * 1.1, 6.0)
-        h = (8.7 + 0.8 * N(x * 0.42, 1.7) + 0.5 * N(x * 1.3, 4.0)) * ss(0.0, tl, x - x0 + j * min(1.0, tl)) * ss(0.0, tr, x1 - x + j)
+        h = (8.7 + 0.8 * N(x * 0.42, 1.7) + 0.5 * N(x * 1.3, 4.0)) * (ss(0.0, tl, x - x0 + j * min(1.0, tl)) if tl else 1.0) * (ss(0.0, tr, x1 - x + j) if tr else 1.0)
         return max(0.05, h + (LIP - h) * m)
     def face(x, z):
         q = (z + 0.35 * N(x * 0.45, 2.0) + 0.03 * x) / 0.72
@@ -1501,8 +1532,59 @@ def fall_cliff(k, rng, x0, x1, tl, tr, lanes, cols=5.5):
         z = h + 0.35 * N(x * 0.8, y * 0.7) - 0.35 * N(x * 0.8, face(x, h) * 0.7) + 0.34 * math.floor(2.6 * t + 0.8 * N(x * 0.5, t * 2)) * min(1.0, h)
         m = 1 - ss(0.80, 1.45, lane(x, 7.0))
         return Vector((x, y - off(x), z + (top(y) - z) * m))
-    nu, nv = int((x1 - x0) * cols), 56
-    V = [[k.bm.verts.new(f(a / nu, (b / (nv * 0.78)) if b <= nv * 0.78 else 1.0 + (b - nv * 0.78) / (nv * 0.22))) for a in range(nu + 1)] for b in range(nv + 1)]
+    RC, SIDE, SLANT, NV0 = 1.0, 5.0, 2.6, 44
+    def rough(x, z):
+        q = (z + 0.35 * N(x * 0.45, 2.0) + 0.03 * x) / 0.72
+        b = math.floor(q)
+        lay = hs[int(b) % 20] + (hs[int(b + 1) % 20] - hs[int(b) % 20]) * ss(0.80, 1.0, q - b) - 0.16 * (1 - ss(0.0, 0.16, q - b))
+        return 0.55 * N(x * 0.5, z * 0.3, 1.0) + 0.42 * N(x * 0.95, z * 0.7, 2.0) + 0.11 * N(x * 3.1, z * 2.6, 3.0) - 0.62 * lay
+    fade = {}
+    def column(sg, xe, s):
+        """Một cột đỉnh. s = mét đi quá đầu mặt vách (0 = còn ở mặt vách); sg = -1 đầu tây, 1 đầu đông."""
+        xf = xe - sg * RC if s > 0 else xe          # cột mặt vách mà góc quành tựa vào
+        out = []
+        h = H(xf)
+        rim = None
+        for b in range(57):
+            v = b / NV0 if b <= NV0 else 1.0 + (b - NV0) / (56 - NV0)
+            base = f((xf - x0) / (x1 - x0), v)
+            if s <= 0:
+                p = base
+                d = max(0.0, v - 1.0) * 5.5
+                if v > 1.0:                            # gần đầu quành thì tính cả khoảng cách tới mặt bên
+                    d = min([d] + ([xe - x0 + 0.3] if not tl else []) + ([x1 - xe + 0.3] if not tr else []))
+            else:
+                sag = 2.6 * ss(0.0, 0.55, (s - RC * math.pi / 2) / SIDE)      # càng về phía bắc càng thấp, chui dưới mép vách hầm
+                vz = min(v, 1.0)
+                z = -0.7 + vz * (h - sag + 0.7)
+                cy = face(xf, z) - off(xf)
+                arc = RC * math.pi / 2
+                fi = min(s, arc) / RC
+                t = max(0.0, s - arc) / SIDE
+                cx = xf + sg * (RC - 0.10 * z + 0.7 * (1 - ss(0.0, 2.6, z)) - rough(xf + sg * s, z) * ss(0.0, 1.2, s))      # mặt bên, hơi ngả vào
+                w = cx - xf
+                p = Vector((xf + w * math.sin(fi) - sg * SLANT * t * t, cy + RC * (1 - math.cos(fi)) + SIDE * t, z))
+                d = 0.0
+                if v > 1.0:                            # mặt trên: từ mép bên lùi vào tới cột cuối của mặt vách
+                    m = v - 1.0
+                    tx = xf
+                    y1 = max(p.y, cy)
+                    g = f((xf - x0) / (x1 - x0), 1.0 + min(1.0, max(0.0, (y1 - cy) / 5.5)))
+                    q = Vector((tx, y1, g.z - sag))
+                    p = p.lerp(q, m)
+                    d = min(m * RC * 1.3, y1 - cy + 0.3)
+            out.append(k.bm.verts.new(p))
+            fade[tuple(round(e, 3) for e in p)] = ss(0.8, 2.7, d) * ss(4.5, 6.5, p.z)
+        return out
+    nu = int((x1 - x0) * cols)
+    nside = 26
+    La = RC * math.pi / 2 + SIDE
+    xa, xb = (x0 if tl else x0 + RC), (x1 if tr else x1 - RC)
+    C = [] if tl else [column(-1, x0, La * q / nside) for q in range(nside, 0, -1)]
+    C += [column(0, xa + (xb - xa) * a / nu, 0.0) for a in range(nu + 1)]
+    C += [] if tr else [column(1, x1, La * q / nside) for q in range(1, nside + 1)]
+    nu, nv = len(C) - 1, 56
+    V = [[C[a][b] for a in range(nu + 1)] for b in range(nv + 1)]
     fs = []
     for b in range(nv):
         for a in range(nu):
@@ -1515,7 +1597,7 @@ def fall_cliff(k, rng, x0, x1, tl, tr, lanes, cols=5.5):
     def col(co, q):
         dust = ss(0.55, 0.92, nz.get(key(co), 0.0)) * (0.75 + 0.5 * N(co.x * 0.9, co.y * 0.9)) + 0.8 * ss(0.5, 0.0, co.z + 0.3 * N(co.x * 1.5, 0))
         lay = 0.90 + 0.22 * hs[int(math.floor((co.z + 0.35 * N(co.x * 0.45, 2.0) + 0.03 * co.x) / 0.72)) % 20]
-        return (max(0.0, min(0.95, dust)), lay, 0.0)
+        return (max(0.0, min(0.95, dust)), lay, fade.get(key(co), 0.0))
     k.paint(fs, col)
     for q in range(int((x1 - x0) * 0.55)):
         x = rng.uniform(x0 + 1.0, x1 - 1.0)
@@ -1545,9 +1627,9 @@ for name, build, mat in (("giant_ribcage", ribcage, bone), ("giant_skull", lambd
                          ("roof_m", lambda k, r: ruin(k, random.Random(5), 6.8, 7.6, 4.2, (0.5, 2.0, 0.5, 1.6), 0.5, 1, 0.42), rock),
                          ("roof_s", lambda k, r: ruin(k, random.Random(8), 4.6, 4.9, 4.2, (0.4, 1.2, 0.4, 1.1), 0.0, 1, 0.5), rock), ("roof_crack", lambda k, r: ruin_crack(k, random.Random(12), 4.3, 4.8, 4.2), rock),
                          ("roof_crack_high", lambda k, r: ruin_crack(k, random.Random(12), 4.3, 4.8, 8.0), rock), ("roof_high", lambda k, r: ruin(k, random.Random(17), 8.0, 6.8, 8.0, (2.6, 0.6, 0.6, 1.2), 0.6, 2, 0.6), rock),
-                         ("roof_temple", lambda k, r: rooftop(k, random.Random(21), 19.0, 19.0, 4.2), rock),
-                         ("fall_cliff_2", lambda k, r: fall_cliff(k, random.Random(11), -6.6, 5.6, 3.0, 1.0, [(0.0, 1.0, 0.0)]), rock),
-                         ("fall_cliff_3", lambda k, r: fall_cliff(k, random.Random(11), -10.8, 15.4, 0.9, 3.4, [(-8.1, 1.05, -1.2), (0.0, 0.76, 0.6), (8.1, 1.0, -0.4)]), rock),
+                         ("roof_temple", lambda k, r: temple(k, random.Random(21)), rock),
+                         ("fall_cliff_2", lambda k, r: fall_cliff(k, random.Random(11), -6.6, 5.5, 3.0, 0, [(0.0, 1.0, 0.0)]), rock),
+                         ("fall_cliff_3", lambda k, r: fall_cliff(k, random.Random(11), -12.2, 15.4, 0, 3.4, [(-8.1, 1.05, -1.2), (0.0, 0.76, 0.6), (8.1, 1.0, -0.4)]), rock),
                          ("edge_tumble_roll", lambda k, r: edge_tumble(k, r, 0.0), rock)):      # gốc ở tâm: cỏ lăn theo gió
     if ONLY and name not in ONLY:
         continue

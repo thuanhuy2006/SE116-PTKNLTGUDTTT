@@ -1,4 +1,4 @@
-// Vách đá có cát tràn (fall_cliff_*): đá vách hang chiếu 3 mặt + cát đọng. COLOR: R = cát phủ, G = sáng tối.
+// Vách đá có cát tràn (fall_cliff_*): đá vách hang chiếu 3 mặt + cát đọng. COLOR: R = cát phủ, G = sáng tối, B = chìm vào bóng tối (mặt trên lùi vào trong).
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
@@ -19,7 +19,7 @@ void fragment() {
 	vec3 s = texture(sand_tex, wp.xz * 0.22).rgb * sand_tint.rgb * 0.86 * (0.90 + 0.12 * n) * mix(1.0, 0.88 + 0.2 * st, smoothstep(0.98, 0.75, wn.y));
 	float m = smoothstep(0.42, 0.58, k.r + (n - 0.5) * 0.35);
 	vec3 c = mix(r, s, m);
-	ALBEDO = c;
+	ALBEDO = c * (1.0 - smoothstep(0.0, 0.92, k.b));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.05;
 }

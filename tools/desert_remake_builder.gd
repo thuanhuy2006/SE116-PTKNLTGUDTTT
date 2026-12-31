@@ -133,6 +133,8 @@ const SEAS_B := [[285.4, 20.4, 8.8, 9.4, 1.6, 8.0], [297.6, 13.6, 9.8, 9.8, 4.5,
 ## mỏm đá nhô ra từ vách [x, z, bán kính]
 const SPURS_B := [Vector3(291.6, 3.4, 2.8), Vector3(280.8, 32.0, 3.2), Vector3(331.6, 6.4, 3.2), Vector3(350.2, 29.4, 2.8), Vector3(334.6, 37.6, 2.8),
 	Vector3(382.4, 7.6, 3.0), Vector3(382.0, 35.4, 2.8), Vector3(400.0, 11.0, 3.0), Vector3(441.0, 24.6, 2.6), Vector3(416.4, 7.0, 3.2), Vector3(429.6, 35.0, 2.6)]
+## khối đất đặc ngay sau hai vách cát tràn: vách cát là một phần của vách hầm, không phải tấm đá đứng một mình
+const SOLID_B := [Rect2(327.0, -8.0, 9.4, 16.8), Rect2(377.6, -8.0, 30.0, 16.4)]
 ## ba hang uốn cong, hai đầu lệch nhau: dãy [x, z, bán kính]
 const CAVES_B := [[Vector3(308.8, 23.0, 2.7), Vector3(312.6, 27.4, 3.6), Vector3(317.2, 25.4, 2.8)],
 	[Vector3(354.8, 18.0, 2.9), Vector3(359.0, 22.8, 3.7), Vector3(363.8, 20.6, 2.8)],
@@ -143,16 +145,16 @@ const ROOFS_B := [
 	["Mai_4", "roof_l", 327.2, 24.8, 7.0, 7.4, ROOF_Y, false, -5.0], ["Mai_5", "roof_m", 338.4, 22.8, 6.8, 7.6, ROOF_Y, false, 4.0],
 	["MaiCao_1", "roof_high", 343.0, 9.0, 8.4, 7.0, ROOF_HIGH, false, -4.0], ["MaiNut_1", "roof_crack_high", 346.8, 17.8, 4.3, 4.6, ROOF_HIGH, true, 8.0],
 	["MaiPhu", "roof_s", 327.8, 35.2, 5.4, 4.9, ROOF_Y, false, 12.0],
-	["Mai_6", "roof_l2", 373.4, 21.6, 6.8, 8.4, ROOF_Y, false, -4.0], ["MaiCao_2", "roof_high", 372.0, 8.0, 7.0, 6.0, ROOF_HIGH, false, 5.0],
+	["Mai_6", "roof_l2", 373.4, 21.6, 6.8, 8.4, ROOF_Y, false, -4.0], ["MaiCao_2", "roof_high", 370.5, 8.0, 7.0, 6.0, ROOF_HIGH, false, 5.0],
 	["Mai_7", "roof_s", 382.6, 23.0, 4.3, 4.9, ROOF_Y, false, 7.0], ["MaiNut_2", "roof_crack", 390.8, 20.6, 4.3, 4.9, ROOF_Y, true, -6.0],
 	["MaiDen", "roof_temple", 427.0, 20.0, 19.0, 19.0, ROOF_Y, false, 3.0],
 ]
 ## vách cát tràn: [tên, mẫu vách, x, z chân vách, các dòng [x, rộng, nhô nam, chậm (s)] – x, rộng, nhô phải khớp fall_cliff_* trong bộ dựng Blender, nhịp (s), khối chắn x]
 const FALLS_B := [["CatTran_1", "fall_cliff_2", 332.8, 14.9, [Vector4(0.0, 1.0, 0.0, 0.0)], 4.0, Vector2(-6.2, 5.0)],
-	["CatTran_2", "fall_cliff_3", 386.7, 14.7, [Vector4(-8.1, 1.05, -1.2, 0.0), Vector4(0.0, 0.76, 0.6, 1.0), Vector4(8.1, 1.0, -0.4, 2.0)], 4.0, Vector2(-10.2, 15.0)]]
-const CHESTS_B := [["RuongPhu_1", 329.2, 36.3, -20.0], ["RuongPhu_2", 373.2, 7.6, 0.0]]
+	["CatTran_2", "fall_cliff_3", 386.7, 14.7, [Vector4(-8.1, 1.05, -1.2, 0.0), Vector4(0.0, 0.76, 0.6, 1.0), Vector4(8.1, 1.0, -0.4, 2.0)], 4.0, Vector2(-11.6, 15.0)]]
+const CHESTS_B := [["RuongPhu_1", 329.2, 36.3, -20.0], ["RuongPhu_2", 371.7, 7.6, 0.0]]
 ## trụ cát trên tháp đá cụt giữa hai nhà: [tên, x, z, xoay (độ), chỗ đáp trên mái cao]
-const LIFTS_B := [["Loc_1", 340.4, 16.0, 6.0, 341.8, 10.6], ["Loc_2", 371.6, 14.3, -5.0, 370.8, 9.6]]
+const LIFTS_B := [["Loc_1", 340.4, 16.0, 6.0, 341.8, 10.6], ["Loc_2", 371.6, 14.3, -5.0, 369.6, 9.6]]
 const FOES_B := [["desert_scarab", 299.6, 26.6], ["desert_scarab", 343.6, 7.4], ["desert_sand_viper", 345.4, 10.0],
 	["desert_scarab", 374.8, 21.4], ["desert_scarab", 373.4, 24.4]]
 ## hai đợt trên mái đền: [đợt, quái, x, z]
@@ -258,7 +260,7 @@ const PROPS_B := [
 	["ruin_pillar", 414.8, 31.4, 0, 1, 1.0, 8, 6], ["sandstone_boulder", 417.4, 33.0, 40, 1.0, 0.3, 0, 0], ["sandstone_boulder", 440.6, 10.4, 40, 1.2, 0.3, 0, 0],
 	# đồ bỏ lại trên mái
 	["desert_pottery_group", 282.8, 22.8, 40, 0.9, 0, 0, 0], ["desert_supply_pile", 300.0, 23.2, 150, 0.85, 0, 0, 0], ["desert_pottery_group", 329.4, 22.4, 100, 0.9, 0, 0, 0],
-	["desert_ruined_crates", 346.0, 7.4, 80, 0.8, 0.05, 0, 0], ["desert_waymarker_banner", 325.9, 36.6, 10, 1, 0, 0, -4], ["desert_pottery_group", 374.6, 9.8, 10, 0.9, 0, 0, 0],
+	["desert_ruined_crates", 346.0, 7.4, 80, 0.8, 0.05, 0, 0], ["desert_waymarker_banner", 325.9, 36.6, 10, 1, 0, 0, -4], ["desert_pottery_group", 373.0, 9.8, 10, 0.9, 0, 0, 0],
 	# mái đền: cột gãy ở góc, hai khối đá giữa sân để quạt quái đập vào
 	["ruin_pillar", 419.2, 15.4, 0, 1, 0, 0, 0], ["ruin_pillar", 421.8, 11.8, 40, 1, 0.8, 0, 0], ["ruin_pillar", 434.8, 25.0, 30, 1, 0.5, 0, 0],
 	["sandstone_boulder", 422.8, 15.6, 20, 1.15, 0.25, 0, 0], ["sandstone_boulder", 429.6, 24.6, 110, 1.15, 0.25, 0, 0],
@@ -810,6 +812,9 @@ func sea_edge(p: Vector2) -> float:
 		d = _smin(d, Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - float(e[4]), 0.8)
 	for s: Vector3 in SPURS_B:
 		d = -_smin(-d, p.distance_to(Vector2(s.x, s.y)) - s.z, 0.8)
+	for r: Rect2 in SOLID_B:
+		var q := (p - r.get_center()).abs() - r.size * 0.5
+		d = -_smin(-d, Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0), 0.8)
 	return d + 1.1 * _noise.get_noise_2d(p.x * 0.6, p.y * 0.6) + 1.0 * (0.4 - absf(_noise.get_noise_2d(p.x * 1.5 + 40.0, p.y * 1.5)))
 
 
