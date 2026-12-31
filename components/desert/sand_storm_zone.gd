@@ -23,6 +23,13 @@ extends Node3D
 @export var grains := 520
 ## Hai bên dải loang dần bấy nhiêu mét (lớn = từ thưa tới dày từ từ)
 @export var soft := 1.5
+## Mắt bão: khoảng lặng hình bầu dục giữa dải (bán kính x, z theo trục thế giới, 0 = không có) – bão vây quanh một cái sân. `eye_at` = tâm so với
+## gốc dải; `lane` = nửa bề rộng lối vào lặng gió chạy từ tâm về phía nam
+@export var eye := Vector2.ZERO
+@export var eye_at := Vector2.ZERO
+@export var lane := 0.0
+## Nguồn này `is_on` (hạ xong tinh anh trong mắt bão…) thì bão tan hẳn
+@export var calm_source: NodePath
 ## Đi vào sâu thêm thì còn bấy nhiêu tốc độ (quay ra thì không chậm)
 @export var slow_mult := 0.75
 @export var calm_time := 2.0
@@ -122,6 +129,8 @@ func _mat(shader: Shader, ht: Texture2D, params: Dictionary, priority: int) -> S
 	m.set_shader_parameter("height_tex", ht)
 	m.set_shader_parameter("size", _view())
 	m.set_shader_parameter("core", size.x * 0.5 - soft)
+	m.set_shader_parameter("eye", Vector4(eye_at.x, eye_at.y, eye.x, eye.y))
+	m.set_shader_parameter("lane", lane)
 	for k in params:
 		m.set_shader_parameter(k, params[k])
 	return m
@@ -166,6 +175,7 @@ func _build() -> void:
 	gr.set_meta(&"gen", true)
 	gr.mesh = pm
 	gr.material_override = _mat(GROUND, ht, {"dust_tex": DUST, "speed": speed * 0.6}, -2)
+	_mats.append(gr.material_override)
 	_skip(gr)
 	add_child(gr)
 	# màn cát – rộng hơn dải một chút: tia nhìn xiên vào từ nóc
@@ -208,7 +218,7 @@ func gust_across(from: Vector3, to: Vector3, secs: float, wide := 13.0, length :
 	var mi := MeshInstance3D.new()
 	mi.mesh = pm
 	var m := _mat(VEIL, ImageTexture.create_from_image(img), {"dust_tex": DUST, "speed": speed * 1.5, "layers": 4, "size": Vector2(wide, length),
-			"core": wide * 0.16, "density": 0.0}, 3)
+			"eye": Vector4.ZERO, "core": wide * 0.16, "density": 0.0}, 3)
 	mi.material_override = m
 	_skip(mi)
 	add_child(mi)
@@ -304,7 +314,7 @@ func _process(delta: float) -> void:
 		n.global_position = Vector3(g.x, (0.0 if is_nan(gy) else gy) + 0.48 * w[3] + 0.9 * hop * hop, g.z)
 		n.rotation.x = _clock * 6.5 * w[4]
 		n.rotation.y = w[2] * TAU
-		n.scale = Vector3.ONE * w[3] * smoothstep(0.0, 0.06, t) * smoothstep(1.0, 0.94, t)
+		n.scale = Vector3.ONE * maxf(w[3] * smoothstep(0.0, 0.06, t) * smoothstep(1.0, 0.94, t) * (smoothstep(-1.0, 2.5, eye_out(g)) if eye.x > 0.0 else 1.0), 0.001)
 	# tiếng gió rít khi ở gần
 	_whoosh -= delta
 	var d := -depth_in(f.global_position)
@@ -353,7 +363,46 @@ func edge_want(f: Foxy3D) -> float:
 ## Đang ở sâu trong dải bao nhiêu mét (âm = ở ngoài)
 func depth_in(p: Vector3) -> float:
 	var d := to_local(p)
-	return minf(size.x * 0.5 - absf(d.x), size.y * 0.5 - absf(d.z))
+	var k := minf(size.x * 0.5 - absf(d.x), size.y * 0.5 - absf(d.z))
+	return minf(k, eye_out(p)) if eye.x > 0.0 else k
+
+
+## Cách mép mắt bão bao nhiêu mét (âm = đang ở khoảng lặng) – cùng công thức trong ba shader
+func eye_out(p: Vector3) -> float:
+	var q := Vector2(p.x - global_position.x, p.z - global_position.z) - eye_at
+	var k := ((q / eye).length() - 1.0) * minf(eye.x, eye.y)
+	return minf(k, absf(q.x) - lane) if q.y > 0.0 else k
+
+
+## Bão tan dần trong `secs` giây rồi thôi hẳn (hạ xong tinh anh)
+func die_down(secs := 3.0) -> void:
+	fierce = false
+	hand_over()
+	thrown = 0
+	set_physics_process(false)
+	remove_from_group("sand_storm")
+	var f := SandTravel.foxy_of(get_tree())
+	if f:
+		_calm(f, 1.0)
+		_tilt(f, Vector3.ZERO, 1.0)
+	if secs <= 0.0:
+		_gone()
+		return
+	for w in _weeds:
+		(w[0] as Node).queue_free()
+	_weeds.clear()
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		for m in _mats:
+			m.set_shader_parameter("strength", k), 1.0, 0.0, secs)
+	tw.tween_callback(_gone)
+
+
+func _gone() -> void:
+	set_process(false)
+	for c in get_children():
+		if c is Node3D:
+			c.visible = false
 
 
 func wind_dir() -> Vector3:
@@ -363,6 +412,11 @@ func wind_dir() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if not calm_source.is_empty():
+		var src := get_node_or_null(calm_source)
+		if src and src.get("is_on") == true:
+			die_down(3.5)
+			return
 	var f := SandTravel.foxy_of(get_tree())
 	if f == null:
 		return

@@ -12,11 +12,27 @@ uniform float core = 8.0;
 uniform float speed = 7.0;
 uniform float shade = 0.40;
 
+// Mắt bão: khoảng lặng giữa bão. eye = tâm (x, z so với gốc dải, trục thế giới), bán kính x, z · lane = nửa bề rộng lối vào từ phía nam
+uniform vec4 eye = vec4(0.0);
+uniform float lane = 0.0;
+uniform float strength = 1.0;       // 0 = bão đã tan
+
+/** Sâu trong bão bao nhiêu mét tính từ mép mắt bão (âm = đang ở khoảng lặng). q: x, z thế giới so với gốc dải */
+float eye_out(vec2 q) {
+	if (eye.z <= 0.0) { return 100.0; }
+	q -= eye.xy;
+	float d = (length(q / eye.zw) - 1.0) * min(eye.z, eye.w);
+	if (q.y > 0.0) { d = min(d, abs(q.x) - lane); }
+	return d;
+}
+
 varying vec2 lp;
 varying float gy;
+varying flat mat2 turn;
 
 void vertex() {
 	lp = VERTEX.xz;
+	turn = mat2(MODEL_MATRIX[0].xz, MODEL_MATRIX[2].xz);
 	gy = textureLod(height_tex, lp / size + 0.5, 0.0).r;
 	VERTEX.y = gy + 0.10;
 }
@@ -29,7 +45,8 @@ void fragment() {
 	float snake = smoothstep(0.46, 0.86, a * 0.62 + b * 0.38 + (gust - 0.5) * 0.28);
 	float e = (abs(lp.x) - core) / (size.x * 0.5 - core) + (0.5 - a) * 0.5;
 	float side = 1.0 - smoothstep(-0.3, 1.0, e);
-	float ends = smoothstep(0.0, 8.0, size.y * 0.5 - abs(lp.y));
+	float gap = smoothstep(-2.6, 2.6, eye_out(turn * lp) + (a - 0.5) * 3.0) * strength;
+	float ends = gap * smoothstep(0.0, 8.0, size.y * 0.5 - abs(lp.y));
 	float low = 1.0 - smoothstep(0.9, 2.4, gy);                 // không trườn lên mặt vách
 	float dark = shade * (1.0 - smoothstep(-0.7, 0.6, e)) * ends * low;
 	float sand = snake * 0.68 * side * ends * low;

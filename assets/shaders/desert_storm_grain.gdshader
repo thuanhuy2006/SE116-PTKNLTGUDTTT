@@ -13,6 +13,20 @@ uniform float width = 0.045;
 uniform float alpha = 0.5;
 uniform vec3 foxy = vec3(0.0, -200.0, 0.0);
 
+// Mắt bão: khoảng lặng giữa bão. eye = tâm (x, z so với gốc dải, trục thế giới), bán kính x, z · lane = nửa bề rộng lối vào từ phía nam
+uniform vec4 eye = vec4(0.0);
+uniform float lane = 0.0;
+uniform float strength = 1.0;       // 0 = bão đã tan
+
+/** Sâu trong bão bao nhiêu mét tính từ mép mắt bão (âm = đang ở khoảng lặng). q: x, z thế giới so với gốc dải */
+float eye_out(vec2 q) {
+	if (eye.z <= 0.0) { return 100.0; }
+	q -= eye.xy;
+	float d = (length(q / eye.zw) - 1.0) * min(eye.z, eye.w);
+	if (q.y > 0.0) { d = min(d, abs(q.x) - lane); }
+	return d;
+}
+
 varying float fade;
 varying flat vec3 tone;
 
@@ -35,6 +49,7 @@ void vertex() {
 	vec3 w = a + side * (UV.y - 0.5) * width * (0.6 + 0.9 * hash(c.w * 11.0));
 	float edge = smoothstep(0.46, 0.18, abs(c.x - 0.5));
 	fade = alpha * smoothstep(0.5, 0.38, abs(z) / size.y) * edge;
+	fade *= smoothstep(-0.5, 2.5, eye_out(a.xz - MODEL_MATRIX[3].xz)) * strength;
 	vec3 dir = normalize(w - CAMERA_POSITION_WORLD);
 	vec3 to = foxy - CAMERA_POSITION_WORLD;
 	fade *= mix(0.35, 1.0, smoothstep(0.8, 2.0, length(to - dir * dot(to, dir))));

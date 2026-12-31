@@ -16,11 +16,27 @@ uniform float density = 1.0;
 uniform int layers = 7;
 uniform vec3 foxy = vec3(0.0, -200.0, 0.0);
 
+// Mắt bão: khoảng lặng giữa bão. eye = tâm (x, z so với gốc dải, trục thế giới), bán kính x, z · lane = nửa bề rộng lối vào từ phía nam
+uniform vec4 eye = vec4(0.0);
+uniform float lane = 0.0;
+uniform float strength = 1.0;       // 0 = bão đã tan
+
+/** Sâu trong bão bao nhiêu mét tính từ mép mắt bão (âm = đang ở khoảng lặng). q: x, z thế giới so với gốc dải */
+float eye_out(vec2 q) {
+	if (eye.z <= 0.0) { return 100.0; }
+	q -= eye.xy;
+	float d = (length(q / eye.zw) - 1.0) * min(eye.z, eye.w);
+	if (q.y > 0.0) { d = min(d, abs(q.x) - lane); }
+	return d;
+}
+
 varying vec3 lp;       // điểm trên nóc
 varying vec3 lcam;     // camera trong hệ tọa độ dải bão
 varying vec3 wp;
+varying flat mat2 turn;      // hệ của dải → thế giới (mặt bằng)
 
 void vertex() {
+	turn = mat2(MODEL_MATRIX[0].xz, MODEL_MATRIX[2].xz);
 	mat3 inv = transpose(mat3(MODEL_MATRIX));
 	VERTEX.y = top;
 	lp = VERTEX;
@@ -35,6 +51,9 @@ void fragment() {
 	float ray = length(to - wdir * dot(to, wdir));
 	float thin = mix(0.10, 1.0, smoothstep(0.5, 3.2, ray));
 	float n = float(layers);
+	if (eye.z > 0.0 && max(eye_out(turn * lp.xz), eye_out(turn * (lp + dir * (top / max(-dir.y, 0.25))).xz)) < -2.5) {
+		discard;          // cả tia nhìn nằm trong mắt bão
+	}
 	vec3 stride = dir * (top / n / max(-dir.y, 0.25));
 	vec3 p = lp + stride * 0.5;
 	// cơn giật: từng đợt bụi đậm nối nhau chạy dọc gió
@@ -55,11 +74,12 @@ void fragment() {
 		// tim dải đậm, hai bên loang; mép do chính các dải bụi tạo ra
 		float x = (abs(p.x) - core) / (size.x * 0.5 - core);
 		float side = 1.0 - smoothstep(-0.55, 1.0, x + (0.5 - a) * 0.55 + (0.5 - gust) * 0.45);
+		side *= smoothstep(-1.6, 3.4, eye_out(turn * p.xz) + (a - 0.5) * 3.2 + (gust - 0.5) * 2.4);
 		float ends = smoothstep(0.0, 9.0, size.y * 0.5 - abs(p.z));
 		float low = smoothstep(0.0, 0.7, p.y - g) * (1.0 - smoothstep(1.2, 3.2, g));
 		float tall = smoothstep(0.0, 0.55, k + (gust - 0.45) * 0.5 + (m - 0.5) * 0.3);       // càng gần đất càng dày
 		float d = side * ends * low * tall * (0.22 + 1.15 * smoothstep(0.22, 0.88, m)) * mix(0.68, 1.75, gust);
-		float al = 1.0 - exp(-d * density * thin * 5.0 / n);
+		float al = 1.0 - exp(-d * density * strength * thin * 5.0 / n);
 		// bụi dày thì sáng (tán nắng), lớp dưới bị che nên sẫm – chuyển rất êm
 		vec3 c = mix(col_dark.rgb, col_light.rgb, clamp(0.44 + 1.05 * (m - 0.5) + 0.42 * (gust - 0.5) - 0.34 * (k - 0.4), 0.0, 1.0));
 		col += c * al * left;
