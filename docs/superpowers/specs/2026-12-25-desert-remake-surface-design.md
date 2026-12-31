@@ -210,12 +210,12 @@ Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6
 - **Nhà:** phế tích đá xây (ảnh đá thật, vữa bong, góc sụp lòi xà gỗ), mỗi căn xoay một hướng. Không vòm tròn, mái hiên sọc hay mặt mái lát đá đều – người dùng chê giống bậc thềm, rồi hoạt hình.
 - **Luật:** rơi xuống cát là chìm → trụ hồi sinh gần nhất, không mất máu. Quạt quái nhỏ về phía mép (≤ 4,5 m) là văng xuống cát = hạ; quái tự đi / lao đòn thì dừng ở mép.
 - **Cụm 1 – làm quen:** ba mái, một Bọ hung.
-- **Cụm 2 – gặp Nhân Sư:** nó đứng trên tháp phía bắc, chưa đánh được, quạt **sóng cát** qua đúng khoảng phải nhảy, nhịp 3,8 s, có bụi báo trước. Đứng trên mái luôn an toàn; đang nhảy mà sóng tới thì bị hất xuống. Trụ cát đưa lên mái cao (hai quái) → mái gỗ mục → hang 2. Nhánh phụ phía nam có rương.
-- **Cụm 3 – ba làn sóng** lệch pha, nhịp 3,3 s, giữa là một mái nhỏ và một mái gỗ mục (giẫm lên ~1,25 s là sập, mọc lại sau). Nhánh phụ: trụ cát lên mái cao có rương.
-- **Hang 1, 2, 3:** chỗ nghỉ, có trụ hồi sinh, không quái, không bẫy; hang 3 dài nhất, có bếp lửa, bình máu. Nhân Sư bay đi khi Foxy tới hang 3.
+- **Cụm 2 – dòng cát đầu tiên:** cát từ trên cao tràn xuống một vách đá liền ở phía bắc (không hốc, không miệng phun – người dùng chê tinh anh đứng quạt sóng, rồi miệng gió xây và hốc đá). Lúc nghỉ chỉ rỉ mỏng; tới lượt thì chảy dày dần 0,8 s, cát ứ ra 0,8 s, rồi đổ ào qua khe 9 m/s; nhịp 4 s. Đứng trên mái luôn an toàn; đang nhảy mà cát tới thì bị cuốn xuống, không mất máu. **Độ khó vừa phải** (người dùng chốt): nhảy bừa dính khoảng 1/5 số lần. Trụ cát đưa lên mái cao (hai quái) → mái gỗ mục → hang 2. Nhánh phụ phía nam có rương.
+- **Cụm 3 – ba dòng cát** to nhỏ, trước sau khác nhau trên cùng một vách, đổ lần lượt trái → phải cách nhau 1 s, nhịp 4 s; giữa là một mái nhỏ và một mái gỗ mục (giẫm lên ~1,25 s là sập, mọc lại sau). Nhánh phụ: trụ cát lên mái cao có rương.
+- **Hang 1, 2, 3:** chỗ nghỉ, có trụ hồi sinh, không quái, không bẫy; hang 3 dài nhất, có bếp lửa, bình máu.
 - **Cụm 4 – cao trào:** mái đền lớn, hai đợt ba quái cách nhau 3 s → rương (8 Ngọc) → trụ cát.
 - **Tạm:** khu sau chưa dựng nên trụ cát đưa về bờ khu 5.
-- **Code:** `Rooftop`, `SandSea`, `SphinxPerch` (`components/desert/`); hình nhà `ruin()` / `ruin_crack()` trong `build_remake_kit.py` + `desert_ruin.gdshader`; bố cục `SEAS_B`, `SPURS_B`, `CAVES_B`, `ROOFS_B`, `SPHINX_B` trong builder. Kiểm tra: `desert_remake_autotest.gd -- mai`, `-- mai2`.
+- **Code:** `Rooftop`, `SandSea`, `SandFalls` (`components/desert/`); hình nhà `ruin()` / `ruin_crack()`, vách cát tràn `fall_cliff()` trong `build_remake_kit.py` + `desert_ruin.gdshader`; bố cục `SEAS_B`, `SPURS_B`, `CAVES_B`, `ROOFS_B`, `FALLS_B` trong builder. Kiểm tra: `desert_remake_autotest.gd -- mai`, `-- mai2`.
 
 ### Khu 6. Thung lũng bão – bài 8 (bài thi) + CỔNG KHÓA
 Bão 96 × 66 m; khoảng lặng 1 (63; 46), 2 (27; 43,5), 3 (48; 17)

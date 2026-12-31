@@ -147,10 +147,9 @@ const ROOFS_B := [
 	["Mai_7", "roof_s", 382.6, 23.0, 4.3, 4.9, ROOF_Y, false, 7.0], ["MaiNut_2", "roof_crack", 390.8, 20.6, 4.3, 4.9, ROOF_Y, true, -6.0],
 	["MaiDen", "roof_temple", 427.0, 20.0, 19.0, 19.0, ROOF_Y, false, 3.0],
 ]
-## tháp Nhân Sư đứng quạt sóng: [tên, x, z, các làn [x, chậm (s)], nhịp (s), bay đi khi Foxy qua mốc x]
-const SPHINX_B := [["NhanSu_1", 332.6, 15.0, [Vector2(332.8, 0.0)], 3.8, 351.0],
-	["NhanSu_2", 386.6, 14.0, [Vector2(378.6, 0.0), Vector2(386.7, 0.9), Vector2(394.8, 1.8)], 3.3, 398.0]]
-const TOWER_Y := 1.7
+## vách cát tràn: [tên, mẫu vách, x, z chân vách, các dòng [x, rộng, nhô nam, chậm (s)] – x, rộng, nhô phải khớp fall_cliff_* trong bộ dựng Blender, nhịp (s), khối chắn x]
+const FALLS_B := [["CatTran_1", "fall_cliff_2", 332.8, 14.9, [Vector4(0.0, 1.0, 0.0, 0.0)], 4.0, Vector2(-6.2, 5.0)],
+	["CatTran_2", "fall_cliff_3", 386.7, 14.7, [Vector4(-8.1, 1.05, -1.2, 0.0), Vector4(0.0, 0.76, 0.6, 1.0), Vector4(8.1, 1.0, -0.4, 2.0)], 4.0, Vector2(-10.2, 15.0)]]
 const CHESTS_B := [["RuongPhu_1", 329.2, 36.3, -20.0], ["RuongPhu_2", 373.2, 7.6, 0.0]]
 const LIFTS_B := [["Loc_1", 338.8, 21.8, 341.8, 10.6], ["Loc_2", 371.4, 20.4, 370.8, 9.6]]      # [tên, chỗ trụ, chỗ đáp trên mái cao]
 const FOES_B := [["desert_scarab", 299.6, 26.6], ["desert_scarab", 343.6, 7.4], ["desert_sand_viper", 345.4, 10.0],
@@ -254,7 +253,6 @@ const PROPS_B := [
 	["ruined_house_a", 288.6, 33.0, 22, 1, 4.0, 4, 6], ["ruin_pillar", 293.2, 33.6, 20, 0.9, 1.2, 6, -12],
 	["ruin_pillar", 320.6, 17.4, 50, 1, 1.0, 6, 8], ["sandstone_boulder", 322.6, 16.4, 15, 0.9, 0.3, 0, 0],
 	["ruined_house_b", 343.6, 31.0, -14, 1, 4.0, 0, -5], ["ruin_pillar", 339.0, 32.4, 0, 1, 1.4, -5, 12], ["sandstone_boulder", 348.4, 25.8, 70, 1.0, 0.3, 0, 0],
-	["sandstone_arch", 393.2, 13.0, -16, 0.8, 1.4, 0, -6], ["sandstone_boulder", 397.0, 15.4, 30, 1.1, 0.3, 0, 0],
 	["ruined_house_a", 389.4, 31.0, -20, 1, 4.0, 0, 5], ["ruin_pillar", 385.2, 31.6, 70, 1, 1.0, 5, -10], ["sandstone_boulder", 366.4, 29.8, 0, 1.0, 0.3, 0, 0],
 	["ruin_pillar", 414.8, 31.4, 0, 1, 1.0, 8, 6], ["sandstone_boulder", 417.4, 33.0, 40, 1.0, 0.3, 0, 0], ["sandstone_boulder", 440.6, 10.4, 40, 1.2, 0.3, 0, 0],
 	# đồ bỏ lại trên mái
@@ -1572,27 +1570,20 @@ func _build_pho_b(g: Node3D) -> Marker3D:
 		r.position = Vector3(f[2], f[6], f[3])
 		r.rotation_degrees.y = f[8]
 		_add(roofs, r)
-	# Nhân Sư đứng trên bệ cao ở tường bắc, quạt sóng cát xuôi nam qua các khoảng trống
-	for q in SPHINX_B:
-		var be := Rooftop.new()
-		be.name = "Be_" + String(q[0])
-		be.kind = "roof_tower"
-		be.size = Vector2(4.4, 4.2)
-		be.position = Vector3(q[1], TOWER_Y, q[2])
-		_add(roofs, be)
-		var sp := SphinxPerch.new()
-		sp.name = q[0]
-		sp.position = Vector3(q[1], TOWER_Y, q[2])
-		var ls := PackedVector2Array()
-		for l: Vector2 in q[3]:
+	# vách bắc có cát tràn xuống, qua đúng các khoảng phải nhảy
+	for q in FALLS_B:
+		var sf := SandFalls.new()
+		sf.name = q[0]
+		sf.cliff = q[1]
+		sf.position = Vector3(q[2], 0.0, q[3])
+		var ls := PackedVector4Array()
+		for l: Vector4 in q[4]:
 			ls.append(l)
-		sp.lanes = ls
-		sp.z_from = q[2] + 2.4
-		sp.z_to = 35.0
-		sp.period = q[4]
-		sp.gone_x = q[5]
-		_add(pb, sp)
-		sp.sea = sp.get_path_to(sea)
+		sf.lanes = ls
+		sf.period = q[5]
+		sf.block = q[6]
+		_add(pb, sf)
+		sf.sea = sf.get_path_to(sea)
 	for c in CHESTS_B:
 		_chest(pb, c[0], "wood", Vector2(c[1], c[2]), 4, c[3])
 	for l in LIFTS_B:
@@ -1686,7 +1677,7 @@ func _build_debug_start() -> void:
 		["5 Nhảy đá trên vực bão (parkour)", "Checkpoint_5"],
 		["5 Bờ bên kia vực (giếng xuống khu phố)", "Checkpoint_5b"],
 		["B Mái nhà đầu tiên (rơi từ giếng xuống)", "Checkpoint_B"],
-		["B Gặp Nhân Sư (làn sóng đầu)", "Checkpoint_B2"],
+		["B Dòng cát tràn đầu tiên", "Checkpoint_B2"],
 		["B Ba làn sóng cát", "Checkpoint_B3"],
 		["B Hang nghỉ trước mái đền", "Checkpoint_B4"],
 	]

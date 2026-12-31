@@ -1423,6 +1423,107 @@ def ruin_crack(k, rng, w, d, h):
 PAINT_B, PAINT_G = (0.13, 0.46, 0.58), (0.98, 0.70, 0.22)
 
 
+# ---------------------------------------------------------------- vách đá có rãnh cát tràn (khu hầm cuối, 31/12/2026)
+# Đường cát chảy (nam +, cao): PHẢI giống PATH của components/desert/sand_falls.gd
+FALL_PATH = [(-8.6, 8.5), (-5.2, 8.1), (-4.4, 7.2), (-3.5, 5.8), (-2.7, 4.45), (-1.9, 3.35), (-1.1, 2.35), (-0.3, 1.45), (0.7, 0.62), (1.8, 0.12), (4.4, -0.1)]
+
+
+def crag(k, c, s, seed, g=0.86):
+    """Tảng đá: khối cầu bị chặt bởi các mặt phẳng ngẫu nhiên, chân ăn xuống cát."""
+    r = random.Random(seed)
+    pl = []
+    for q in range(9):
+        a, e = r.uniform(0, 6.283), r.uniform(-0.15, 0.55)
+        pl.append((Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))), r.uniform(0.62, 0.86)))
+    pl.append((Vector((r.uniform(-0.25, 0.25), r.uniform(-0.3, 0.1), 1)).normalized(), r.uniform(0.70, 0.85)))
+    m = bmesh.ops.create_icosphere(k.bm, subdivisions=3, radius=1.0)
+    for v in m["verts"]:
+        p = v.co.copy()
+        for n, d in pl:
+            h = p.dot(n)
+            if h > d:
+                p -= n * (h - d)
+        p += p.normalized() * 0.05 * noise.noise(p * 3.1 + Vector((seed, 0, 0)))
+        v.co = Vector((p.x * s[0], p.y * s[1], p.z * s[2])) + Vector(c)
+    fs = list({f for v in m["verts"] for f in v.link_faces})
+    for f in fs:
+        f.normal_update()
+    k.paint(fs, lambda co, f: (max(0.0, min(0.95, (f.normal.z - 0.72) * 3.0 + max(0.0, 0.55 - co.z) * 0.9)), g, 0.0))
+
+
+def fall_cliff(k, rng, x0, x1, tl, tr, lanes, cols=5.5):
+    """Một mảng vách đá nhiều lớp trầm tích từ x0 tới x1 (hai đầu thấp dần trong tl / tr mét). lanes: [x, bề rộng, nhô ra nam (m)] –
+    chỗ cát tràn từ mặt vách xuống. Màu đỉnh: R = cát phủ, G = sáng tối. Gốc = chân dòng cát, ngang mặt cát."""
+    def N(x, y, z=0.0): return noise.noise(Vector((x, y, z)))
+    def ss(a, b, x):
+        t = max(0.0, min(1.0, (x - a) / (b - a)))
+        return t * t * (3 - 2 * t)
+    PT = [(-a, b - 0.2) for a, b in FALL_PATH]                      # (bắc, cao) của đáy rãnh
+    def chute(z):
+        for (a0, b0), (a1, b1) in zip(PT, PT[1:]):
+            if b1 <= z <= b0:
+                return a0 + (a1 - a0) * (z - b0) / (b1 - b0)
+        return PT[-1][0]
+    def top(y):
+        for (a0, b0), (a1, b1) in zip(PT, PT[1:]):
+            if a1 <= y <= a0:
+                return b0 + (b1 - b0) * (y - a0) / (a1 - a0)
+        return PT[0][1]
+    hs = [rng.uniform(-0.5, 0.5) for _ in range(20)]
+    def lane(x, z): return min(abs(x - a - 0.22 * N(z * 0.5, a)) / (1.45 * w * (1 + 0.18 * N(z * 0.9, a + 3.0))) for a, w, d in lanes)
+    def off(x):
+        ws = [(math.exp(-((x - a) / 3.0) ** 2) + 1e-4, d) for a, w, d in lanes]
+        return sum(a * d for a, d in ws) / sum(a for a, d in ws)
+    LIP = 7.9
+    def H(x):
+        m = 1 - ss(0.80, 1.45, lane(x, 7.0))
+        j = 0.5 * N(x * 1.1, 6.0)
+        h = (8.7 + 0.8 * N(x * 0.42, 1.7) + 0.5 * N(x * 1.3, 4.0)) * ss(0.0, tl, x - x0 + j * min(1.0, tl)) * ss(0.0, tr, x1 - x + j)
+        return max(0.05, h + (LIP - h) * m)
+    def face(x, z):
+        q = (z + 0.35 * N(x * 0.45, 2.0) + 0.03 * x) / 0.72
+        b = math.floor(q)
+        fr = q - b
+        a, c = hs[int(b) % 20], hs[int(b + 1) % 20]
+        lay = a + (c - a) * ss(0.80, 1.0, fr) - 0.16 * (1 - ss(0.0, 0.16, fr))      # lớp đá nhô thụt, rãnh giữa lớp
+        joint = abs(N(x * 0.75 + b * 1.7, b * 0.9, 5.0))                            # khe đứng
+        y = 0.7 + 0.30 * z + 1.25 * N(x * 0.33, z * 0.22, 1.0) + 0.42 * N(x * 0.95, z * 0.7, 2.0) + 0.11 * N(x * 3.1, z * 2.6, 3.0)
+        y += 0.42 * (1 - ss(0.0, 0.10, joint)) - 0.62 * lay - 1.5 * (1 - ss(0.0, 3.2, z)) * (0.6 + 0.8 * N(x * 0.45, 7.0))
+        return y + (chute(z) - y) * (1 - ss(0.80, 1.45, lane(x, z)))
+    def f(u, v):
+        x = x0 + (x1 - x0) * u
+        h = H(x)
+        if v <= 1.0:
+            z = -0.7 + v * (h + 0.7)
+            return Vector((x, face(x, z) - off(x), z))
+        t = v - 1.0
+        y = face(x, h) + 5.5 * t
+        z = h + 0.35 * N(x * 0.8, y * 0.7) - 0.35 * N(x * 0.8, face(x, h) * 0.7) + 0.34 * math.floor(2.6 * t + 0.8 * N(x * 0.5, t * 2)) * min(1.0, h)
+        m = 1 - ss(0.80, 1.45, lane(x, 7.0))
+        return Vector((x, y - off(x), z + (top(y) - z) * m))
+    nu, nv = int((x1 - x0) * cols), 56
+    V = [[k.bm.verts.new(f(a / nu, (b / (nv * 0.78)) if b <= nv * 0.78 else 1.0 + (b - nv * 0.78) / (nv * 0.22))) for a in range(nu + 1)] for b in range(nv + 1)]
+    fs = []
+    for b in range(nv):
+        for a in range(nu):
+            q = k.bm.faces.new([V[b][a], V[b][a + 1], V[b + 1][a + 1], V[b + 1][a]])
+            q.smooth = True
+            fs.append(q)
+    k.bm.normal_update()
+    key = lambda co: tuple(round(e, 3) for e in co)
+    nz = {key(v.co): abs(v.normal.z) for r in V for v in r}
+    def col(co, q):
+        dust = ss(0.55, 0.92, nz.get(key(co), 0.0)) * (0.75 + 0.5 * N(co.x * 0.9, co.y * 0.9)) + 0.8 * ss(0.5, 0.0, co.z + 0.3 * N(co.x * 1.5, 0))
+        lay = 0.90 + 0.22 * hs[int(math.floor((co.z + 0.35 * N(co.x * 0.45, 2.0) + 0.03 * co.x) / 0.72)) % 20]
+        return (max(0.0, min(0.95, dust)), lay, 0.0)
+    k.paint(fs, col)
+    for q in range(int((x1 - x0) * 0.55)):
+        x = rng.uniform(x0 + 1.0, x1 - 1.0)
+        t = rng.uniform(0.22, 0.7)
+        if lane(x, 0) >= 1.5:
+            crag(k, (x, -0.35 - off(x) + rng.uniform(-0.6, 0.6), 0.0), (t * 1.15, t, t * 0.8), 50 + q)
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bone, rock = material("GiantBone", 0.82), material("WellStone", 0.9)
 import sys
@@ -1443,8 +1544,10 @@ for name, build, mat in (("giant_ribcage", ribcage, bone), ("giant_skull", lambd
                          ("roof_l", lambda k, r: ruin(k, random.Random(3), 8.0, 7.4, 4.2, (0.5, 0.5, 2.3, 0.7)), rock), ("roof_l2", lambda k, r: ruin(k, random.Random(9), 8.0, 7.2, 4.2, (2.5, 0.5, 0.6, 1.5), 0.0, 1, 0.62), rock),
                          ("roof_m", lambda k, r: ruin(k, random.Random(5), 6.8, 7.6, 4.2, (0.5, 2.0, 0.5, 1.6), 0.5, 1, 0.42), rock),
                          ("roof_s", lambda k, r: ruin(k, random.Random(8), 4.6, 4.9, 4.2, (0.4, 1.2, 0.4, 1.1), 0.0, 1, 0.5), rock), ("roof_crack", lambda k, r: ruin_crack(k, random.Random(12), 4.3, 4.8, 4.2), rock),
-                         ("roof_crack_high", lambda k, r: ruin_crack(k, random.Random(12), 4.3, 4.8, 8.0), rock), ("roof_high", lambda k, r: ruin(k, random.Random(17), 8.0, 6.8, 8.0, (2.6, 0.6, 0.6, 1.2), 0.6, 2, 0.6), rock), ("roof_tower", lambda k, r: ruin(k, random.Random(23), 4.4, 4.2, 6.0, (0.5, 0.5, 0.5, 0.5), 0.5, 1, 0.35), rock),
+                         ("roof_crack_high", lambda k, r: ruin_crack(k, random.Random(12), 4.3, 4.8, 8.0), rock), ("roof_high", lambda k, r: ruin(k, random.Random(17), 8.0, 6.8, 8.0, (2.6, 0.6, 0.6, 1.2), 0.6, 2, 0.6), rock),
                          ("roof_temple", lambda k, r: rooftop(k, random.Random(21), 19.0, 19.0, 4.2), rock),
+                         ("fall_cliff_2", lambda k, r: fall_cliff(k, random.Random(11), -6.6, 5.6, 3.0, 1.0, [(0.0, 1.0, 0.0)]), rock),
+                         ("fall_cliff_3", lambda k, r: fall_cliff(k, random.Random(11), -10.8, 15.4, 0.9, 3.4, [(-8.1, 1.05, -1.2), (0.0, 0.76, 0.6), (8.1, 1.0, -0.4)]), rock),
                          ("edge_tumble_roll", lambda k, r: edge_tumble(k, r, 0.0), rock)):      # gốc ở tâm: cỏ lăn theo gió
     if ONLY and name not in ONLY:
         continue

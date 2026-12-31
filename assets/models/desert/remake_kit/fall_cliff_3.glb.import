@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c1v31l7dd8vvk"
-path="res://.godot/imported/roof_tower.glb-24fab1b66258fb91dea9d6c5a978c2fc.scn"
+uid="uid://c4v1hfpvbdoro"
+path="res://.godot/imported/fall_cliff_3.glb-baa72be7f1ff95838e179c7dbee41d7e.scn"
 
 [deps]
 
-source_file="res://assets/models/desert/remake_kit/roof_tower.glb"
-dest_files=["res://.godot/imported/roof_tower.glb-24fab1b66258fb91dea9d6c5a978c2fc.scn"]
+source_file="res://assets/models/desert/remake_kit/fall_cliff_3.glb"
+dest_files=["res://.godot/imported/fall_cliff_3.glb-baa72be7f1ff95838e179c7dbee41d7e.scn"]
 
 [params]
 

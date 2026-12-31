@@ -11,15 +11,15 @@ const SHOVE := 4.5
 const CHUNK := preload("res://assets/models/desert/remake_kit/edge_rock_b_mesh.res")
 ## Cỡ mặt mái (m) của từng mesh
 const SIZES := {"roof_l": Vector2(8.0, 7.4), "roof_l2": Vector2(8.0, 7.2), "roof_m": Vector2(6.8, 7.6), "roof_s": Vector2(4.6, 4.9), "roof_crack": Vector2(4.3, 4.8), "roof_crack_high": Vector2(4.3, 4.8),
-		"roof_high": Vector2(8.0, 6.8), "roof_tower": Vector2(4.4, 4.2), "roof_temple": Vector2(19.0, 19.0)}
-const TALL := {"roof_high": 8.0, "roof_crack_high": 8.0, "roof_tower": 6.0}
+		"roof_high": Vector2(8.0, 6.8), "roof_temple": Vector2(19.0, 19.0)}
+const TALL := {"roof_high": 8.0, "roof_crack_high": 8.0}
 ## Tường bắc còn cao: chặn thật [cao, dày]; mái nào không có thì gờ tường chỉ là hình, bước qua được
 const NORTH := {"roof_l": 0.6, "roof_m": 0.6, "roof_high": 0.65}
 ## Bốn góc mái sụp chéo: tây bắc, đông bắc, đông nam, tây nam (m) – khớp CUT trong build_remake_kit.py
 const CUTS := {"roof_temple": [4.6, 2.6, 4.8, 3.2], "roof_l": [0.5, 0.5, 2.3, 0.7], "roof_l2": [2.5, 0.5, 0.6, 1.5], "roof_m": [0.5, 2.0, 0.5, 1.6], "roof_s": [0.4, 1.2, 0.4, 1.1],
-		"roof_crack": [0.3, 0.3, 0.3, 0.3], "roof_crack_high": [0.3, 0.3, 0.3, 0.3], "roof_high": [2.6, 0.6, 0.6, 1.2], "roof_tower": [0.5, 0.5, 0.5, 0.5]}
+		"roof_crack": [0.3, 0.3, 0.3, 0.3], "roof_crack_high": [0.3, 0.3, 0.3, 0.3], "roof_high": [2.6, 0.6, 0.6, 1.2]}
 
-@export_enum("roof_l", "roof_l2", "roof_m", "roof_s", "roof_crack", "roof_crack_high", "roof_high", "roof_tower", "roof_temple") var kind := "roof_l"
+@export_enum("roof_l", "roof_l2", "roof_m", "roof_s", "roof_crack", "roof_crack_high", "roof_high", "roof_temple") var kind := "roof_l"
 ## Mặt mái dài × rộng (m); mesh co giãn theo
 @export var size := Vector2(8.0, 7.6)
 @export var cracked := false

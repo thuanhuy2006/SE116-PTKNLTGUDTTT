@@ -1684,8 +1684,8 @@ func t_mai() -> void:
 		e.set_physics_process(false)
 		e.global_position.y -= 60.0
 	f.get_node("Health").call("heal_full")
-	var s1: Node = pb.get_node("NhanSu_1")
-	var s2: Node = pb.get_node("NhanSu_2")
+	var s1: Node = pb.get_node("CatTran_1")
+	var s2: Node = pb.get_node("CatTran_2")
 	# mỗi chặng: [từ mái, tới, bật nhảy khi còn cách (m), làn sóng phải canh]
 	var y := 2.6
 	put(286.0, 21.4, y)
@@ -1710,11 +1710,11 @@ func t_mai() -> void:
 	check(await walk(312.6, 27.4, 4.0, 0.8) and await walk(317.0, 25.6, 4.0, 0.8), "hang 1 đi bộ xuyên qua được")
 	check(lv.respawn_position.x > 308.0 and lv.respawn_position.x < 318.0, "hang 1 là điểm hồi sinh")
 	await go.call("hang 1→4", Vector2(315.4, 26.2), Vector3(326.4, 0, 24.8), 6.8, func() -> bool: return _on(_roof("Mai_4")))
-	# làn sóng đầu: đứng cách mép, chờ sóng vừa qua rồi nhảy
+	# dòng cát đầu: đứng cách mép, chờ cát vừa qua rồi nhảy
 	await walk(328.0, 24.4, 3.0, 0.4)
-	check(await until(func() -> bool: return s1.flaps > 0, 6.0), "Nhân Sư quạt sóng khi Foxy tới gần")
+	check(await until(func() -> bool: return s1.pours > 0, 6.0), "cát trên vách đổ xuống khi Foxy tới gần")
 	await until(func() -> bool: var h: float = s1.next_hit(0, 24.0); return h > 2.0, 8.0)
-	await go.call("4→5 (sóng)", Vector2(327.4, 24.6), Vector3(337.8, 0, 23.4), 7.6, func() -> bool: return _on(_roof("Mai_5")))
+	await go.call("4→5 (cát đổ)", Vector2(327.4, 24.6), Vector3(337.8, 0, 23.4), 7.6, func() -> bool: return _on(_roof("Mai_5")))
 	await walk(338.8, 22.2, 4.0, 0.3)
 	check(await until(func() -> bool: return _on(_roof("MaiCao_1")) and not f.cinematic_lock, 4.0), "trụ cát đưa lên mái cao")
 	y = 6.9
@@ -1727,8 +1727,6 @@ func t_mai() -> void:
 	y = 2.6
 	check(await walk(358.8, 22.6, 4.0, 0.8) and await walk(364.0, 20.8, 4.0, 0.8), "hang 2 đi bộ xuyên qua được")
 	check(lv.respawn_position.x > 355.0 and lv.respawn_position.x < 366.0, "hang 2 là điểm hồi sinh")
-	await secs(0.3)
-	check(s1.gone and not s2.gone, "con ở cụm 2 đã bay đi, con ở cụm 3 đang đứng")
 	await go.call("hang 2→6", Vector2(362.0, 21.2), Vector3(372.6, 0, 22.4), 7.6, func() -> bool: return _on(_roof("Mai_6")))
 	var lane := [[Vector2(372.8, 23.4), Vector3(382.6, 0, 23.2), "Mai_7"], [Vector2(381.4, 23.0), Vector3(390.8, 0, 21.0), "MaiNut_2"], [Vector2(389.8, 21.0), Vector3(399.6, 0, 22.0), ""]]
 	for i in 3:
@@ -1736,11 +1734,9 @@ func t_mai() -> void:
 			await walk((lane[i][0] as Vector2).x, (lane[i][0] as Vector2).y, 3.0, 0.4)
 		await until(func() -> bool: return s2.next_hit(i, 21.5) > (1.5 if i < 2 else 1.0), 6.0 if i < 2 else 0.9)
 		var ok: Callable = (func() -> bool: return _on(_roof(lane[i][2]))) if i < 2 else cave.call(396.0, 414.5)
-		await go.call("làn sóng %d" % (i + 1), lane[i][0], lane[i][1], 7.7, ok)
+		await go.call("dòng cát %d" % (i + 1), lane[i][0], lane[i][1], 7.7, ok)
 	check(await walk(404.0, 27.0, 4.0, 0.8) and await walk(410.2, 24.4, 4.0, 0.8), "hang 3 đi bộ xuyên qua được")
 	check(lv.respawn_position.x > 399.0 and lv.respawn_position.x < 412.0, "hang 3 là điểm hồi sinh")
-	await secs(0.2)
-	check(s2.gone, "Nhân Sư bay đi trước trận cuối")
 	await go.call("hang 3→mái đền", Vector2(408.4, 25.0), Vector3(421.0, 0, 21.0), 9.4, func() -> bool: return _on(_roof("MaiDen")))
 	check(falls.size() <= 3, "đi hết khu trong %.0f giây, hụt %d lần %s" % [(Engine.get_physics_frames() - t0) / 60.0, falls.size(), falls])
 	check(hp() == 100, "rơi xuống cát không mất máu")
@@ -1780,7 +1776,7 @@ func t_maiden_fight() -> void:
 	check(await until(func() -> bool: return f.global_position.x < 200.0 and f.is_on_floor() and not f.cinematic_lock, 6.0), "trụ cát đưa lên mặt đất")
 
 
-## Luật: cát lún, sóng, mái nứt, quái trên mái, nhánh phụ, không lọt ra ngoài
+## Luật: cát lún, cát đổ, mái nứt, quái trên mái, nhánh phụ, không lọt ra ngoài
 func t_mai2() -> void:
 	var pb := _pb()
 	var sea: Node = pb.get_node("BienCat")
@@ -1812,24 +1808,34 @@ func t_mai2() -> void:
 	check(await until(func() -> bool: return sea.falls == 1, 2.0), "rơi xuống cát là chìm")
 	await _back_up()
 	check(f.global_position.distance_to(lv.respawn_position) < 3.0 and hp() == 100, "về trụ hồi sinh, không mất máu")
-	# đứng mép mái sát làn sóng: an toàn; đang ở trên không trong làn lúc sóng qua: bị hất xuống
-	var s1: Node = pb.get_node("NhanSu_1")
+	# đứng mép mái sát dòng cát: an toàn; đang nhảy qua lúc cát tới: bị cuốn xuống
+	var s1: Node = pb.get_node("CatTran_1")
 	for p: Vector3 in [Vector3(330.4, 2.6, 24.4), Vector3(335.4, 2.6, 23.0)]:
 		put(p.x, p.z, p.y)
-		var n0: int = s1.flaps
-		await until(func() -> bool: return s1.flaps >= n0 + 2, 9.0)
+		var n0: int = s1.pours
+		await until(func() -> bool: return s1.pours >= n0 + 2, 10.0)
 		await secs(1.4)
-	check(sea.falls == 1, "đứng sát mép mái hai bên làn sóng: không sao")
+	check(sea.falls == 1, "đứng sát mép mái hai bên dòng cát: không sao")
 	put(328.0, 24.4, 2.6)
 	await secs(0.3)
 	await until(func() -> bool: var h: float = s1.next_hit(0, 24.0); return h > 0.30 and h < 0.36, 8.0)
 	put(332.8, 24.0, 4.4)
 	f.velocity = Vector3(4, 6, 0)
-	check(await until(func() -> bool: return sea.falls == 2, 1.0), "đang nhảy qua mà sóng tới: bị hất xuống cát")
+	check(await until(func() -> bool: return sea.falls == 2, 1.0), "đang nhảy qua mà cát tới: bị cuốn xuống")
 	await _back_up()
-	check(hp() == 100, "bị sóng hất cũng không mất máu")
-	# nhịp đều: khoảng trống giữa hai đợt sóng đủ để nhảy
-	check(s1.period >= 3.0 and (pb.get_node("NhanSu_2")).period >= 3.0, "nhịp sóng đều, mỗi đợt cách nhau hơn 3 giây")
+	check(hp() == 100, "bị cát cuốn cũng không mất máu")
+	# độ khó vừa phải: lúc nào cũng có báo trước, phần lớn thời gian nhảy qua được, nhưng nhảy bừa thì có lúc dính
+	for s: Node in [s1, pb.get_node("CatTran_2")]:
+		check(s.WARN >= 1.2, "%s: cát dày lên trước khi đổ %.1f giây" % [s.name, s.WARN])
+		for i in s.lanes.size():
+			var hit := 0
+			for k in 100:                                 # nhảy lúc bất kỳ: ở trong khe từ 0,3 tới 0,7 giây sau khi bật
+				s._t = 20.0 + s.period * k / 100.0
+				s._t += 0.3
+				var h2: float = s.next_hit(i, 22.0)          # từ lúc vào khe
+				if h2 <= 0.4:
+					hit += 1
+			check(hit >= 12 and hit <= 30, "%s dòng %d: nhảy bừa dính %d%%" % [s.name, i + 1, hit])
 	# mái nứt: rung rồi sập, mọc lại
 	var c := _roof("MaiNut_2")
 	put(390.8, 20.8, 2.6)
@@ -1866,7 +1872,7 @@ func t_mai2() -> void:
 	await _hop(Vector3(375.0, 0, 22.0), 12.2)
 	await until(func() -> bool: return f.is_on_floor(), 2.0)
 	check(_on(_roof("Mai_6")), "từ mái cao nhảy trở lại tuyến chính (%s)" % f.global_position)
-	# không nhảy tắt từ mái 5 sang hang 2 (kể cả lướt), không trèo lên bệ Nhân Sư
+	# không nhảy tắt từ mái 5 sang hang 2 (kể cả lướt), không trèo lên vách
 	for w in [&"Sword", &"Fan"]:
 		f.switch_weapon(w)
 		put(337.0, 22.6, 2.6)
