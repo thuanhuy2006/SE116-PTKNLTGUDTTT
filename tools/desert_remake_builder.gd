@@ -48,9 +48,9 @@ const K6 := Vector2(196.0, 30.0)
 const EYE_6 := Vector2(12.6, 11.0)
 const LANE_6 := 7.5
 const STORM_6 := [196.0, 25.0, 58.0, 58.0, WIND]
-const SPHINX_6 := Vector2(196.0, 28.6)
-const CHEST_6 := Vector2(199.4, 21.4)
-const OUT_6 := Vector2(193.0, 22.0)
+const SPHINX_6 := Vector2(196.0, 29.4)
+const CHEST_6 := Vector2(200.4, 20.8)
+const OUT_6 := Vector2(191.8, 20.8)
 ## [x0, z0, x1, z1, nửa bề rộng]
 const PATHS := [
 	# khu 5: lòng vực kéo dài lên bắc quá tầm nhìn (bão từ đó đổ về) và xuống nam qua phía tây bãi đáp
@@ -263,9 +263,11 @@ const PROPS_4 := [
 ]
 ## khu 6: vòng cột cổ đổ nát quanh rìa sân (phía bắc cao, phía nam chìm gần hết cho khỏi che), vài mảng tường và tượng chìm trong vành bão
 const PROPS_6 := [
-	["ruin_pillar", 187.4, 21.6, 10, 1.15, 0.2, 0, 4], ["ruin_pillar", 205.2, 21.8, 60, 1.15, 0.7, -5, -5],
-	["ruin_pillar", 183.6, 28.4, 40, 1.1, 1.0, 0, 9], ["ruin_pillar", 208.6, 28.8, 0, 1.1, 0.4, 0, -4],
-	["ruin_pillar", 186.0, 36.6, 70, 1.05, 1.9, 6, 6], ["ruin_pillar", 206.4, 36.8, 20, 1.05, 2.1, -4, -8],
+	# năm cột đứng vòng quanh Nhân Sư (~7,5 m), chừa lối vào phía nam: quạt nó đập vào thì khuỵu. Cột đầu ở ngay sau lưng nó –
+	# người chơi vào từ phía nam nên nhát quạt đầu tiên thường hất nó về bắc. Hai cột phía nam thấp cho khỏi che Foxy
+	["ruin_pillar", 196.3, 21.9, 0, 1.15, 0.5, 3, -2],
+	["ruin_pillar", 189.3, 25.6, 10, 1.15, 0.3, 0, 4], ["ruin_pillar", 202.9, 25.4, 60, 1.15, 0.7, -3, -3],
+	["ruin_pillar", 189.4, 33.4, 70, 1.12, 1.8, 3, 4], ["ruin_pillar", 202.7, 33.6, 20, 1.12, 1.9, -3, -5],
 	["desert_waymarker_banner", 190.8, 46.8, 8, 1.1, 0.0, 0, 4], ["desert_waymarker_banner", 201.2, 46.8, -10, 1.1, 0.0, 0, -5],
 	["arena_wall_straight_ew", 190.0, 14.8, 6, 1.0, 1.2, 0, 3], ["arena_wall_broken_corner", 182.6, 16.0, 0, 1.0, 1.4, 0, 0],
 	["arena_wall_straight_ew", 203.0, 14.4, -5, 1.0, 1.5, 0, -4], ["desert_anubis_statue", 210.4, 17.4, -30, 1.15, 0.5, 0, 6],
@@ -1187,7 +1189,11 @@ func _build_props() -> void:
 		_put(g4, PROPS_4[i], i)
 	var g6 := _group(g, "Khu6")
 	for i in PROPS_6.size():
-		_put(g6, PROPS_6[i], i)
+		var n6 := _put(g6, PROPS_6[i], i)
+		if PROPS_6[i][0] == "ruin_pillar":
+			n6.add_to_group("wing_pillar", true)
+			_root.set_editable_instance(n6, true)          # đá xám sáng như vành giếng: nhìn ra cột ĐÁ, nổi trên nền bão
+			(n6.get_node("Visual") as MeshInstance3D).material_override = load(KIT + "wing_pillar_material.tres")
 	var ga := _group(g, "PhoNgam_A")
 	for i in PROPS_A.size():
 		_put(ga, PROPS_A[i], i, A0)

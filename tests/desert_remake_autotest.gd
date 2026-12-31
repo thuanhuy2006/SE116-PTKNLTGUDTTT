@@ -2075,7 +2075,7 @@ func t_khu6() -> void:
 	# bão: chạy ra hướng nào cũng bị thổi về sân, không mất máu
 	e.set_physics_process(false)
 	e.global_position.y -= 60.0
-	for deg: float in [0.0, 180.0, 215.0, 270.0, 325.0, 145.0]:
+	for deg: float in [0.0, 180.0, 200.0, 250.0, 290.0, 340.0, 125.0]:      # tránh hướng có cột đá
 		var d := Vector2.from_angle(deg_to_rad(deg))
 		put(196.0 + d.x * 8.5, 30.0 + d.y * 7.0)
 		await secs(0.2)
@@ -2102,7 +2102,7 @@ func t_khu6() -> void:
 		await tap("attack")
 		await secs(0.9)
 		e.set_physics_process(false)
-		check(e.hp == e.max_hp and not e.is_exposed() and e.global_position.distance_to(e.home) < 0.6, "cầm %s: chưa choáng thì không mất máu, không bị đẩy" % w)
+		check(e.hp == e.max_hp and not e.is_exposed() and e.global_position.distance_to(e.home) < 0.6, "cầm %s: chưa choáng thì không mất máu, không bị đẩy (máu %d, lệch %.2f m, trạng thái %d)" % [w, e.hp, e.global_position.distance_to(e.home), e.state])
 	check(not e.weapon_react(&"hammer_slam", Vector3(10, 0, 0)) or not e.is_exposed(), "sóng chấn Búa không làm choáng")
 	# đứng góc nào cũng ra đủ ba sóng, từng sóng một, rồi khuỵu; không giật tới giật lui; đứng yên thì sóng trúng
 	e.set_physics_process(true)
@@ -2118,7 +2118,7 @@ func t_khu6() -> void:
 		var t := 0.0
 		var most := 0
 		var seen := {}
-		while t < 12.0 and not e.is_exposed():
+		while t < 14.0 and not e.is_exposed():
 			f.global_position = spot
 			f.velocity = Vector3.ZERO
 			await physics_frame
@@ -2191,7 +2191,7 @@ func t_khu6b() -> void:
 			if not e.is_dead():
 				await walk(196.0, 36.0, 3.0)
 	check(not is_instance_valid(e) or e.is_dead(), "hạ được Nhân Sư sau %d lượt, ~%.0f giây" % [opened, t])
-	check(opened >= 2 and opened <= 4, "không quá nhanh cũng không quá lâu")
+	check(opened >= 2 and opened <= 5, "không quá nhanh cũng không quá lâu")
 	check(not lift.is_on, "chưa mở rương thì trụ cát chưa mọc")
 	await secs(4.5)
 	check(get_nodes_in_group("sand_storm").all(func(z: Node) -> bool: return z.name != "BaoVay"), "bão tan hẳn")
@@ -2209,14 +2209,158 @@ func t_khu6b() -> void:
 	check(await until(func() -> bool: return f.global_position.x < 130.0 and f.is_on_floor() and not f.cinematic_lock, 6.0), "trụ cát tạm đưa về bờ khu 5")
 
 
+## Cánh hứng gió: sóng vừa đập xong thì Quạt đẩy được Nhân Sư, trúng cột đá thì khuỵu lâu hơn; hụt cột thì nó đánh tiếp
+func t_khu6d() -> void:
+	var e = _k6().get_node("NhanSu")
+	var cols := get_nodes_in_group("wing_pillar")
+	check(cols.size() == 5, "năm cột đá quanh sân (%d)" % cols.size())
+	for c in cols:
+		var far: float = ((c.global_position - e.home) * Vector3(1, 0, 1)).length()
+		check(far > 6.0 and far < 8.6, "  cột cách Nhân Sư %.1f m" % far)
+	f.get_node("Health").set("immune", true)
+	f.switch_weapon(&"Fan")
+	put(196.0, 36.0)
+	await secs(0.5)
+	# đứng đối diện từng cột, quạt thật
+	for c in cols:
+		var to: Vector3 = ((c.global_position - e.home) * Vector3(1, 0, 1)).normalized()
+		check(await _k6_sail(e, to), "cánh xòe sau nhát đập")
+		var h0: float = e.hp
+		var n0: int = e.slams
+		await tap("attack")
+		var hit := await until(func() -> bool: return e.slams > n0, 1.6)
+		check(hit and e.is_exposed() and e.exposed_time > 5.0 and e.hp < h0, "  quạt về phía cột (%.0f; %.0f): đập vào cột, khuỵu %.1f s, mất %d máu" % [c.global_position.x, c.global_position.z, e.exposed_time, h0 - e.hp])
+		var len := 0.0
+		while e.is_exposed() and len < 9.0:
+			await physics_frame
+			len += 1.0 / 60.0
+		check(len > 5.4 and len < 6.8, "  khuỵu thật %.1f s" % len)
+		check(await until(func() -> bool: return e.global_position.distance_to(e.home) < 1.5, 5.0), "  dậy rồi về giữa sân")
+		e.hp = e.max_hp
+	# quạt vào khoảng giữa hai cột: trượt đi rồi đánh nốt, không lọt ra bão
+	var angs := cols.map(func(c) -> float: return atan2(c.global_position.z - e.home.z, c.global_position.x - e.home.x))
+	angs.sort()
+	var wide := 0.0
+	var mid := 0.0
+	for i in angs.size():
+		var gap: float = fposmod(angs[(i + 1) % angs.size()] - angs[i], TAU)
+		if gap > wide:
+			wide = gap
+			mid = angs[i] + gap * 0.5
+	var free := Vector3(cos(mid), 0, sin(mid))
+	await _k6_sail(e, free)
+	var w0: int = e._wave
+	var s0: int = e.slams
+	await tap("attack")
+	await until(func() -> bool: return e._slide != Vector3.ZERO, 1.0)
+	var far2 := 0.0
+	while e._slide != Vector3.ZERO:
+		await physics_frame
+		far2 = maxf(far2, e.global_position.distance_to(e.home))
+	check(e.slams == s0 and not e.is_exposed() and far2 > 4.0 and far2 < 9.0, "quạt hụt cột: trượt %.1f m rồi ghì lại, không khuỵu" % far2)
+	check(await until(func() -> bool: return e._wave > w0, 2.0), "  rồi đánh nốt sóng còn lại")
+	# ngoài lúc xòe cánh thì không đẩy được
+	await until(func() -> bool: return e.is_exposed(), 9.0)
+	await until(func() -> bool: return e.is_winding_up(), 12.0)
+	await secs(0.3)
+	var p0: Vector3 = e.global_position
+	check(not e.sail_open(), "đang giơ cánh lấy đà: chưa hứng gió")
+	e.weapon_react(&"fan_push", Vector3(17, 0, 0), 0.0)
+	await secs(0.3)
+	check(e.global_position.distance_to(p0) < 0.2, "  quạt lúc này không đẩy được")
+
+
+## Đi vào bão ngay sau lưng từng cột đá: gió thổi về sân không bị cột chặn lại
+func t_khu6f() -> void:
+	var e = _k6().get_node("NhanSu")
+	var storm := _k6().get_node("BaoVay")
+	e.set_physics_process(false)
+	e.global_position.y -= 60.0
+	for c in get_nodes_in_group("wing_pillar"):
+		var d: Vector3 = ((c.global_position - Vector3(196, 0, 30)) * Vector3(1, 0, 1)).normalized()
+		for side: float in [-0.5, 0.0, 0.5]:
+			var at: Vector3 = c.global_position + d * 1.7 + d.cross(Vector3.UP) * side
+			put(at.x, at.z)
+			await secs(0.2)
+			steer(Vector2(d.x, d.z))
+			await until(func() -> bool: return storm.blowing, 5.0)
+			steer(Vector2.ZERO)
+			var back := await until(func() -> bool: return not storm.blowing and storm.eye_out(f.global_position) < 0.5, 3.5)
+			check(back and hp() == 100, "sau cột (%.0f; %.0f) lệch %.1f: gió thổi về sân (còn cách sân %.1f m)" % [c.global_position.x, c.global_position.z, side, storm.eye_out(f.global_position)])
+
+
+## Chờ Nhân Sư ở giữa sân xòe cánh, đặt Foxy phía đối diện để quạt nó về hướng `dir`
+func _k6_sail(e, dir: Vector3) -> bool:
+	await until(func() -> bool: return e.state == ForestEnemy.State.ATTACK and e._wave == 0, 12.0)
+	e.global_position = e.home
+	var ok := await until(func() -> bool: return e.sail_open(), 4.0)
+	f.global_position = e.home - dir * 2.7 + Vector3.UP * 0.05
+	f.velocity = Vector3.ZERO
+	f.face_direction(dir, true)
+	await secs(0.2)      # chờ chạm đất: đang rơi thì bấm chém không ra đòn
+	return ok
+
+
+## Chơi trọn trận bằng cách phản công: nhảy qua sóng, chạy tới quạt nó vào cột, đổi Kiếm chém lúc nó khuỵu
+func t_khu6e() -> void:
+	var e = _k6().get_node("NhanSu")
+	f.switch_weapon(&"Fan")
+	put(196.0, 36.0)
+	var t := 0.0
+	var fans := 0
+	while is_instance_valid(e) and not e.is_dead() and t < 90.0:
+		await physics_frame
+		t += 1.0 / 60.0
+		var to: Vector3 = (e.global_position - f.global_position) * Vector3(1, 0, 1)
+		if e.is_exposed():
+			if f.current_weapon != &"Sword":
+				f.switch_weapon(&"Sword")
+			if to.length() > 2.5:
+				steer(Vector2(to.x, to.z).normalized())
+			else:
+				steer(Vector2.ZERO)
+				await tap("attack")
+				await secs(0.1)
+				t += 0.13
+			continue
+		if f.current_weapon != &"Fan":
+			f.switch_weapon(&"Fan")
+		var due: bool = e.crests.any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
+		if due and f.is_on_floor():
+			Input.action_press("jump")
+		elif f.is_on_floor() or f.velocity.y < 0.0:
+			Input.action_release("jump")
+		if e.sail_open() and f.is_on_floor() and not due:
+			if to.length() > 2.7:
+				steer(Vector2(to.x, to.z).normalized())
+			else:
+				steer(Vector2.ZERO)
+				f.face_direction(to.normalized(), true)
+				await tap("attack")
+				await secs(0.25)
+				t += 0.28
+				fans += 1
+		elif to.length() < 4.5 and not e.sail_open():
+			steer(-Vector2(to.x, to.z).normalized())
+		else:
+			steer(Vector2.ZERO)
+	steer(Vector2.ZERO)
+	Input.action_release("jump")
+	check(not is_instance_valid(e) or e.is_dead(), "phản công bằng Quạt: hạ sau ~%.0f giây, quạt %d nhát" % [t, fans])
+	if is_instance_valid(e):
+		check(e.slams >= 1, "  đập cột %d lần" % e.slams)
+	check(hp() >= 50, "  còn %d máu" % hp())
+
+
 ## Hướng dẫn sóng cát: game dừng đúng lúc sóng tới, bấm nhảy là qua luôn; chỉ nhắc một lần
 func t_khu6c() -> void:
 	var dm := root.get_node("DialogueManager")
 	root.size = Vector2i(1152, 648)
-	for m in ["pages", "touch"]:
-		var said := str(dm.lines["desert.guide_sand_wave"][m][0][1]).replace("{jump}", "Space")
-		said = RegEx.create_from_string("\\[[^\\]]*\\]").sub(said, "", true)
-		check(said.split(" ", false).size() <= 8, "câu hướng dẫn tối đa 8 chữ: %s" % said)
+	for id in ["desert.guide_sand_wave", "desert.guide_wing_wind"]:
+		for m in ["pages", "touch"]:
+			var said := str(dm.lines[id][m][0][1]).replace("{jump}", "Space").replace("{attack}", "chuột trái")
+			said = RegEx.create_from_string("\\[[^\\]]*\\]").sub(said, "", true)
+			check(said.split(" ", false).size() <= 8, "câu hướng dẫn tối đa 8 chữ: %s" % said)
 	var e = _k6().get_node("NhanSu")
 	put(196.0, 36.0)
 	check(await until(_guide_open, 9.0) and paused, "sóng đầu tiên tới gần: game dừng, hướng dẫn mở")
@@ -2235,8 +2379,34 @@ func t_khu6c() -> void:
 	Input.parse_input_event(k)
 	await secs(0.5)
 	check(hp() == 100 and e.dodged == 1, "  nhảy qua được sóng, không mất máu (né %d)" % e.dodged)
+	# cánh còn xòe, chạy tới gần: hướng dẫn thứ hai, bấm đánh là quạt nó vào cột luôn
+	f.switch_weapon(&"Sword")
+	var t := 0.0
+	while t < 12.0 and not _guide_open():
+		var to: Vector3 = (e.global_position - f.global_position) * Vector3(1, 0, 1)
+		var due: bool = e.crests.any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
+		if due and f.is_on_floor():
+			Input.action_press("jump")
+		elif f.velocity.y < 0.0:
+			Input.action_release("jump")
+		steer(Vector2(to.x, to.z).normalized() if e.sail_open() and to.length() > 2.6 else Vector2.ZERO)
+		await physics_frame
+		t += 1.0 / 60.0
+	steer(Vector2.ZERO)
+	Input.action_release("jump")
+	check(_guide_open() and paused and f.current_weapon == &"Fan", "tới gần lúc cánh xòe: hướng dẫn quạt mở, tự cầm Quạt")
+	await secs(1.0)
+	var click := InputEventAction.new()
+	click.action = "attack"
+	click.pressed = true
+	Input.parse_input_event(click)
+	await secs(0.1)
+	click = click.duplicate()
+	click.pressed = false
+	Input.parse_input_event(click)
+	check(await until(func() -> bool: return e.slams == 1 and e.is_exposed(), 2.0), "  bấm đánh: quạt nó đập vào cột, khuỵu")
 	var again := false
-	for i in 60 * 9:
+	for i in 60 * 14:
 		again = again or _guide_open()
 		await physics_frame
-	check(not again, "các sóng sau không nhắc nữa")
+	check(not again, "các lần sau không nhắc nữa")
