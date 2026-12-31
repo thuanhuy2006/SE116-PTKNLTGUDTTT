@@ -372,6 +372,7 @@ func start_round() -> bool:
 		return true
 	if mode != Mode.WAVE_MODE:
 		set_mode(Mode.WAVE_MODE)
+	Sfx.play(&"wave_horn", -3.0, 0.02, 1.15)
 	director.call("start_wave", s, r)
 	round_started.emit(s, r)
 	_flash("Trận %d-%d" % [s, r], 2.0)
@@ -427,6 +428,7 @@ func _on_player_died() -> void:
 
 ## Boss vừa gục (EndlessBossBridge gọi, 2,5 s trước khi chốt trận): cột, quan tài… rút xuống sàn ngay trước mắt.
 func on_boss_down() -> void:
+	get_tree().create_timer(0.8).timeout.connect(Sfx.play.bind(&"jingle_victory", 0.0, 0.0))
 	if boss_set != null and is_instance_valid(boss_set):
 		boss_set.sink()
 

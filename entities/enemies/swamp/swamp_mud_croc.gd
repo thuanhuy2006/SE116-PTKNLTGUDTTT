@@ -128,6 +128,11 @@ func _do_patrol(_delta: float) -> Vector3:
 	return Vector3.ZERO
 
 
+## Trồi khỏi bùn, không phải cát
+func _emerge_sfx() -> void:
+	pass
+
+
 func is_ambush_hidden() -> bool:
 	return not always_up and super()
 
@@ -227,6 +232,8 @@ func _attack_start() -> void:
 		_ring.visible = false
 		if _croc_move == 2:
 			_launch_spit()
+		elif _croc_move == 1:
+			ENEMY_SFX.act(self, ENEMY_SFX.BITE, 0.75, 0.0)
 
 
 func _attack_update(delta: float) -> Vector3:

@@ -13,14 +13,17 @@ const STAR_COLORS: Array[Color] = [Color(1, 1, 1), Color(1.0, 0.85, 0.35), Color
 
 ## Sự kiện → SFX có sẵn trong assets/audio/SFX.
 const SFX_EVENTS := {
-	&"buy": &"pickup_material",
-	&"star_up": &"weapon_unlock",
+	&"buy": &"anvil_ring",
+	&"star_up": &"anvil_ring",
 	&"augment": &"checkpoint",
 	&"revive": &"pickup_heal",
 	&"boss_win": &"chest_open",
 	&"phoenix": &"ult_big_explosion",
 	&"shield": &"armor_break",
 }
+
+## Sự kiện dùng chung một tiếng: [cao độ, dB] riêng.
+const SFX_TUNE := {&"buy": [1.25, -4.0], &"star_up": [0.85, -1.0]}
 
 static var counts: Dictionary = {}
 static var sfx_log: Array[StringName] = []
@@ -39,7 +42,8 @@ static func _count(kind: StringName) -> void:
 static func sfx(event: StringName, pitch: float = 1.0) -> void:
 	var id: StringName = SFX_EVENTS.get(event, event)
 	sfx_log.append(event)
-	SFX.play(id, 0.0, 0.04, pitch)
+	var tune: Array = SFX_TUNE.get(event, [1.0, 0.0])
+	SFX.play(id, float(tune[1]), 0.04, pitch * float(tune[0]))
 
 
 # --- Vật liệu / mesh dùng chung ------------------------------------------------------------

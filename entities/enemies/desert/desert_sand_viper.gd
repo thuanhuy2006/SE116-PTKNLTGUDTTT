@@ -208,6 +208,7 @@ func _do_patrol(delta: float) -> Vector3:
 ## Mổ phủ đầu: lộ diện + báo đòn rất ngắn
 func _ambush() -> void:
 	_set_camo(Camo.OFF)
+	ENEMY_SFX.act(self, ENEMY_SFX.SAND, 1.3, -3.0)
 	_burst(Color(0.9, 0.78, 0.5), 10)
 	if not _ambush_strike:
 		_base_damage_v = damage   # lấy lúc mổ, không lấy lúc sinh ra – Vô Tận tăng sát thương theo Giai đoạn sau _ready
@@ -260,6 +261,7 @@ func wake_ambush() -> void:
 	if not is_ambush_hidden():
 		return
 	_set_camo(Camo.OFF)
+	ENEMY_SFX.act(self, ENEMY_SFX.SAND, 1.3, -3.0)
 	_burst(Color(0.9, 0.78, 0.5), 10)
 	float_text("LỘ DIỆN!", Color(1.0, 0.85, 0.35), global_position + Vector3.UP * 1.3)
 	_set_state(State.CHASE)

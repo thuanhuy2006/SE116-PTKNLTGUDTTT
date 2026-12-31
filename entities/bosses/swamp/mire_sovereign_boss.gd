@@ -24,6 +24,7 @@ signal vanished
 
 const MODEL := "res://entities/bosses/swamp/Swamp_Gator_Boss.glb"
 const QTE := preload("res://entities/bosses/forest/elderroot_boss.gd")
+const ENEMY_SFX := preload("res://entities/enemies/enemy_sfx.gd")
 
 enum State { DORMANT, INTRO, CHASE, LUNGE, POUNCE, GRAB, STUCK, ROAR, TRANSITION, SWIM, SPIT, BARRAGE, CLIMB, DECK, DIVE, FINISH, DEAD }
 
@@ -266,7 +267,9 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if is_invulnerable():
 		if state != State.DORMANT and state != State.DEAD:
 			_spark(global_position + Vector3.UP * 3.0, Color(0.8, 0.9, 1.0), 6)
+			ENEMY_SFX.hit(self, true)
 		return
+	ENEMY_SFX.hit(self)
 	var mult := 1.0
 	var gun := gland_any_weapon or (_player != null and StringName(_player.get("current_weapon")) == &"Gun")
 	var mouth := state in [State.ROAR, State.SPIT, State.BARRAGE] and _t > 0.25
@@ -460,7 +463,7 @@ func _start_lunge(n: int) -> void:
 	# clip Lunge: lấy đà khung 1–18 (thu vuốt, ngồi thụp), bật khung 18, vuốt trúng khung 21, vung theo 25, đứng lại 42 –
 	# tốc độ phát để khung 18 trùng lúc hết `lunge_windup`
 	_play(_lunge_clip, (LUNGE_LAUNCH_F - 1.0) / 30.0 / lunge_windup)
-	Sfx.play_3d(&"boss_roar", global_position, -9.0, 0.05, 1.5)
+	Sfx.play_3d(&"roar_gator", global_position, -6.0, 0.05, 1.4)
 
 
 func _lunge_update(delta: float) -> void:
@@ -485,6 +488,7 @@ func _lunge_update(delta: float) -> void:
 		_lunge_dir = global_basis.z
 		_from = global_position
 		Sfx.play_3d(&"hammer_swing", global_position, 3.0, 0.06, 0.75)
+		ENEMY_SFX.act(self, ENEMY_SFX.BITE, 0.6, 0.0)
 	# lao tới 0,2 s
 	var dash_t := _t - lunge_windup
 	if dash_t < 0.2:
@@ -559,7 +563,7 @@ func _start_pounce() -> void:
 		var tw := create_tween()
 		tw.tween_property(_eye_mat, "emission_energy_multiplier", 6.0, 0.15)
 		tw.tween_property(_eye_mat, "emission_energy_multiplier", 1.6, 0.5)
-	Sfx.play_3d(&"boss_roar", global_position, -6.0, 0.03, 1.4)
+	Sfx.play_3d(&"roar_gator", global_position, -6.0, 0.03, 1.4)
 	_shadow = _shadow_disc(3.2)
 	_fx.add_child(_shadow)
 	_update_pounce_target()
@@ -615,7 +619,7 @@ func _pounce_update() -> void:
 		_set_state(State.STUCK)
 		_play("Stuck")
 		Sfx.play_3d(&"footstep_water", _to, 6.0, 0.05, 0.4)
-		Sfx.play_3d(&"boss_roar", _to, -8.0, 0.05, 1.5)
+		Sfx.play_3d(&"roar_gator", _to, -8.0, 0.05, 1.45)
 		_dust(_to + global_basis.z * 2.0, 16)
 		get_tree().call_group("hud", "flash_message", "Mõm nó cắm xuống bùn – đánh đi!", 1.6)
 
@@ -623,7 +627,7 @@ func _pounce_update() -> void:
 func _start_grab() -> void:
 	_set_state(State.GRAB)
 	Sfx.play_3d(&"armor_break", global_position, 2.0, 0.05, 0.7)
-	Sfx.play_3d(&"boss_roar", global_position, -4.0, 0.05, 1.2)
+	Sfx.play_3d(&"roar_gator", global_position, -5.0, 0.05, 1.3)
 	_grab_tick_t = 0.0
 	_play("Grab")
 	if _player:
@@ -668,7 +672,7 @@ func _start_roar() -> void:
 	velocity = Vector3.ZERO
 	_roar_cd_t = roar_cd
 	_play("Roar")
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.85)
+	Sfx.play_3d(&"roar_gator", global_position, 0.0, 0.04, 1.0)
 	_shake(0.25)
 
 
@@ -702,7 +706,7 @@ func _enter_phase2() -> void:
 		return
 	_play("Roar")
 	_set_gland(1.0)
-	Sfx.play_3d(&"boss_roar", bp, 1.5, 0.04, 0.75)
+	Sfx.play_3d(&"roar_gator", bp, 0.0, 0.04, 0.85)
 	_shake(0.35)
 	if not await _pwait(1.5, my):
 		return
@@ -803,7 +807,7 @@ func _enter_phase2() -> void:
 		return
 	_play("Spit", 0.6)
 	_set_gland(1.0)
-	Sfx.play_3d(&"boss_roar", water, 2.0, 0.04, 0.8)
+	Sfx.play_3d(&"roar_gator", water, 0.0, 0.04, 0.85)
 	_shake(0.25)
 	get_tree().call_group("hud", "flash_message", "Pha 2 – Dòng Sông: núp sau khiên, bắn vào họng khi nó há miệng!", 3.0)
 	if not await _pwait(1.4, my):
@@ -831,7 +835,7 @@ func _enter_phase2() -> void:
 func _arena_phase2(my: int) -> void:
 	_play("Roar", 1.3)
 	_set_gland(1.0)
-	Sfx.play_3d(&"boss_roar", global_position, 1.5, 0.04, 0.75)
+	Sfx.play_3d(&"roar_gator", global_position, 0.0, 0.04, 0.85)
 	_shake(0.35)
 	if not await _pwait(0.7, my):
 		return
@@ -925,7 +929,7 @@ func _swim_update(delta: float) -> void:
 		else:
 			_set_state(State.BARRAGE)
 			_play("Spit", 0.6)
-		Sfx.play_3d(&"boss_roar", global_position, -10.0, 0.05, 1.6)
+		Sfx.play_3d(&"roar_gator", global_position, -9.0, 0.05, 1.5)
 
 
 func _spit_update(delta: float) -> void:
@@ -1009,7 +1013,7 @@ func _start_climb() -> void:
 			"burst":
 				_splash(Vector3(ex, _water_y() + 0.1, edge_z - 1.2), 34)
 				Sfx.play_3d(&"water_splash", global_position, 3.0, 0.05, 0.7)
-				Sfx.play_3d(&"boss_roar", global_position, -4.0, 0.05, 1.1)
+				Sfx.play_3d(&"roar_gator", global_position, -4.0, 0.05, 1.15)
 			"slam":
 				_shake(0.35)
 				Sfx.play_3d(&"wood_break", Vector3(ex, c.y, edge_z), 2.0, 0.05, 0.6)
@@ -1127,7 +1131,7 @@ func _tail_sweep() -> void:
 	# báo: đuôi giơ cao (xoay lưng lại), bụi gom dưới chân
 	_play("Roar", 1.4)
 	_dust(global_position, 8)
-	Sfx.play_3d(&"boss_roar", global_position, -8.0, 0.05, 1.35)
+	Sfx.play_3d(&"roar_gator", global_position, -6.0, 0.05, 1.4)
 	var tw := create_tween()
 	tw.tween_property(self, "rotation:y", rotation.y + PI * 0.35, 0.55).set_trans(Tween.TRANS_SINE)
 	await tw.finished
@@ -1432,7 +1436,7 @@ func _die() -> void:
 	boss_health_changed.emit(hp, max_hp)
 	remove_from_group("enemy")
 	_play("Death")
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.7)
+	Sfx.play_3d(&"roar_gator", global_position, 0.0, 0.04, 0.75)
 	_shake(0.45)
 	_zoom_punch()
 	defeated.emit()
@@ -1522,7 +1526,7 @@ func _play_intro() -> void:
 	_cam_set(bp + fwd * 8.0 - rs * 2.5 + Vector3.UP * 0.8, bp + Vector3.UP * 5.5)
 	if not await _iwait(0.6, my):
 		return
-	Sfx.play_3d(&"boss_roar", bp, 1.5, 0.04, 0.8)
+	Sfx.play_3d(&"roar_gator", bp, 0.0, 0.04, 1.0)
 	_shake(0.4)
 	_title_on()
 	get_tree().call_group("hud", "flash_message", "Coi chừng cú vồ – bị ghì là không thoát được!", 3.0)
@@ -1559,7 +1563,7 @@ func _arena_intro() -> void:
 	_splash(bp, 30)
 	_play("Roar", 1.2)
 	_set_gland(1.0)
-	Sfx.play_3d(&"boss_roar", bp, 1.5, 0.04, 0.8)
+	Sfx.play_3d(&"roar_gator", bp, 0.0, 0.04, 1.0)
 	_shake(0.4)
 	if not await _iwait(1.5, my):
 		return
@@ -1617,7 +1621,7 @@ func _short_roar() -> void:
 	var my := _phase_id
 	_set_state(State.TRANSITION)
 	_play("Roar")
-	Sfx.play_3d(&"boss_roar", global_position, 0.6, 0.04, 0.85)
+	Sfx.play_3d(&"roar_gator", global_position, -1.0, 0.04, 1.0)
 	_shake(0.2)
 	await get_tree().create_timer(1.8).timeout
 	if my != _phase_id:

@@ -139,7 +139,7 @@ func _attack_update(_delta: float) -> Vector3:
 		if _bite:
 			_burst(SAND, 14)
 			shake_camera(0.18)
-			Sfx.play_3d(&"armor_break", global_position, -2.0, 0.1)
+			ENEMY_SFX.act(self, ENEMY_SFX.BITE, 0.7, 0.0)
 			try_hit_player(bite_radius)
 		else:
 			_spit()
@@ -206,7 +206,7 @@ func uncover() -> void:
 	_release_token()
 	_set_state(State.STUN)
 	_burst(SAND, 18)
-	Sfx.play_3d(&"armor_break", global_position, -3.0, 0.1)
+	ENEMY_SFX.act(self, ENEMY_SFX.SAND, 0.85, -1.0)
 	_tween_cover(0.0)
 
 

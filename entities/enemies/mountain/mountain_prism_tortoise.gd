@@ -89,6 +89,8 @@ func _windup_start() -> void:
 	super()
 	_beam = _to_player().length() > near_range + maxf(total_scale() - 1.0, 0.0) * body_radius()
 	_ring.visible = not _beam
+	if _beam:
+		ENEMY_SFX.act(self, ENEMY_SFX.POWER, 0.85, -2.0)
 
 
 func _windup_update(delta: float) -> void:
@@ -122,7 +124,7 @@ func _attack_update(_delta: float) -> Vector3:
 		else:
 			_burst(Color(0.6, 0.55, 0.5), 14)
 			shake_camera(0.22)
-			Sfx.play_3d(&"hammer_slam", global_position, -3.0, 0.08)
+			ENEMY_SFX.act(self, ENEMY_SFX.PUNCH, 0.9, -2.0)
 			try_hit_player(stomp_radius)
 	if _state_time >= 0.5:
 		if _beam_mesh:
@@ -193,6 +195,7 @@ func flip() -> void:
 	_set_state(State.STUN)
 	_flipped = true
 	_burst(PRISM, 16)
+	ENEMY_SFX.act(self, ENEMY_SFX.CRYSTAL, 0.8, 0.0)
 	shake_camera(0.2)
 
 

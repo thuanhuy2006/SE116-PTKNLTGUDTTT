@@ -615,7 +615,7 @@ func begin_combat() -> void:
 	_emit_hp_changed()
 	stage_changed.emit(boss_stage, max_hp)
 	phase_changed.emit(boss_stage, boss_phase)
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04)
+	Sfx.play_3d(&"roar_pharaoh", global_position, 0.0, 0.04, 1.0)
 
 
 func _update_bar() -> void:
@@ -786,6 +786,8 @@ func trigger_solar_supernova() -> void:
 		visual.rotation.y = _facing
 
 	_build_supernova_charge_fx()
+	# tiếng tụ dài ~5 s: kéo cho khớp thời gian tụ đang đặt
+	ENEMY_SFX.act(self, ENEMY_SFX.SUPERNOVA, clampf(5.0 / _supernova_timer, 0.7, 1.6), 0.0)
 	supernova_state_changed.emit(true, _supernova_timer, false)
 	get_tree().call_group("hud", "flash_message", "KHAFRA TỤ QUANG PHÁO MẶT TRỜI 360°! Chạy nấp sau 1 trong 4 Trụ góc (Tây Bắc / Tây Nam / Đông Bắc / Đông Nam)!", 3.5)
 
@@ -1104,6 +1106,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if state == State.DEAD or not active or _is_transforming:
 		return
 	if _shield_active:
+		ENEMY_SFX.hit(self, true)
 		if _shield_sphere != null:
 			_shield_sphere.scale = Vector3.ONE * 1.12
 		flash(Color(1.0, 0.88, 0.35), 0.10)
@@ -1112,6 +1115,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 		return
 
 	hp = maxf(0.0, hp - maxf(amount, 0.0))
+	ENEMY_SFX.hit(self)
 	flash(Color.WHITE, 0.10)
 	_freeze = 0.04
 	shake_camera(0.08)
@@ -1460,7 +1464,7 @@ func _start_stage2_transformation() -> void:
 	flash(Color(1.0, 0.86, 0.30), 0.45 * ts)
 	if get_parent() != null:
 		BOSS_VFX.spawn_blink_vortex(get_parent(), global_position, true)
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 1.05)
+	Sfx.play_3d(&"roar_pharaoh", global_position, 0.0, 0.04, 0.85)
 	shake_camera(0.26)
 
 	await get_tree().create_timer(1.2 * ts).timeout
@@ -2107,7 +2111,7 @@ func anim_for_state(speed: float) -> StringName:
 
 func _purify_model(_hit_dir: Vector3) -> void:
 	_cleanup_all_summons()
-	Sfx.play_3d(&"boss_roar", global_position, 1.0, 0.04, 0.76)
+	Sfx.play_3d(&"roar_pharaoh", global_position, 0.0, 0.04, 0.76)
 	if _aura_ground_ring != null:
 		_aura_ground_ring.visible = false
 	if _ki_aura_mesh != null:

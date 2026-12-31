@@ -721,7 +721,10 @@ func set_ultimate_charge(value: float) -> void:
 	var v := clampf(value, 0.0, ultimate_charge_max)
 	if is_equal_approx(v, ultimate_charge):
 		return
+	var filled := ultimate_charge < ultimate_charge_max and v >= ultimate_charge_max
 	ultimate_charge = v
+	if filled and skill_ok("ult", current_weapon, false):   # chưa học R thì không báo
+		Sfx.play(&"ult_ready", -2.0, 0.0)
 	ultimate_charge_changed.emit(ultimate_charge, ultimate_charge_max)
 
 

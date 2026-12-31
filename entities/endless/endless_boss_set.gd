@@ -168,6 +168,7 @@ func rise() -> void:
 	if player != null:
 		player.set("cinematic_lock", true)
 	Sfx.play(&"hammer_shockwave", 0.0, 0.0)
+	Sfx.play(&"wave_horn", 0.0, 0.02, 0.8)
 	var tw := create_tween().set_parallel()
 	var i := 0
 	for n: Node3D in _risers:

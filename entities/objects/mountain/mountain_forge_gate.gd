@@ -124,8 +124,10 @@ func reveal(instant: bool) -> void:
 	if direct:
 		_finish_open()
 		return
+	Sfx.play_3d(&"stone_door", global_position, 0.0, 0.03, 0.8)
 	_tween = create_tween()
 	_tween.tween_interval(float(s.call("sink_duration")) if s != null else 0.0)
+	_tween.tween_callback(func() -> void: Sfx.play_3d(&"stone_door", global_position, 0.0, 0.03, 0.8))
 	_tween.tween_property(_door("DoorLeft"), "rotation:y", -DOOR_ANGLE, DOOR_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.parallel().tween_property(_door("DoorRight"), "rotation:y", DOOR_ANGLE, DOOR_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_callback(_finish_open)

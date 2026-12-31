@@ -81,6 +81,7 @@ func _drop(stunned: bool) -> void:
 		_launch(0.0, 0.6)    # rơi tự do xuống đất → choáng khi chạm đất
 	else:
 		play_once(&"Alert", 0.4)
+		ENEMY_SFX.act(self, ENEMY_SFX.SCREECH, 1.5, -5.0)
 		_set_state(State.CHASE)
 
 

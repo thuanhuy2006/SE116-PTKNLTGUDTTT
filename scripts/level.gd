@@ -564,6 +564,7 @@ func _death_to_menu(body: Node3D) -> void:
 		var sm := _save_manager()
 		if sm:
 			sm.call("set_value", "resume", "after_boss_death", restart_scene)
+	Sfx.play(&"jingle_defeat", -1.0, 0.0)
 	await ScreenFade.fade_out(self, 1.0, "Foxy đã gục ngã...")
 	FallDeathFx.death_end(self)
 	await get_tree().create_timer(0.9).timeout

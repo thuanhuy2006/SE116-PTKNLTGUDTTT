@@ -209,6 +209,7 @@ func _start_howl() -> void:
 		_ring.visible = true
 		_ring.scale = Vector3(2.0, 0.05, 2.0)
 		_ring_mat.albedo_color = Color(1.0, 0.6, 0.15, 0.8)
+	Sfx.play_3d(ENEMY_SFX.HOWL, global_position, 0.0, 0.04)
 	_howl()
 
 
@@ -395,6 +396,7 @@ func _pounce() -> void:
 	_cur_pounce_speed = sp
 	velocity = Vector3(f.x * sp, 5.0, f.z * sp)
 	_pounces += 1
+	ENEMY_SFX.act(self, ENEMY_SFX.SWIPE, 0.85, -1.0)
 	if anim and anim.has_animation(&"Attack"):
 		anim.play(&"Attack")
 		anim.seek(0.0, true)

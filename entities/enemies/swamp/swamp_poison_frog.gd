@@ -179,6 +179,7 @@ func _surface() -> void:
 	var tw := create_tween()
 	tw.tween_property(visual, "position:y", 0.0, surface_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_splash()
+	ENEMY_SFX.act(self, ENEMY_SFX.CROAK, 1.0, 0.0)
 	_bar.visible = hp < max_hp
 	# nổi lên là "!" (tới lúc báo đòn thì "!" của WINDUP nối tiếp)
 	var tw2 := create_tween()
@@ -252,6 +253,7 @@ func take_hit(amount: float, hit_dir: Vector3) -> void:
 
 func _windup_start() -> void:
 	super()
+	ENEMY_SFX.act(self, ENEMY_SFX.CROAK, 1.25, -3.0)   # phồng má
 	if _player:
 		_aim = _predict()
 	_ring.top_level = true
@@ -442,4 +444,5 @@ class FrogGlob:
 						h.damage_light(damage, to)
 			var pd := DesertAshAdder.PoisonPuddle.spawn(get_parent(), to, maxi(damage / 2, 1))
 			pd.slow_mult = 0.6
+			Sfx.play_3d(&"poison_sizzle", to, -3.0, 0.06)
 			queue_free()

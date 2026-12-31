@@ -104,6 +104,8 @@ func start() -> void:
 		var g := get_node_or_null(p)
 		if g and g.has_method("close"):
 			g.close()
+	if not lock_gates.is_empty():
+		Sfx.play(&"wave_horn", -2.0, 0.02)
 	get_tree().call_group("hud", "flash_message", "%s – hạ hết quái để mở đường!" % title, 2.2)
 	started.emit()
 	_next_wave()
@@ -291,6 +293,7 @@ func _finish() -> void:
 	running = false
 	done = true
 	SaveManager.mark_cleared(self)
+	Sfx.play(&"jingle_victory", -5.0, 0.0, 1.2)
 	# Cổng khóa đấu trường (ngay cạnh) mở không lia; cổng thưởng (lối tắt, cổng boss) lia camera tới
 	for p in lock_gates:
 		var g := get_node_or_null(p)

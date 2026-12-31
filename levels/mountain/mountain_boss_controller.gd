@@ -295,8 +295,9 @@ func _begin_fight(from_cutscene: bool) -> void:
 	_cam_ready = false
 	if hud:
 		HudContract.bind(hud, boss)
+	Sfx.play(&"wave_horn", 0.0, 0.02, 0.8)
 	if not from_cutscene:
-		Sfx.play_3d(&"boss_roar", boss.focus_point(), 3.0, 0.04, 0.9)
+		Sfx.play_3d(&"roar_dragon", boss.focus_point(), 1.0, 0.04, 1.0)
 	boss.start_fight()
 
 
@@ -801,6 +802,7 @@ func _on_player_died() -> void:
 func _lose() -> void:
 	if not is_inside_tree():
 		return
+	Sfx.play(&"jingle_defeat", -1.0, 0.0)
 	await ScreenFade.fade_out(self, 1.0, "Foxy đã gục ngã...")
 	FallDeathFx.death_end(self)
 	await get_tree().create_timer(0.9).timeout
@@ -899,6 +901,7 @@ func _on_defeated() -> void:
 		for r in get_tree().get_nodes_in_group("dragon_rock"):
 			r.call("shatter")
 		return
+	Sfx.play(&"jingle_victory", 0.0, 0.0)
 	get_tree().call_group("hud", "flash_message", "Hỏa Long đã bị đánh bại!", 4.0)
 	# thưởng boss: 40 Đá hỏa tinh như mọi boss (rơi giữa sàn, tự bay về Foxy)
 	if reward_material > 0:

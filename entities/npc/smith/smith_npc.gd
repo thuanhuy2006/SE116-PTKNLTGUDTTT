@@ -244,6 +244,10 @@ func _anim(delta: float) -> void:
 		_arm.rotation.x = lerpf(-1.0, -2.3, up)
 		if _prev_ph < 1.0 and ph >= 1.0:
 			_sparks.restart()
+			# camera ở xa nên âm 3D gần như không nhỏ đi: tự giảm theo quãng tới Foxy, xa quá 20 m thì thôi
+			var far := _player.global_position.distance_to(global_position) if _player != null else 99.0
+			if far < 20.0:
+				Sfx.play_3d(&"anvil_ring", global_position, -6.0 - far * 0.45, 0.05)
 	else:
 		_arm.rotation.x = lerpf(_arm.rotation.x, -0.35, minf(1.0, 6.0 * delta))
 	_prev_ph = ph

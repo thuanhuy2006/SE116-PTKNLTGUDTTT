@@ -82,6 +82,8 @@ func damage_multiplier(_hit_dir: Vector3) -> float:
 	if _flipped:
 		return flipped_mult
 	if player_weapon() == W_SWORD:
+		if _thorn_cd <= 0.0:
+			ENEMY_SFX.act(self, ENEMY_SFX.CRYSTAL, 1.5, -4.0)
 		thorns(shard_damage, 2.3, GLASS)
 		return sword_mult
 	return 1.0
@@ -112,7 +114,7 @@ func flip() -> void:
 	_set_state(State.STUN)
 	_set_flipped(true)
 	_burst(GLASS, 10)
-	Sfx.play_3d(&"armor_break", global_position, -3.0, 0.1)
+	ENEMY_SFX.act(self, ENEMY_SFX.CRYSTAL, 1.5, -4.0)
 
 
 func stun_duration() -> float:
@@ -191,7 +193,7 @@ func _attack_update(delta: float) -> Vector3:
 			velocity.z = 0.0
 			shake_camera(0.16)
 			_burst(Color(0.5, 0.88, 0.98), 12)
-			Sfx.play_3d(&"armor_break", global_position, -4.0, 0.1)
+			ENEMY_SFX.act(self, ENEMY_SFX.PUNCH, 1.5, -5.0)
 			try_hit_player(land_radius)
 			if _mark:
 				_mark.visible = false

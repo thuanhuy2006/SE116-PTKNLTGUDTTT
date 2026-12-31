@@ -90,7 +90,6 @@ func _attack_start() -> void:
 	_travel = 0.0
 	_hit = false
 	_crashed = false
-	Sfx.play_3d(&"fan_swing", global_position, -4.0, 0.06)
 
 
 func _attack_update(delta: float) -> Vector3:

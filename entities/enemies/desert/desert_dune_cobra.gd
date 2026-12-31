@@ -159,6 +159,7 @@ func _crumble() -> void:
 		return
 	_release_token()
 	_burst(Color(0.75, 0.65, 0.5), 12)
+	ENEMY_SFX.act(self, ENEMY_SFX.MIST, 0.9, -3.0)
 	collision_layer = 0
 	_hurt_area.collision_layer = 0
 	remove_from_group("enemy")
@@ -272,6 +273,8 @@ func _attack_start() -> void:
 	_phase = 0
 	_phase_t = 0.0
 	_done = false
+	if _cur_move == Move.SWEEP:
+		ENEMY_SFX.act(self, ENEMY_SFX.SWIPE, 0.65, 0.0)
 	if _cur_move == Move.BURROW:
 		play_once(&"Burrow", 0.5, anim.get_animation(&"Burrow").length / 0.5 if anim and anim.has_animation(&"Burrow") else 1.0)
 
@@ -486,6 +489,7 @@ func _erupt() -> void:
 		play_once(&"Emerge", 0.6)
 	_burst(Color(0.9, 0.75, 0.5), 16)
 	Sfx.play_3d(&"hammer_knockup_slam", global_position, 0.0, 0.06, 1.05)
+	ENEMY_SFX.act(self, ENEMY_SFX.SAND, 0.7, 0.0)
 	shake_camera(0.22)
 	try_hit_player(erupt_radius, erupt_damage)
 

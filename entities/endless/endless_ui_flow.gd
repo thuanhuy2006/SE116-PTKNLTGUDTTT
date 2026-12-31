@@ -125,6 +125,8 @@ static func finish_run(host: Node) -> Control:
 	var last_sum: Variant = erm.get("last_summary")
 	if last_sum is Dictionary and bool((last_sum as Dictionary).get("new_record", false)):
 		Sfx.play(&"chest_open", -2.0, 0.04, 1.05)
+	else:
+		Sfx.play(&"jingle_defeat", -1.0, 0.0, 0.9)
 	var summary := get_modal(host, SUMMARY_SCREEN)
 	if not summary.has_meta("endless_wired"):
 		summary.set_meta("endless_wired", true)

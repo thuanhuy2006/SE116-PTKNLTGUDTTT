@@ -121,6 +121,7 @@ func _update_tethers(delta: float) -> void:
 			_tethers.append(best)
 			_tether_mesh[best] = make_tether(Color(HEAL_COLOR.r, HEAL_COLOR.g, HEAL_COLOR.b, 0.8), 0.05)
 			_retether_t = 0.6
+			ENEMY_SFX.act(self, ENEMY_SFX.GHOST, 1.5, -6.0)
 			SUPPORT_FX.ground_pulse(get_parent(), best.global_position, 1.6, HEAL_COLOR, 0.4)
 
 
@@ -203,6 +204,7 @@ func _attack_update(_delta: float) -> Vector3:
 		_pulsed = true
 		_burst(HEAL_COLOR, 12)
 		flash(HEAL_COLOR, 0.25)
+		ENEMY_SFX.act(self, ENEMY_SFX.ZAP, 1.0, -2.0)
 		try_hit_player(zap_radius)
 	if _state_time >= 0.55:
 		end_attack()

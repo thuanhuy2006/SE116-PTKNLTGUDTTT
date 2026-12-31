@@ -142,6 +142,7 @@ func _shuffle() -> void:
 	_summon_missing()
 	if _player == null:
 		return
+	ENEMY_SFX.act(self, ENEMY_SFX.GHOST, 1.3, -4.0)
 	var group: Array[SwampMirageWisp] = [self]
 	group.append_array(clones)
 	group.shuffle()
@@ -231,6 +232,7 @@ func _pop() -> void:
 	if state == State.DEAD:
 		return
 	_poof()
+	ENEMY_SFX.act(self, ENEMY_SFX.MIST, 1.25, -4.0)
 	_release_token()
 	_set_state(State.DEAD)
 	_ring.visible = false

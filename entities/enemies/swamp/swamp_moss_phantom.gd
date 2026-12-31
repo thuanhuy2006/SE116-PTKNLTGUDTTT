@@ -119,6 +119,7 @@ func phase_out(dir: Vector3) -> void:
 		_set_state(State.RECOVER)
 	face(_phase_dir)
 	_set_phased(true)
+	ENEMY_SFX.act(self, ENEMY_SFX.GHOST, 1.0, -3.0)
 	_burst(MOSS.lightened(0.3), 12)
 
 
