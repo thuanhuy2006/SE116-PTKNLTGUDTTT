@@ -10,8 +10,8 @@ const PARTS := {
 	"court_column_a": [[Vector3(1.75, 0.8, 1.75), Vector3(0, -0.07, 0), 0], [0.62, 5.2, Vector3(0, 2.6, 0)]],
 	"court_column_b": [[Vector3(1.75, 0.8, 1.75), Vector3(0, -0.07, 0), 0], [0.62, 3.2, Vector3(0, 1.6, 0)]],
 	"court_column_fallen": [[Vector3(1.75, 0.8, 1.75), Vector3(0, -0.13, 0), 0], [Vector3(5.6, 1.4, 1.2), Vector3(3.8, 0.2, -0.1), 0]],
-	"court_gate": [[Vector3(3.2, 6.0, 2.1), Vector3(-3.45, 3.0, 0), 0], [Vector3(3.2, 4.0, 2.1), Vector3(3.45, 2.0, 0), 0], [Vector3(3.8, 3.4, 1.9), Vector3(0, 1.7, -0.1), 0],
-		[Vector3(2.7, 2.0, 1.15), Vector3(-6.3, 1.0, -0.15), 0], [Vector3(2.3, 1.3, 1.15), Vector3(6.1, 0.65, -0.15), 0]],
+	"court_gate": [[Vector3(9.4, 5.94, 2.9), Vector3(0, 2.97, -0.35), 0], [Vector3(4.6, 3.6, 2.1), Vector3(-6.9, 1.8, -0.35), 0], [Vector3(4.6, 3.6, 2.1), Vector3(6.9, 1.8, -0.35), 0],
+		[Vector3(4.0, 1.4, 0.8), Vector3(0, 0.3, 1.1), 0]],
 	"statue_plinth": [[Vector3(2.7, 1.9, 4.7), Vector3(0, 0.0, 0), 0]],
 }
 

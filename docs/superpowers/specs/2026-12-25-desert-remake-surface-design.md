@@ -222,17 +222,22 @@ Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6
 ### Khu 6. Sân Nhân Sư – bài 8 (đã dựng, 31/12)
 Tâm sân (196; 30), nằm ở mức 0, tách hẳn khu 3 và khu 5. Vào bằng trụ cát cuối mái đền: đáp ở (196; 51) cạnh trụ hồi sinh, đường lát đá dẫn lên bắc.
 Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai đã bỏ).
-- **Cảnh (làm lại 31/12, "sân đền tròn cũ của Nhân Sư"):** khoảng lặng ~25 × 22 m giữa **mắt bão** (`SandStormZone.eye`), chạy ra hướng nào cũng bị gió
-  đẩy về, không mất máu. Nền tròn bán kính 10 m có viền đá, vài viên mất hoặc lún; bệ tròn thấp giữa sân là chỗ Nhân Sư đứng.
-  **Điểm nhấn:** cổng đền sụp ở đầu bắc, treo hai dải cờ ngọc lam cũ – luôn trong khung hình lúc đánh. Hai tượng Nhân Sư nằm canh lối vào.
-  Hàng cột vòng quanh: bốn cột còn đứng (hai cột nam gãy thấp cho khỏi che Foxy), hai cột đổ ra ngoài. Trong vòng đánh không đặt đồ trang trí.
-- **Tinh anh thứ hai – Nhân Sư** (`DesertSandSphinx`): tập **né bằng nhảy**, rồi **phản công vào cánh**. Mỗi lượt đập cánh ra ba sóng cát,
-  từng sóng một, cách nhau 2,4 s → tự khuỵu 3,6 s → gượng dậy, lặp lại. Chỉ lúc khuỵu mới mất máu, vũ khí gì cũng được; ngoài lúc đó thân nó
+- **Cảnh (làm lại 31/12, "sân đền tròn cũ của Nhân Sư"):** khoảng lặng ~28 × 27 m giữa **mắt bão** (`SandStormZone.eye`), chạy ra hướng nào cũng bị gió
+  đẩy về, không mất máu. Lòng chảo quanh sân rộng 57 × 47 m để camera lùi xa cũng không thấy vách; cát tan trước khi tới chân vách (`WALL_GAP`).
+  Nền tròn bán kính 10 m có viền đá; bệ tròn thấp giữa sân là chỗ Nhân Sư đứng. **Điểm nhấn:** tường đền cao 5,9 m chắn bão ở đầu bắc, treo hai dải cờ
+  ngọc lam, mặt trên phẳng cho Nhân Sư bay lên. Hai tượng Nhân Sư nằm canh lối vào. Bốn cột đứng và hai cột đổ nằm **ngoài** vành sân
+  (người dùng: cột trong sân nhìn vướng). Trong vòng đánh không đặt đồ trang trí.
+- **Tinh anh thứ hai – Nhân Sư** (`DesertSandSphinx`): tập **né bằng nhảy**, rồi **phản công vào cánh**. Mỗi lượt đập cánh ra ba sóng cát
+  hình quạt nhỏ nhắm vào Foxy, từng sóng một, cách nhau 2,4 s → tự khuỵu 3,6 s → gượng dậy, lặp lại. Chỉ lúc khuỵu mới mất máu, vũ khí gì cũng được; ngoài lúc đó thân nó
   chặn mọi đòn. Thanh máu thường trên đầu, 720 máu, sóng trúng mất 14.
+- **Bay lên tường (người dùng yêu cầu 31/12):** hai lần cả trận, lúc máu còn 2/3 và 1/3 (đánh mạnh mấy cũng dừng đúng mốc). Nó bay lên tường bắc,
+  miễn sát thương, thổi **3 lần** xuống sân. Lần đầu mỗi lần thổi **1 tia**, lần sau **2 tia cùng một lúc**, mỗi cánh một tia, từ hai bên tường chụm vào. Tia nào cũng nhắm vào
+  chỗ Foxy đang đứng lúc thổi: nhảy qua hoặc bước sang bên. Hết thì đáp xuống giữa sân, thở dốc 4,4 s. Trong lúc này camera lùi ra, nhìn cố định vào sân
+  (`Foxy3D.camera_watch`). Số liệu: `WALL_ROUNDS` trong `desert_sand_sphinx.gd`.
 - **Cánh như cánh buồm (phản công, người dùng chọn 31/12):** đập xong mỗi sóng, hai cánh còn xòe khựng ~1,5 s. Chỉ lúc này Quạt mới đẩy được nó:
   nó trượt dài, trúng **cột đá** thì khuỵu ngay 6 s, bỏ các sóng còn lại. Hụt cột thì nó ghì lại rồi đánh nốt. Cùng bài với khu 1
   (quạt quái vào vật cản thì choáng). Không dùng Quạt vẫn hạ được, chỉ lâu hơn.
-- **Chỗ quạt nó đập vào:** bốn cột và mặt cổng đền (group `wing_pillar`), cách ~8 m. Người chơi vào từ phía nam nên nhát quạt đầu thường hất nó về bắc,
+- **Chỗ quạt nó đập vào:** bốn cột và mặt tường bắc (group `wing_pillar`), cách 9–11 m. Người chơi vào từ phía nam nên nhát quạt đầu thường hất nó về bắc,
   trúng cổng; phía nam chừa lối vào. Hướng quạt lệch ≤ 10° thì tự bẻ vào.
 - **Model:** `build_remake_kit.py` (`court_*`, `statue_plinth`) → `tools/build_desert_court_props.gd`.
 - **Hướng dẫn (Destina, mỗi câu một lần):** sóng đầu tiên tới gần → "Bấm Space nhảy qua sóng cát!"; lần đầu tới gần lúc cánh xòe →

@@ -2,8 +2,8 @@
 
 [ext_resource type="ArrayMesh" path="res://assets/models/desert/remake_kit/court_floor_mesh.res" id="1_4bnvo"]
 
-[node name="CourtFloor" type="Node3D" unique_id=914312044]
+[node name="CourtFloor" type="Node3D" unique_id=218054072]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1223268699]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1191294560]
 cast_shadow = 0
 mesh = ExtResource("1_4bnvo")

@@ -8,9 +8,12 @@ const SHADER := preload("res://assets/shaders/desert_sand_wave.gdshader")
 const NOISE := preload("res://assets/textures/desert/ruin_noise.png")
 const START := 1.7
 
+var start := START            # sóng hiện ra cách gốc bấy nhiêu mét (thổi từ trên tường: ngay chân tường)
 var speed := 8.0
 var reach := 14.0
 var half_angle := 1.05        # rad mỗi bên
+var tail := 3.4               # vệt cát kéo dài sau mũi sóng
+var narrow := false           # sóng hẹp: mép gọn, đuôi đậm – đọc ra hình cái quạt
 var clear_height := 0.75      # chân cao hơn bấy nhiêu là qua được
 var thick := 0.5
 var on_hit: Callable          # gọi khi trúng Foxy
@@ -39,6 +42,13 @@ func _ready() -> void:
 	_mat.set_shader_parameter("puff_tex", NOISE)
 	_mat.set_shader_parameter("half_angle", half_angle)
 	_mat.set_shader_parameter("seed", randf())
+	if narrow:
+		_mat.set_shader_parameter("edge", 0.80)
+		_mat.set_shader_parameter("body_a", 0.92)
+		_mat.set_shader_parameter("high", 1.25)
+		_mat.set_shader_parameter("lit", Color(1.0, 0.90, 0.68))
+		_mat.set_shader_parameter("mid", Color(0.80, 0.54, 0.29))
+		_mat.set_shader_parameter("dark", Color(0.44, 0.27, 0.13))
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh
 	mi.material_override = _mat
@@ -54,7 +64,7 @@ func _ready() -> void:
 func launch(at: Vector3, dir: Vector3) -> void:
 	global_transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), at)
 	reset_physics_interpolation()
-	radius = START
+	radius = start
 	live = true
 	passed = false
 	_hit = false
@@ -73,14 +83,14 @@ func stop() -> void:
 
 func _show() -> void:
 	_mat.set_shader_parameter("radius", radius)
-	_mat.set_shader_parameter("back", minf(3.4, radius))
-	_mat.set_shader_parameter("gate", smoothstep(START, START + 0.8, radius) * (1.0 - smoothstep(reach - 2.5, reach, radius)))
+	_mat.set_shader_parameter("back", minf(tail, radius))
+	_mat.set_shader_parameter("gate", smoothstep(start, start + 0.8, radius) * (1.0 - smoothstep(reach - 2.5, reach, radius)))
 
 
 ## Foxy cách mũi sóng bao nhiêu mét (dương = sóng chưa tới), INF nếu ở ngoài cung
 func gap_to(p: Vector3) -> float:
 	var q := global_transform.affine_inverse() * p
-	return Vector2(q.x, q.z).length() - radius if absf(atan2(q.x, q.z)) < half_angle * 0.93 else INF
+	return Vector2(q.x, q.z).length() - radius if absf(atan2(q.x, q.z)) < half_angle * (0.88 if narrow else 0.93) else INF
 
 
 func _physics_process(delta: float) -> void:

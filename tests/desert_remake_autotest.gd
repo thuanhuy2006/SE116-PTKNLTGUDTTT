@@ -2157,20 +2157,25 @@ func t_khu6b() -> void:
 	await secs(0.5)
 	check(await walk(196.0, 36.0, 4.0), "đi bộ từ chỗ đáp vào sân")
 	var opened := 0
+	var walls := 0
+	var grounds := 0
 	var t := 0.0
 	while is_instance_valid(e) and not e.is_dead() and t < 120.0:
 		# nhảy khi sóng tới gần
 		while t < 120.0 and not e.is_exposed():
 			await physics_frame
 			t += 1.0 / 60.0
-			var due: bool = e.crests.any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
+			var due: bool = (e.crests + e._wall_crests).any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
 			if due and f.is_on_floor():
 				Input.action_press("jump")
 			elif not f.is_on_floor() and f.velocity.y < 0.0:
 				Input.action_release("jump")
 		Input.action_release("jump")
 		opened += 1
-		check(e.dodged == opened * 3 and hp() == 100, "lượt %d: nhảy qua cả ba sóng, không mất máu (né %d, máu %d)" % [opened, e.dodged, hp()])
+		var up: bool = e.wall_rounds > walls        # lượt này né tia cát thổi từ trên tường
+		walls = e.wall_rounds
+		grounds += 0 if up else 1
+		check(e.dodged == grounds * 3 and hp() == 100, "lượt %d (%s): nhảy qua hết sóng, không mất máu (né %d + %d, máu %d)" % [opened, "trên tường" if up else "dưới sân", e.dodged, e.wall_dodged, hp()])
 		var h0: float = e.hp
 		var on := 0.0
 		while is_instance_valid(e) and not e.is_dead() and e.is_exposed() and on < 8.0:
@@ -2191,7 +2196,7 @@ func t_khu6b() -> void:
 			if not e.is_dead():
 				await walk(196.0, 36.0, 3.0)
 	check(not is_instance_valid(e) or e.is_dead(), "hạ được Nhân Sư sau %d lượt, ~%.0f giây" % [opened, t])
-	check(opened >= 2 and opened <= 5, "không quá nhanh cũng không quá lâu")
+	check(opened >= 3 and opened <= 7 and e.wall_rounds == 2 if is_instance_valid(e) else walls == 2, "không quá nhanh cũng không quá lâu, lên tường đủ hai lần")
 	check(not lift.is_on, "chưa mở rương thì trụ cát chưa mọc")
 	await secs(4.5)
 	check(get_nodes_in_group("sand_storm").all(func(z: Node) -> bool: return z.name != "BaoVay"), "bão tan hẳn")
@@ -2216,7 +2221,7 @@ func t_khu6d() -> void:
 	check(cols.size() == 7, "bốn cột và ba điểm trên mặt cổng (%d)" % cols.size())
 	for c in cols:
 		var far: float = ((c.global_position - e.home) * Vector3(1, 0, 1)).length()
-		check(far > 6.0 and far < 9.2, "  cột cách Nhân Sư %.1f m" % far)
+		check(far > 6.0 and far < 11.3, "  cột cách Nhân Sư %.1f m" % far)
 	f.get_node("Health").set("immune", true)
 	f.switch_weapon(&"Fan")
 	put(196.0, 36.0)
@@ -2301,6 +2306,94 @@ func _k6_sail(e, dir: Vector3) -> bool:
 	return ok
 
 
+## Hai lần Nhân Sư bay lên tường bắc: không bỏ lỡ được, không đánh trúng được, tia cát nhắm vào Foxy, camera thấy cả hai
+func t_khu6g() -> void:
+	root.size = Vector2i(1280, 720)
+	var e = _k6().get_node("NhanSu")
+	var perch = get_first_node_in_group("sphinx_perch")
+	var cam = f.camera_pivot.get_node("Camera3D")
+	var hitter = f.get_node("Health")
+	e._told = true
+	e._wing_told = true
+	for r in 2:
+		var per := r + 1                       # lần 1: một tia, lần 2: hai tia
+		put(195.0, 34.0)
+		await secs(0.4)
+		e.exposed_time = 6.0
+		e._set_state(ForestEnemy.State.CHASE)
+		e._open_up()
+		await secs(0.3)
+		hitter.set("hp", 100)
+		e.take_hit(5000.0, Vector3.FORWARD)
+		check(is_equal_approx(e.hp, e.max_hp * (2 - r) / 3.0) and e.on_wall(), "lần %d: đánh mạnh mấy cũng dừng ở mốc %d máu, nó bay lên tường" % [per, int(e.hp)])
+		var h0: float = e.hp
+		check(await until(func() -> bool: return e._wall == 2, 3.0), "  đứng trên tường")
+		check(e.global_position.distance_to(perch.global_position) < 0.2 and e.global_position.y > 5.0, "  đúng bệ giữa tường, cao %.1f m" % e.global_position.y)
+		e.take_hit(200.0, Vector3.FORWARD)
+		check(e.hp == h0 and e._hurt_area.collision_layer == 0 and not e.is_in_group("enemy"), "  miễn sát thương, vũ khí không nhắm vào")
+		await secs(0.35)
+		var seen := {}
+		var off := 0.0
+		var at_time := {}
+		var apart := 0.0
+		var spots := [Vector2(195, 34), Vector2(189, 27), Vector2(203, 31)]
+		var in_view := true
+		var lost := ""
+		var last := -1
+		while e._wall == 2:
+			if e._wall_i != last:                  # mỗi lần thổi đứng một chỗ khác
+				last = e._wall_i
+			for w in e._wall_crests:
+				if w.live and not seen.has([w, last]) and w.radius < 1.6:
+					seen[[w, last]] = true
+					if at_time.has(last):
+						apart = maxf(apart, e._wall_t - at_time[last])
+					at_time[last] = e._wall_t
+					var to: Vector3 = (f.global_position - w.global_position) * Vector3(1, 0, 1)
+					off = maxf(off, absf(rad_to_deg(w.global_basis.z.signed_angle_to(to, Vector3.UP))))
+			if e._wall_t > 0.6:
+				for q: Vector3 in [e.global_position + Vector3.UP * 2.6, f.global_position]:
+					var at: Vector2 = cam.unproject_position(q) / root.get_visible_rect().size
+					if in_view and not Rect2(0, 0, 1, 1).has_point(at):
+						in_view = false
+						lost = "%s ở khung hình %s, Foxy %s" % ["Nhân Sư" if q.y > 5.0 else "Foxy", at, f.global_position]
+			await physics_frame
+			# sóng của lần thổi này qua hết thì sang chỗ khác
+			if last > 0 and last < 3 and seen.size() == last * per and not e._wall_crests.any(func(w) -> bool: return w.live and w.gap_to(f.global_position) > -1.0 and w.gap_to(f.global_position) < 90.0):
+				var q: Vector2 = spots[last]
+				if f.global_position.distance_to(Vector3(q.x, f.global_position.y, q.y)) > 1.0:
+					put(q.x, q.y)
+		check(seen.size() == 3 * per, "  thổi 3 lần, mỗi lần %d tia (đếm được %d)" % [per, seen.size()])
+		check(apart < 0.02, "  các tia của một lần thổi ra cùng một lúc (lệch %.2f s)" % apart)
+		check(off < 4.0, "  tia nào cũng nhắm đúng chỗ Foxy đang đứng (lệch nhiều nhất %.1f độ)" % off)
+		check(in_view, "  camera thấy cả Nhân Sư lẫn Foxy suốt %s" % lost)
+		check(hp() < 100 and hp() >= 100 - 14 * 3 * per, "  đứng yên thì trúng (còn %d máu)" % hp())
+		check(await until(func() -> bool: return e._wall == 0, 2.0) and e.global_position.distance_to(e.home) < 0.5, "  xong thì đáp xuống giữa sân")
+		await physics_frame
+		check(e.is_exposed() and e.exposed_time > 4.0 and e.is_in_group("enemy") and e._hurt_area.collision_layer != 0, "  thở dốc %.1f s, đánh được" % e.exposed_time)
+		await secs(1.4)
+		check(is_equal_approx(f.get_camera_zoom(), 1.0) and f.camera_pivot.position.length() < 0.3, "  camera về như cũ")
+	# né: bước sang bên khi tia đang tới là thoát
+	var w = e._wall_crests[0]
+	put(196.0, 33.0)
+	await secs(0.3)
+	hitter.set("hp", 100)
+	e._player = f
+	w.speed = 9.5
+	e._wall_wave(Vector3(0, 0, 1))
+	await secs(0.25)
+	steer(Vector2(1, 0))
+	await secs(1.3)
+	steer(Vector2.ZERO)
+	check(hp() == 100, "đi ngang sang bên là né được một tia (còn %d máu)" % hp())
+	e.take_hit(9999.0, Vector3.FORWARD)
+	if not e.is_dead():
+		e._open_up()
+		await secs(0.2)
+		e.take_hit(9999.0, Vector3.FORWARD)
+	check(e.is_dead(), "qua đủ hai lần thì hạ được")
+
+
 ## Chơi trọn trận bằng cách phản công: nhảy qua sóng, chạy tới quạt nó vào cột, đổi Kiếm chém lúc nó khuỵu
 func t_khu6e() -> void:
 	var e = _k6().get_node("NhanSu")
@@ -2308,7 +2401,7 @@ func t_khu6e() -> void:
 	put(196.0, 36.0)
 	var t := 0.0
 	var fans := 0
-	while is_instance_valid(e) and not e.is_dead() and t < 90.0:
+	while is_instance_valid(e) and not e.is_dead() and t < 130.0:
 		await physics_frame
 		t += 1.0 / 60.0
 		var to: Vector3 = (e.global_position - f.global_position) * Vector3(1, 0, 1)
@@ -2325,12 +2418,14 @@ func t_khu6e() -> void:
 			continue
 		if f.current_weapon != &"Fan":
 			f.switch_weapon(&"Fan")
-		var due: bool = e.crests.any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
+		var due: bool = (e.crests + e._wall_crests).any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
 		if due and f.is_on_floor():
 			Input.action_press("jump")
 		elif f.is_on_floor() or f.velocity.y < 0.0:
 			Input.action_release("jump")
-		if e.sail_open() and f.is_on_floor() and not due:
+		if e.on_wall():
+			steer(Vector2.ZERO)
+		elif e.sail_open() and f.is_on_floor() and not due:
 			if to.length() > 2.7:
 				steer(Vector2(to.x, to.z).normalized())
 			else:
@@ -2349,6 +2444,7 @@ func t_khu6e() -> void:
 	check(not is_instance_valid(e) or e.is_dead(), "phản công bằng Quạt: hạ sau ~%.0f giây, quạt %d nhát" % [t, fans])
 	if is_instance_valid(e):
 		check(e.slams >= 1, "  đập cột %d lần" % e.slams)
+		check(e.wall_rounds == 2, "  đã lên tường đúng 2 lần (%d)" % e.wall_rounds)
 	check(hp() >= 50, "  còn %d máu" % hp())
 
 

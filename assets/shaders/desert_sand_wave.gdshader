@@ -8,6 +8,8 @@ uniform float half_angle = 1.08;
 uniform float back = 3.4;       // đuôi dài về phía sau
 uniform float high = 1.05;
 uniform float gate = 1.0;
+uniform float edge = 0.62;      // từ bao nhiêu phần bề ngang thì hai mép bắt đầu tan (sóng hẹp: mép gọn, nhìn ra hình quạt)
+uniform float body_a = 0.80;    // phần đuôi phía sau đậm tới đâu
 uniform float seed = 0.0;
 uniform vec4 lit : source_color = vec4(1.0, 0.86, 0.60, 1.0);
 uniform vec4 mid : source_color = vec4(0.86, 0.63, 0.37, 1.0);
@@ -23,7 +25,7 @@ void vertex() {
 	float lump = textureLod(puff_tex, vec2(along * 0.21 + seed, TIME * 0.22), 2.5).r - 0.5;
 	// mặt trước dựng, lưng thoai thoải
 	float body = smoothstep(0.50, -0.30, rel) * mix(0.10, 1.0, smoothstep(-back * 0.85, -0.35, rel));
-	float ends = smoothstep(1.0, 0.72, abs(u));
+	float ends = smoothstep(1.0, edge + 0.10, abs(u));
 	rise = body * ends;
 	float r = max(radius + rel + roll * 0.35, 0.2);
 	float curl = 0.34 * rise * rise;                      // ngọn sóng chồm về trước
@@ -41,8 +43,8 @@ void fragment() {
 	float k = smoothstep(-1.9, -0.4, rel);                 // 0 đuôi · 1 thân sóng
 	float front = smoothstep(0.50, 0.24, rel - (big - 0.5) * 0.30);
 	float tail = smoothstep(-back, -0.7, rel + (big - 0.5) * 1.6);
-	float side = 1.0 - smoothstep(0.62, 1.0, abs(u) + (big - 0.5) * 0.24);
-	float a = front * side * mix(tail * tail * 0.80, 1.0, k);
+	float side = 1.0 - smoothstep(edge, 1.0, abs(u) + (big - 0.5) * 0.24);
+	float a = front * side * mix(tail * tail * body_a, 1.0, k);
 	// ngọn sóng hứng nắng, chân trước khuất sáng, lưng tiệp với nền
 	float crest = smoothstep(-1.1, -0.45, rel) * smoothstep(0.15, -0.25, rel);
 	float foot = smoothstep(-0.12, 0.40, rel);

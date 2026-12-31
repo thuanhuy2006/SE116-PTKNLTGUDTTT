@@ -9,16 +9,16 @@ size = Vector3(1.75, 0.8, 1.75)
 height = 3.2
 radius = 0.62
 
-[node name="CourtColumnB" type="StaticBody3D" unique_id=1597700079]
+[node name="CourtColumnB" type="StaticBody3D" unique_id=678143098]
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=951975014]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1187170749]
 mesh = ExtResource("1_b22di")
 
-[node name="Shape_1" type="CollisionShape3D" parent="." unique_id=99216703]
+[node name="Shape_1" type="CollisionShape3D" parent="." unique_id=1080596083]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0)
 shape = SubResource("BoxShape3D_gmdo0")
 
-[node name="Shape_2" type="CollisionShape3D" parent="." unique_id=201040936]
+[node name="Shape_2" type="CollisionShape3D" parent="." unique_id=415041136]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 shape = SubResource("CylinderShape3D_vlfjr")

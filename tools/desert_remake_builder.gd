@@ -42,12 +42,13 @@ const AREAS := [
 	["K6_Vao", 196.0, 52.6, 6.6, 5.0],      # khu 6: trụ cát mái đền đưa lên đây, đi lên bắc là sân Nhân Sư
 ]
 ## Bãi chữ nhật bo góc: [tên, x, z, nửa rộng x, nửa rộng z, bán kính góc]
-const BOXES := [["K6", 196.0, 25.6, 21.5, 16.4, 9.0]]      # khu 6: sân (mắt bão) + vành bão vây quanh
+## Khu 6: sân (mắt bão) + vành bão vây quanh. Lòng chảo phải rộng hơn khung hình lúc camera lùi xa (Nhân Sư đứng trên tường), không thì thấy vách
+const BOXES := [["K6", 196.0, 18.5, 28.5, 23.5, 13.0]]
 ## Khu 6 (31/12): sân đánh Nhân Sư nằm trong mắt bão. Sân trống: chỉ có vòng cột đá đổ ở rìa (bị khối cát hất vào là choáng, như vách phòng tinh anh 1)
-const K6 := Vector2(196.0, 28.6)
-const EYE_6 := Vector2(13.0, 12.8)
+const K6 := Vector2(196.0, 28.0)
+const EYE_6 := Vector2(14.2, 13.4)
 const LANE_6 := 7.5
-const STORM_6 := [196.0, 25.0, 58.0, 58.0, WIND]
+const STORM_6 := [196.0, 19.0, 78.0, 78.0, WIND]
 const SPHINX_6 := Vector2(196.0, 29.6)
 const CHEST_6 := Vector2(200.6, 23.2)
 const OUT_6 := Vector2(192.0, 24.4)
@@ -270,9 +271,9 @@ const PROPS_4 := [
 const PROPS_6 := [
 	["court_floor", 196.0, 29.6, 0, 1.0, 0.0, 0, 0],
 	["court_gate", 196.0, 20.4, 0, 1.0, 0.0, 0, 0],
-	["court_column_a", 188.9, 25.8, 10, 1.0, 0.0, 0, 2], ["court_column_a", 203.1, 25.8, 60, 1.0, 0.0, -2, 0],
-	["court_column_b", 188.8, 33.2, 20, 1.0, 0.0, 0, 0], ["court_column_b", 203.2, 33.2, 120, 1.0, 0.0, 0, 0],
-	["court_column_fallen", 184.6, 29.4, 205, 1.0, 0.1, 0, 0], ["court_column_fallen", 206.6, 37.6, -25, 1.0, 0.1, 0, 0],
+	["court_column_a", 185.9, 25.6, 10, 1.0, 0.0, 0, 2], ["court_column_a", 206.1, 25.6, 60, 1.0, 0.0, -2, 0],
+	["court_column_b", 186.8, 35.2, 20, 1.0, 0.0, 0, 0], ["court_column_b", 205.2, 35.2, 120, 1.0, 0.0, 0, 0],
+	["court_column_fallen", 183.8, 30.4, 205, 1.0, 0.1, 0, 0], ["court_column_fallen", 208.4, 30.2, -20, 1.0, 0.1, 0, 0],
 	["statue_plinth", 190.6, 41.6, 8, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 190.6, 41.6, 188, 0.26, -0.93, 0, 0],
 	["statue_plinth", 201.4, 41.6, -8, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 201.4, 41.6, 172, 0.26, -0.93, 0, 0],
 	["desert_waymarker_banner", 190.8, 47.4, 8, 1.1, 0.0, 0, 4], ["desert_waymarker_banner", 200.4, 49.2, -10, 1.1, 0.0, 0, -5],
@@ -280,9 +281,11 @@ const PROPS_6 := [
 	["sandstone_boulder", 179.4, 34.0, 20, 1.1, 0.3, 0, 0], ["sandstone_boulder", 212.4, 34.6, 80, 1.0, 0.3, 0, 0],
 ]
 const COURT_6 := Vector2(196.0, 29.6)
+## bệ trên đỉnh tường bắc: Nhân Sư bay lên đây thổi sóng cát [x, cao, z]
+const PERCH_6 := Vector3(196.0, 5.93, 20.05)
 const GATE_HITS := [Vector2(193.2, 21.0), Vector2(196.0, 21.0), Vector2(198.8, 21.0)]
 ## hai dải cờ cũ trên mặt cổng (điểm màu của sân), dây thừng: [mesh, x, cao, z, quay, cỡ]
-const TATTERS_6 := [["court_banner_l", 192.55, 4.9, 21.26, 0, 1.0], ["court_banner_s", 199.4, 3.1, 21.32, 0, 1.0], ["rope_mess", 190.6, 0.03, 36.4, 200, 1.0], ["rope_mess", 201.8, 0.03, 23.9, 30, 0.8]]
+const TATTERS_6 := [["court_banner_l", 192.5, 5.1, 21.50, 0, 1.0], ["court_banner_l", 199.5, 5.1, 21.50, 0, 1.0], ["rope_mess", 190.6, 0.03, 36.4, 200, 1.0], ["rope_mess", 201.8, 0.03, 23.9, 30, 0.8]]
 ## đồ trong khu hầm cuối B (tọa độ thế giới)
 const PROPS_B := [
 	# mỗi khoang hai cụm ở hốc tường, đồ to nhỏ dựa vào nhau, chìm nghiêng trong cát
@@ -1247,6 +1250,11 @@ func _build_props() -> void:
 			(n6.get_node("Visual") as MeshInstance3D).material_override = load(KIT + "court_statue_material.tres")
 	for i in GATE_HITS.size():
 		_mark(g6, "MatCong_%d" % (i + 1), GATE_HITS[i]).add_to_group("wing_pillar", true)
+	var perch := Marker3D.new()
+	perch.name = "BeTuongBac"
+	perch.position = PERCH_6
+	perch.add_to_group("sphinx_perch", true)
+	_add(g6, perch)
 	for i in TATTERS_6.size():
 		var t: Array = TATTERS_6[i]
 		var mt := MeshInstance3D.new()
@@ -1788,7 +1796,7 @@ func _build_khu6(g: Node) -> void:
 	storm.calm_time = 0.8
 	storm.warn_time = 1.2
 	storm.blow_damage = 0
-	storm.grains = 1000
+	storm.grains = 1700
 	_foe(k, "desert_sand_sphinx", "NhanSu", SPHINX_6.x, SPHINX_6.y, true)
 	var clear := Node.new()
 	clear.name = "HaNhanSu"

@@ -2229,6 +2229,8 @@ func _update_screen_shake(delta: float) -> void:
 			cam.v_offset = 0.0
 		if camera_pivot != null and not is_camera_locked:
 			camera_pivot.position = Vector3.ZERO
+	if _watch_k > 0.0 and camera_pivot != null and not is_camera_locked:
+		camera_pivot.position = _watch_offset() * _watch_k + Vector3(current_screen_shake_offset.x, current_screen_shake_offset.y, 0.0)
 
 
 ## Cú đập vòng tròn của `Knockup_hammer` theo mốc tụ lực (0.5s Xanh / 1.2s Vàng / 2.4s Đỏ)
@@ -3493,6 +3495,43 @@ func set_camera_tilt(extra_deg: float, time := 0.8) -> void:
 
 func get_camera_tilt() -> float:
 	return _cam_tilt
+
+
+const WATCH_FAR := 10.6
+var _watch_at := Vector3.ZERO
+var _watch_side := 0.45
+var _watch_k := 0.0            # 0 = camera bám Foxy như thường · 1 = nhìn cố định vào `_watch_at`
+var _watch_tw: Tween
+
+## Camera nhìn cố định vào một chỗ của sân đấu thay vì bám Foxy (vẫn điều khiển bình thường) – cho lúc boss đứng ngoài khung hình.
+## Vẫn trôi theo Foxy sang ngang `side` phần. `stop_camera_watch()` trả về như cũ. Dùng chung được với `set_camera_zoom`.
+func camera_watch(at: Vector3, time := 1.0, side := 0.45) -> void:
+	_watch_at = at
+	_watch_side = side
+	_watch_to(1.0, time)
+
+
+func stop_camera_watch(time := 1.0) -> void:
+	if _watch_k > 0.0:
+		_watch_to(0.0, time)
+
+
+func _watch_to(k: float, time: float) -> void:
+	if _watch_tw != null:
+		_watch_tw.kill()
+	_watch_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_watch_tw.tween_property(self, "_watch_k", k, maxf(time, 0.01))
+	if k <= 0.0:
+		_watch_tw.tween_callback(func() -> void:
+			if camera_pivot != null and not is_camera_locked:
+				camera_pivot.position = Vector3.ZERO)
+
+
+func _watch_offset() -> Vector3:
+	var o := _watch_at - global_position
+	o.x *= 1.0 - _watch_side
+	o.z = clampf(o.z, -WATCH_FAR, WATCH_FAR)      # Foxy đi xa thì camera nhích theo, không để ra khỏi khung hình
+	return o
 
 
 ## Mở khóa CameraPivot để camera đi theo Foxy3D như bình thường
