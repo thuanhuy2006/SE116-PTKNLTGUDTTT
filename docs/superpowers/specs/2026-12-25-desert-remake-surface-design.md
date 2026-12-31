@@ -221,7 +221,7 @@ Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6
 
 ### Khu 6. Sân Nhân Sư – bài 8 (đã dựng, 31/12)
 Tâm sân (196; 30), nằm ở mức 0, tách hẳn khu 3 và khu 5.
-- **Đường vào (người dùng yêu cầu 31/12, "làm đường đi 1 đoạn"):** cuối hầm là cầu thang đá ở giữa mép bắc mái đền, cùng mẫu với hầm khu 4 (người dùng yêu cầu, thay trụ cát). Cát lấp bậc tới khi mở rương mái đền thì rút xuống. Lên tới miệng cầu thang (219; 61) ở góc đông nam, đi được cả hai chiều, từ đó đi ~50 m theo đường lát uốn
+- **Đường vào (người dùng yêu cầu 31/12, "làm đường đi 1 đoạn"):** cuối hầm là cầu thang đá ở giữa mép bắc mái đền, cùng mẫu với hầm khu 4 (người dùng yêu cầu, thay trụ cát), đá xây cùng chất với mái đền, nằm lọt vào khe vách giữa hai mỏm đá, một đuốc bên phải (làm lại 31/12 vì bản khối đá xếp chồng bị chê xấu, thiếu tự nhiên). Cát lấp bậc tới khi mở rương mái đền thì rút xuống. Lên tới miệng cầu thang (219; 61) ở góc đông nam, đi được cả hai chiều, từ đó đi ~50 m theo đường lát uốn
   dưới chân vách (cột, bia, tượng, cờ ngọc lam ở mép bắc; 3 Ngọc dọc đường), qua trụ hồi sinh (186; 51) rồi mới vào sân. Không có quái: đoạn nghỉ trước tinh anh.
 - **Đường ra (31/12):** đường lát từ mép tây sân qua hai hàng cột, hai tượng canh, vào khe núi tới (150; 21). Lúc đánh nó nằm trong vành bão: không thấy, đi ra
   thì bị thổi về. Hạ Nhân Sư → bão tan 3,5 s → đường lộ ra, đi tiếp ngay, không cổng khóa, không lia camera. Khu 7 nối tiếp từ cuối khe núi.

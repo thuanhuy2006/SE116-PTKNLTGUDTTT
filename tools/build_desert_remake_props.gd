@@ -40,8 +40,8 @@ func _initialize() -> void:
 	# xương rồng gai khu 1: SandCactus tự lắp mesh + va chạm
 	_kit_mesh("barrel_cactus", load(KIT + "well_stone_material.tres"))
 	# cầu thang đá xuống hầm: StoneStairs tự lắp mesh + va chạm
-	for n in ["stair_down", "stair_up"]:
-		_kit_mesh(n, load(KIT + "well_stone_material.tres"))
+	_kit_mesh("stair_down", load(KIT + "well_stone_material.tres"))
+	_kit_mesh("stair_up", load(KIT + "ruin_material.tres"))        # đầu dưới hầm cùng chất đá với nhà, mái đền
 	# đồ rải ngoài rìa map (builder tự rải bằng MultiMesh, không va chạm)
 	for n in ["edge_rock_a", "edge_rock_b", "edge_saguaro_a", "edge_saguaro_b", "step_pillar_a", "step_pillar_b", "step_pillar_c", "step_pillar_s"]:
 		_kit_mesh(n, load(KIT + "well_stone_material.tres"))

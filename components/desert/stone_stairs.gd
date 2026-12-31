@@ -39,7 +39,7 @@ func _ready() -> void:
 	# mặt dốc trơn thay cho từng bậc (bậc hộp chặn chân Foxy)
 	var a := Vector3(0, surface(0.35), 0.35)
 	var b := Vector3(0, surface(-_run()), -_run())
-	_box(body, Vector3(2.7, 0.5, a.distance_to(b) + 0.2), (a + b) * 0.5, atan2(b.y - a.y, a.z - b.z), true)
+	_box(body, Vector3(2.7 if way == Way.DOWN else 3.06, 0.5, a.distance_to(b) + 0.2), (a + b) * 0.5, atan2(b.y - a.y, a.z - b.z), true)
 	if way == Way.DOWN:
 		for sx: float in [-1.0, 1.0]:
 			_box(body, Vector3(0.76, 3.24, 5.9), Vector3(sx * 1.70, -1.28, -2.75))
@@ -49,7 +49,7 @@ func _ready() -> void:
 		for sx: float in [-1.0, 1.0]:
 			for i in 4:
 				var h := 0.55 + 1.96 * (i + 0.6) / 4.0
-				_box(body, Vector3(0.66, h, 0.74), Vector3(sx * 1.66, h * 0.5, -0.36 - 0.74 * i))
+				_box(body, Vector3(0.66, h, 0.74), Vector3(sx * 1.85, h * 0.5, -0.36 - 0.74 * i))
 		_box(body, Vector3(4.0, 5.0, 0.8), Vector3(0, 2.5, -4.0))
 	if not chest.is_empty():
 		_bury(body)
@@ -74,7 +74,7 @@ func _bury(body: StaticBody3D) -> void:
 		for i in NX + 1:
 			var u := i / float(NX) * 2.0 - 1.0
 			var z := lerpf(Z0, Z1, j / float(NZ))
-			var x := u * lerpf(1.34, 3.0, smoothstep(0.1, 1.1, z))          # trong lòng thang bó giữa hai tay vịn, ra ngoài xòe thành quạt
+			var x := u * lerpf(1.46, 3.0, smoothstep(0.1, 1.1, z))          # trong lòng thang bó giữa hai tay vịn, ra ngoài xòe thành quạt
 			var n := noise.get_noise_2d(x * 1.3, z * 1.3)
 			var n2 := noise.get_noise_2d(x * 4.0 + 30.0, z * 4.0)
 			# cát từ cửa đổ xuống: dày nhất ở cửa, mỏng dần, hai mép vơi đi để hở bậc đá
@@ -84,7 +84,7 @@ func _bury(body: StaticBody3D) -> void:
 			if z > 0.0:                                 # quạt cát dưới chân thang
 				var r := Vector2(x / (2.3 + 0.9 * n), z / (1.75 + 0.8 * n)).length()
 				y = lerpf(y, 0.62 * (1.0 - r) - 0.03 + 0.04 * n2, smoothstep(0.0, 0.5, z))
-				if absf(x) > 1.3 and z < 0.75:            # vướng trụ tay vịn thì thấp xuống
+				if absf(x) > 1.4 and z < 0.75:            # vướng trụ tay vịn thì thấp xuống
 					y = minf(y, 0.16)
 			st.set_uv(Vector2(x, z))
 			st.set_color(Color.WHITE * (0.93 + 0.22 * n + 0.10 * n2))
@@ -102,7 +102,7 @@ func _bury(body: StaticBody3D) -> void:
 	_heap.add_to_group("no_highlight")
 	_heap.set_meta(&"gen", true)
 	add_child(_heap)
-	_box(body, Vector3(2.7, 4.0, 3.6), Vector3(0, 2.0, -1.75))
+	_box(body, Vector3(3.06, 4.0, 3.6), Vector3(0, 2.0, -1.75))
 	_plug = body.get_child(-1)
 
 

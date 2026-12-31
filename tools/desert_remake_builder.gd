@@ -103,7 +103,7 @@ const PITS := [
 ## cầu thang đá xuống hầm (giữa bậc trên cùng, bậc chạy xuống phía bắc) và chân cầu thang trong phòng ngầm
 const STAIRS_4 := Vector2(186.4, 102.0)
 const STAIRS_6 := Vector2(219.4, 60.8)         # miệng cầu thang từ hầm mái đền lên, đầu đường vào sân Nhân Sư
-const STAIRS_B := Vector2(427.0, 13.0)         # chân cầu thang giữa mép bắc mái đền (cuối hầm)
+const STAIRS_B := Vector2(427.0, 11.9)         # chân cầu thang giữa mép bắc mái đền (cuối hầm): nằm lọt trong khe vách
 const ROOM_STAIRS := {"B1": Vector2(295.0, 98.0)}
 ## chỗ lốc cuối hầm đưa lên: bãi khu 5 [trồi lên, đáp]
 const OUT_4 := [Vector2(108.0, 85.6), Vector2(103.6, 83.4)]
@@ -159,10 +159,11 @@ const SEAS_B := [[285.4, 20.4, 8.8, 9.4, 1.6, 8.0], [297.6, 13.6, 9.8, 9.8, 4.5,
 	[427.6, 19.6, 13.6, 13.4, 2.0, -7.0], [420.4, 25.8, 9.4, 9.2, 5.5, 12.0], [434.6, 12.6, 8.6, 8.4, 7.0, 0.0]]
 ## mỏm đá nhô ra từ vách [x, z, bán kính]
 const SPURS_B := [Vector3(291.6, 3.4, 2.8), Vector3(280.8, 32.0, 3.2), Vector3(331.6, 6.4, 3.2), Vector3(350.2, 29.4, 2.8), Vector3(334.6, 37.6, 2.8),
-	Vector3(382.4, 7.6, 3.0), Vector3(382.0, 35.4, 2.8), Vector3(400.0, 11.0, 3.0), Vector3(441.0, 24.6, 2.6), Vector3(416.4, 7.0, 3.2), Vector3(429.6, 35.0, 2.6)]
+	Vector3(382.4, 7.6, 3.0), Vector3(382.0, 35.4, 2.8), Vector3(400.0, 11.0, 3.0), Vector3(441.0, 24.6, 2.6), Vector3(416.4, 7.0, 3.2), Vector3(429.6, 35.0, 2.6),
+	Vector3(422.6, 7.4, 3.5), Vector3(431.2, 7.6, 2.5)]
 ## khối đất đặc ngay sau hai vách cát tràn: vách cát là một phần của vách hầm, không phải tấm đá đứng một mình
 const SOLID_B := [Rect2(327.0, -8.0, 9.4, 16.8), Rect2(377.6, -8.0, 30.0, 16.4),
-	Rect2(422.2, -8.0, 9.6, 18.4)]        # mỏm đá ôm cầu thang ở mép bắc mái đền
+	Rect2(423.6, -8.0, 6.8, 16.6)]        # khối đá sau cầu thang ở mép bắc mái đền, hai mỏm tròn trong SPURS_B ôm hai bên
 ## sườn đất ôm mép ngoài dòng cát cạnh hai mái cao [x, z đầu bắc, z đầu nam, nửa bề rộng]: cao hơn dòng cát ở phía trong, thoải dần ra tới chân.
 ## Trước đây chỗ này là một lưỡi đá mỏng cao 9 m, đứng trên mái cao nhìn xuống thành mấy tấm dựng đứng giữa khoảng đen
 const FLANKS_B := [Vector4(336.9, 4.0, 12.6, 1.5), Vector4(375.7, 4.0, 12.6, 1.3)]
@@ -324,7 +325,7 @@ const PROPS_B := [
 	["desert_pottery_group", 282.8, 22.8, 40, 0.9, 0, 0, 0], ["desert_supply_pile", 300.0, 23.2, 150, 0.85, 0, 0, 0], ["desert_pottery_group", 329.4, 22.4, 100, 0.9, 0, 0, 0],
 	["desert_ruined_crates", 346.0, 7.4, 80, 0.8, 0.05, 0, 0], ["desert_waymarker_banner", 325.9, 36.6, 10, 1, 0, 0, -4], ["desert_pottery_group", 373.0, 9.8, 10, 0.9, 0, 0, 0],
 	# mái đền: cột gãy ở góc, hai khối đá giữa sân để quạt quái đập vào
-	["ruin_pillar", 419.2, 15.4, 0, 1, 0, 0, 0], ["ruin_pillar", 421.8, 11.8, 40, 1, 0.8, 0, 0], ["ruin_pillar", 434.8, 25.0, 30, 1, 0.5, 0, 0],
+	["ruin_pillar", 419.2, 15.4, 0, 1, 0, 0, 0], ["ruin_pillar", 421.8, 11.8, 40, 1, 0.8, 0, 0], ["pyramid_torch", 430.5, 13.5, 0, 1.0, 0.0, 0, 0], ["ruin_pillar", 434.8, 25.0, 30, 1, 0.5, 0, 0],
 	["sandstone_boulder", 422.8, 15.6, 20, 1.15, 0.25, 0, 0], ["sandstone_boulder", 429.6, 24.6, 110, 1.15, 0.25, 0, 0],
 	# hang nghỉ
 	["desert_ruined_crates", 314.4, 28.6, 200, 0.85, 0.1, 0, 0], ["desert_supply_pile", 408.2, 22.9, -60, 0.9, 0, 0, 0],
@@ -1003,8 +1004,8 @@ func _build_room(n_: String, c0: Vector2, half: Vector2, drop: Vector2, well: Ve
 			if n_ == "B":
 				rd = 99.0
 				var q := p - STAIRS_B
-				if absf(q.x) < 2.6 and q.y > -3.7:         # lòng cầu thang không vướng đá
-					y = lerpf(-0.35, y, smoothstep(2.1, 2.6, absf(q.x)))
+				if absf(q.x) < 2.6 and q.y > -3.8:         # lòng cầu thang không vướng đá
+					y = lerpf(-0.35, y, smoothstep(1.9, 2.4, absf(q.x)))
 			if ROOM_STAIRS.has(n_):                    # vào bằng cầu thang: không có đống cát rơi, nền phẳng dưới chân thang
 				rd = 99.0
 				var q: Vector2 = p - ROOM_STAIRS[n_]
@@ -1018,6 +1019,8 @@ func _build_room(n_: String, c0: Vector2, half: Vector2, drop: Vector2, well: Ve
 			dark[k] = smoothstep(0.55, 1.9, d) + (1.0 if d > ROOM_RIM else 0.0)      # 2 = bỏ hẳn
 			if n_ == "B":
 				dark[k] = _flank_dark(p, dark[k])
+				# cầu thang và hai mỏm đá ôm nó: tấm bóng không phủ lên, kẻo thành vệt đen ngay cạnh lối ra
+				dark[k] *= maxf(smoothstep(6.5, 8.5, absf(p.x - STAIRS_B.x)), smoothstep(6.5, 9.0, STAIRS_B.y - p.y))
 			var n := _noise.get_noise_2d(p.x * 1.7, p.y * 1.7)
 			var pave := smoothstep(0.5, -2.4, d) * (0.95 + 0.9 * n) * smoothstep(1.6, 4.2, rd) * lerpf(0.45, 1.0, smoothstep(2.2, 4.6, rw))
 			ta.splat[k * 3] = 0

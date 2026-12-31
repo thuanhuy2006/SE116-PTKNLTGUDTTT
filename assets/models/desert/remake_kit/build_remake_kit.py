@@ -531,17 +531,76 @@ def stair_down(k, rng):
 
 
 def stair_up(k, rng):
-    """Gốc = giữa chân bậc dưới cùng (sàn hầm); bậc đi lên về phía bắc (+y), cao 1,96 m sau 2,94 m, trên cùng là cửa."""
+    """Cầu thang cổ đục vào khe vách (31/12/2026, làm lại – bản khối xếp chồng cũ nhìn như đồ chơi). Cùng chất đá xây với mái đền (ruin_material).
+    Gốc = giữa chân bậc dưới cùng (sàn hầm); bậc đi lên về phía bắc (+y), cao 1,96 m sau 2,94 m rồi khuất vào cửa tối."""
     n, L, H = 7, 2.94, 1.96
-    for i in range(n):
-        z = H * (i + 1) / n
-        k.block(Matrix.Translation((0, L * (i + 0.5) / n + 0.03, z / 2 - 0.15)), (2.64, L / n + 0.08, z + 0.30), worn(rng.uniform(0.95, 1.05), -9), 0.05, 0.015, rng)
-    k.block(Matrix.Translation((0, L + 0.45, H / 2 - 0.15)), (2.64, 0.95, H + 0.30), worn(1.0, -9), 0.05, 0.015, rng)
+    dy, dz = L / n, H / n
+    for i in range(n + 4):                                  # bốn bậc cuối nằm trong cửa, tối dần
+        z, y = dz * (i + 1), dy * i
+        inner = max(0, i - n + 1)
+        if inner:
+            y = L + 0.27 * (inner - 1)
+        g = 1.0 - 0.20 * inner
+        w = 1.52 + (0.16 if i == 0 else 0.0)
+        x = -w
+        while x < w - 0.05:                                  # mỗi bậc hai, ba phiến; phiến lún, vênh khác nhau
+            W = min(rng.uniform(1.25, 2.3), w - x)
+            if w - x - W < 0.75:
+                W = w - x
+            sag = 0.035 * max(0.0, 1.0 - abs(x + W / 2) / 1.2)      # giữa bậc mòn vì nhiều người đi
+            m = Matrix.Translation((x + W / 2, y + dy / 2 + 0.05 + rng.uniform(-0.035, 0.02), z / 2 - 0.15 - sag + rng.uniform(-0.012, 0.012))) \
+                @ Matrix.Rotation(rng.uniform(-0.022, 0.022), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.012, 0.012), 4, "Y")
+            t = rng.uniform(0.90, 1.0)
+            # mặt bậc là phiến đá trơn sáng, mặt đứng đá xây sẫm: nhìn từ trên xuống mới đếm được bậc
+            def step(co, f, t=t):
+                if f.normal.z > 0.25:
+                    return (1.0, max(0.04, g * t), 0.0)
+                return (0.0, max(0.02, g * 0.30 * t), 0.0)
+            k.block(m, (W - 0.012, dy + 0.12, z + 0.30), step, 0.035, 0.018, rng)
+            x += W
+
+    def wall(sx, pts, x0, x1, fn):
+        """Tường dọc cầu thang: pts = [(y0, y1, đỉnh)] gãy theo từng lớp đá."""
+        for y0, y1, top in pts:
+            to3 = lambda u, z, q: Vector((sx * (x0 + (x1 - x0) * q + (0.05 * max(0.0, 1.4 - z) if q else 0.0)), u, z))
+            prism(k, [(y0, -0.35), (y1, -0.35), (y1, top), (y0, top)], to3, fn)
     for sx in (-1, 1):
-        for i in range(4):      # tay vịn đá giật cấp
-            h = 0.55 + H * (i + 0.6) / 4
-            k.block(Matrix.Translation((sx * 1.66, 0.36 + 0.74 * i, h / 2 - 0.1)), (0.66, 0.72, h + 0.2), worn(rng.uniform(0.95, 1.06), -9), 0.06, 0.02, rng)
-    _door(k, rng, L + 0.55, H, 2.0, 2.3, H + 2.9, 1.0)
+        pts, y = [], -0.22
+        while y < L + 0.05:
+            d = min(rng.uniform(0.34, 0.62), L + 0.12 - y)
+            top = 0.46 + (H + 0.72) * max(0.0, y + 0.1) / L + 0.34 * noise.noise(Vector((sx * 7.0, y * 1.3, 0.0)))
+            pts.append((y, y + d + 0.002, round(top / 0.17) * 0.17 + 0.03))
+            y += d
+        fn = lambda co, f: (0.22 if f.normal.z < 0.6 else 0.08, 0.80 + 0.18 * max(0.0, f.normal.z), 0.0)
+        wall(sx, pts, 1.50, 2.16, fn)
+        # đầu tường: trụ thấp vỡ mặt
+        k.block(Matrix.Translation((sx * 1.86, -0.34, 0.24)) @ Matrix.Rotation(sx * 0.04, 4, "Z"), (0.86, 0.72, 0.98 if sx < 0 else 0.78), dat(0.1, 0.92), 0.08, 0.04, rng)
+        if sx < 0:
+            k.block(Matrix.Translation((sx * 1.86, -0.34, 0.80)) @ Matrix.Rotation(0.12, 4, "Z"), (0.98, 0.84, 0.18), dat(0.0, 1.0), 0.05, 0.03, rng)
+        else:               # nắp trụ bên phải đã rơi xuống cạnh chân
+            k.block(Matrix.Translation((2.75, -0.95, 0.10)) @ Matrix.Rotation(0.6, 4, "Z") @ Matrix.Rotation(0.22, 4, "X"), (0.92, 0.80, 0.18), dat(0.0, 0.95), 0.05, 0.03, rng)
+        # má cửa
+        z = H - 0.4
+        while z < H + 2.05:
+            h = rng.uniform(0.40, 0.62)
+            k.block(Matrix.Translation((sx * (1.72 + rng.uniform(-0.05, 0.05)), L + 0.55, z + h / 2)), (0.82, 1.0, h - 0.02), dat(0.12, rng.uniform(0.82, 0.96)), 0.05, 0.03, rng)
+            z += h
+    # xà cửa: một phiến lớn nứt làm hai, trên là hai lớp đá xây mẻ dần
+    zt = H + 2.02
+    k.block(Matrix.Translation((-0.62, L + 0.46, zt + 0.27)) @ Matrix.Rotation(0.035, 4, "Y"), (2.95, 1.10, 0.54), dat(0.0, 1.0), 0.07, 0.03, rng)
+    k.block(Matrix.Translation((1.52, L + 0.48, zt + 0.25)) @ Matrix.Rotation(-0.05, 4, "Y"), (1.30, 1.06, 0.52), dat(0.0, 0.94), 0.07, 0.04, rng)
+    for r, (a, b) in enumerate(((-2.0, 1.75), (-1.75, 0.55))):
+        x = a
+        while x < b:
+            W = rng.uniform(0.55, 0.95)
+            k.block(Matrix.Translation((x + W / 2, L + 0.62 + 0.05 * r, zt + 0.72 + 0.36 * r)) @ Matrix.Rotation(rng.uniform(-0.05, 0.05), 4, "Z"), (W - 0.02, 0.80, 0.36), dat(0.1, rng.uniform(0.8, 0.96)), 0.05, 0.03, rng)
+            x += W
+    vs = [k.bm.verts.new(p) for p in ((-1.9, L + 1.12, 0.0), (1.9, L + 1.12, 0.0), (1.9, L + 1.12, zt + 0.3), (-1.9, L + 1.12, zt + 0.3))]
+    k.paint([k.bm.faces.new(vs)], HOLED)
+    # đá vỡ dưới chân và trên đầu tường
+    for x, y, z, r in ((-2.55, -0.70, 0.10, 0.46), (-2.2, -1.15, 0.05, 0.26), (2.35, -0.30, 0.10, 0.40), (1.15, 0.12, 0.30, 0.20), (-1.2, 1.35, 1.02, 0.24), (-0.85, 1.45, 0.98, 0.15), (1.25, 2.2, 1.55, 0.18), (2.1, -1.35, 0.05, 0.2)):
+        k.block(Matrix.Translation((x, y, z)) @ Matrix.Rotation(rng.uniform(0, 3), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.4, 0.4), 4, "X"),
+                (r * 1.5, r * 1.1, r * 0.85), dat(0.0, rng.uniform(0.78, 0.98)), 0.05, 0.05, rng)
 
 
 def barrel_cactus(k, rng):

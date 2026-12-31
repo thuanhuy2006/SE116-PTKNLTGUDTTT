@@ -1769,10 +1769,11 @@ func t_maiden_fight() -> void:
 		for e in _alive(arena):
 			e.call("_die", Vector3.ZERO)
 	check(await until(func() -> bool: return arena.is_on, 4.0), "hạ hết hai đợt")
-	put(427.0, 16.0, 2.6)
+	var fz: float = stairs.global_position.z
+	put(427.0, fz + 3.0, 2.6)
 	await secs(0.2)
-	await walk(427.0, 10.6, 1.6, 0.3)
-	check(f.global_position.x > 400.0 and f.global_position.z > 12.6, "chưa mở rương: cát lấp cầu thang, chưa lên được")
+	await walk(427.0, fz - 2.4, 1.6, 0.3)
+	check(f.global_position.x > 400.0 and f.global_position.z > fz - 0.4, "chưa mở rương: cát lấp cầu thang, chưa lên được")
 	var g0 := _gems()
 	put(431.6, 15.0, 2.6)
 	f.face_direction(box.global_position - f.global_position)
@@ -1784,8 +1785,8 @@ func t_maiden_fight() -> void:
 	check(await until(func() -> bool: return stairs._plug.disabled, 8.0), "mở rương xong cát rút, lộ cầu thang")
 	await secs(0.6)
 	check(_gems() - g0 >= 8, "nhận Ngọc (%d)" % (_gems() - g0))
-	await walk(427.0, 15.4, 3.0, 0.3)
-	await walk(427.0, 9.6, 2.0, 0.2)
+	await walk(427.0, fz + 2.4, 3.0, 0.3)
+	await walk(427.0, fz - 3.2, 2.0, 0.2)
 	check(await until(func() -> bool: return f.global_position.x < 240.0 and f.is_on_floor() and not f.cinematic_lock, 6.0), "đi lên cầu thang thì ra mặt đất, đầu đường vào sân Nhân Sư")
 	await secs(0.5)
 	var down := pb.get_node("CauThang_Xuong") as Node3D
