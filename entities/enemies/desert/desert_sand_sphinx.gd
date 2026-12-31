@@ -2,11 +2,8 @@
 class_name DesertSandSphinx
 extends DesertSkullBeast
 
-## Nhân Sư (31/12/2026) – tinh anh thứ hai map Sa mạc: tập NHẢY NÉ, rồi phản công vào CÁNH.
+## Nhân Sư (31/12/2026) – tinh anh thứ hai map Sa mạc: tập NHẢY NÉ.
 ## NHỊP lặp mãi: giơ cánh → đập ra ba sóng cát, TỪNG SÓNG MỘT (`WAVES`), Foxy nhảy qua → khuỵu xuống thở dốc `TIRED_TIME` giây rồi làm lại.
-## CÁNH HỨNG GIÓ: đập xong mỗi sóng, hai cánh còn xòe khựng một lúc (`sail_open()`). Chỉ lúc đó Quạt mới đẩy được nó: cánh hứng gió như
-## cánh buồm, nó trượt dài; trúng cột đá quanh sân (group `PILLARS`) thì khuỵu ngay và lâu hơn (`SLAM_TIME`), bỏ luôn các sóng còn lại.
-## Trượt hụt cột thì nó ghì lại rồi đánh tiếp. Không dùng Quạt vẫn hạ được, chỉ lâu hơn.
 ## LÊN TƯỜNG (hai lần cả trận, máu còn 2/3 và 1/3 – `WALL_AT`): nó bay lên bệ trên đỉnh tường bắc (group `PERCH`) rồi thổi BA lần xuống sân,
 ## mỗi lần một tia sóng cát hình quạt nhỏ nhắm đúng chỗ Foxy đang đứng; hết thì nó đáp xuống giữa sân, thở dốc cho đánh. Trên tường không gì chạm
 ## được nó. Lần hai khó hơn: mỗi lần HAI tia ra cùng lúc, mỗi cánh một tia, từ hai bên tường chụm vào chỗ Foxy.
@@ -15,20 +12,10 @@ extends DesertSkullBeast
 ## Thanh máu liền như quái thường. Model `winged_sphinx.glb` không có clip báo đòn / choáng → cắt từ clip có sẵn (`_anim_update`).
 ## Bản boss nhiều chiêu của cùng model: `desert_winged_sphinx.gd` (sân thử riêng), không dùng ở đây.
 
-const WAVES := [0.06, 2.46, 4.86]      # đập cánh lúc nào (giây, tính từ khi bắt đầu đánh)
-const TIRED_AT := 6.9                  # sau sóng cuối bấy lâu thì khuỵu
+const WAVES := [0.06, 1.86, 3.66]      # đập cánh lúc nào (giây, tính từ khi bắt đầu đánh)
+const TIRED_AT := 5.4                  # sau sóng cuối bấy lâu thì khuỵu
 const TIRED_TIME := 3.6                # tự khuỵu vì mệt
-const SLAM_TIME := 6.0                 # bị quạt đập vào cột
-const SLAM_DAMAGE := 30.0
-const PILLARS := &"wing_pillar"
-const SAIL := Vector2(0.28, 1.80)      # cánh xòe từ lúc nào tới lúc nào sau nhát đập (giây)
-const SAIL_POSE := 1.10                # Attack_WingSandWave: hai cánh dang rộng nhất
-const SLIDE_SPEED := 14.0
-const SLIDE_BRAKE := 10.0
-const SLIDE_FAR := 8.8                 # không trượt xa giữa sân quá bấy nhiêu mét (khỏi lọt vào bão)
-const AIM_HELP := 10.0                 # hướng quạt lệch cột không quá bấy nhiêu độ thì bẻ vào cột
-const AIM_LESSON := 62.0               # lần hướng dẫn: đứng góc nào quạt cũng trúng một cột
-const GUIDE_WING := "desert.guide_wing_wind"
+const SPREAD := 1.10                   # Attack_WingSandWave: hai cánh dang rộng nhất
 const LOCK := 0.3                      # khóa hướng trước nhát đập
 const GUIDE := "desert.guide_sand_wave"
 const PERCH := &"sphinx_perch"
@@ -55,13 +42,6 @@ var crests: Array[SandCrest] = []
 var dodged := 0                # đã né được mấy sóng (bài kiểm tra đọc)
 var _told := false
 var _wave := 0
-var slams := 0                 # bị quạt đập vào cột mấy lần (bài kiểm tra đọc)
-var _slide := Vector3.ZERO     # đang bị gió đẩy trượt
-var _blown := false            # lần xòe cánh này đã ăn một nhát gió
-var _wing_told := false
-var _missed := 0               # số lần cánh xòe mà Foxy chưa quạt
-var _wing_hold := 0.0          # vừa hướng dẫn xong: giữ cánh xòe thêm cho kịp quạt
-var _trail_t := 0.0
 var _guide_mark: Node3D
 var wall_rounds := 0           # đã lên tường mấy lần (bài kiểm tra đọc)
 var wall_dodged := 0
@@ -85,7 +65,7 @@ func _init() -> void:
 	model_path = "res://assets/models/enemies/desert/winged_sphinx/winged_sphinx.glb"
 	model_scale = 1.55
 	three_bars = false
-	max_hp = 720.0
+	max_hp = 300.0
 	damage = 14
 	exposed_mult = 1.5
 	attack_range = 13.0
@@ -171,8 +151,6 @@ func _build_attack() -> void:
 func _attack_start() -> void:
 	super()
 	_wave = 0
-	_slide = Vector3.ZERO
-	_blown = false
 
 
 func _attack_update(delta: float) -> Vector3:
@@ -181,15 +159,8 @@ func _attack_update(delta: float) -> Vector3:
 	if _wall > 0:
 		_wall_update(delta)
 		return Vector3.ZERO
-	if _slide != Vector3.ZERO:
-		_state_time -= delta            # đang trượt thì chưa tính giờ sóng sau
-		_slide_update(delta)
-		return Vector3.ZERO
-	if _wing_hold > 0.0 and sail_open():
-		_wing_hold -= delta
-		_state_time -= delta
 	if _wave < WAVES.size():
-		if _state_time < float(WAVES[_wave]) - LOCK and _state_time > (float(WAVES[_wave - 1]) + SAIL.y if _wave > 0 else 0.0):
+		if _state_time < float(WAVES[_wave]) - LOCK:
 			face(_to_player())
 		if _state_time >= WAVES[_wave]:
 			_flap()
@@ -199,103 +170,15 @@ func _attack_update(delta: float) -> Vector3:
 	return Vector3.ZERO
 
 
-# ------------------------------------------------------------------ cánh hứng gió
-
-## Vừa đập sóng xong, hai cánh còn dang rộng: gió Quạt đẩy được nó
-func sail_open() -> bool:
-	if state != State.ATTACK or _wall > 0 or _wave == 0 or _blown:
-		return false
-	var since := _state_time - float(WAVES[_wave - 1])
-	return since >= SAIL.x and since <= SAIL.y
-
-
-func weapon_react(kind: StringName, vel: Vector3, stun_hint := 0.0) -> bool:
-	if _wall > 0:
-		return true
-	if kind == &"fan_push" and active and sail_open():
-		_catch_wind((vel * Vector3(1, 0, 1)).normalized())
-		return true
-	if _slide != Vector3.ZERO:
-		return true
-	return super(kind, vel, stun_hint)
-
-
-func _catch_wind(dir: Vector3) -> void:
-	if dir == Vector3.ZERO:
-		return
-	_blown = true
-	_missed = 0
-	var help := deg_to_rad(AIM_LESSON if _wing_hold > 0.0 else AIM_HELP)
-	_wing_hold = 0.0
-	var best := help
-	var aim := dir
-	for p: Node3D in get_tree().get_nodes_in_group(PILLARS):
-		var to := (p.global_position - global_position) * Vector3(1, 0, 1)
-		if to.length() < SLIDE_FAR + 3.5 and dir.angle_to(to) < best:
-			best = dir.angle_to(to)
-			aim = to.normalized()
-	_slide = aim * SLIDE_SPEED
-	_trail_t = 0.0
-	fx.puff(global_position + Vector3.UP * 0.1, 2.4, aim * 5.0, 0.7, 0.6)
-	Sfx.play_3d(&"fan_wind_wave", global_position, 1.0, 0.05, 1.05)
-	Sfx.play_3d(&"roar_pharaoh", global_position, -7.0, 0.05, 1.5)
-
-
-func _slide_update(delta: float) -> void:
-	velocity.x = _slide.x
-	velocity.z = _slide.z
-	_trail_t -= delta
-	if _trail_t <= 0.0:
-		_trail_t = 0.07
-		fx.puff(global_position + Vector3.UP * 0.05, 1.3, -_slide * 0.12, 0.6, 0.5)
-	for p: Node3D in get_tree().get_nodes_in_group(PILLARS):
-		var to := (p.global_position - global_position) * Vector3(1, 0, 1)
-		if to.length() < scaled_radius() + 1.15 and to.dot(_slide) > 0.0:
-			_slam(to.normalized())
-			return
-	_slide = _slide.move_toward(Vector3.ZERO, SLIDE_BRAKE * delta)
-	var out := (global_position - home) * Vector3(1, 0, 1)
-	if _slide.length() < 2.5 or (out.length() > SLIDE_FAR and out.dot(_slide) > 0.0) or (is_on_wall() and _trail_t < 0.03):
-		_slide_end()
-
-
-## Trượt hụt cột: ghì chân lại, lấy lại đà rồi đánh nốt các sóng còn lại
-func _slide_end() -> void:
-	_slide = Vector3.ZERO
-	_brace_fx(-forward())
-	_state_time = float(WAVES[_wave]) - 0.9 if _wave < WAVES.size() else TIRED_AT - 0.5
-
-
-func _slam(dir: Vector3) -> void:
-	_slide = Vector3.ZERO
-	velocity = Vector3.ZERO
-	slams += 1
-	var at := global_position + dir * scaled_radius() + Vector3.UP * 1.3
-	fx.chips(at, Fx.STONE, 18, 0.2)
-	fx.puff(at - Vector3.UP * 1.1, 2.8, -dir * 2.0, 0.9, 0.6)
-	shake_camera(0.26)
-	Sfx.play_3d(&"hammer_slam", global_position, -1.0, 0.05, 0.95)
-	Sfx.play_3d(&"stone_break", global_position, -1.0, 0.05, 0.72)
-	Sfx.play_3d(&"bell_chime", global_position, -7.0, 0.04, 1.75)
-	exposed_time = SLAM_TIME
-	_open_up()
-	if show_damage_numbers:
-		get_tree().call_group("hud", "pop_text", global_position + Vector3.UP * (scaled_height() + 1.25), "CHOÁNG!", Color(1.0, 0.82, 0.18), 27, true)
-	take_hit(SLAM_DAMAGE, dir)
-
-
-## Quạt trúng lúc cánh đang hứng gió thì không kêu leng keng như trúng giáp
-func damage_multiplier(hit_dir: Vector3) -> float:
-	if player_weapon() == W_FAN and (_slide != Vector3.ZERO or sail_open()):
-		return 0.0
-	return super(hit_dir)
-
-
 # ------------------------------------------------------------------ lên tường bắc thổi sóng
 
 ## Đang ở trên tường hoặc đang bay: không gì chạm được nó
 func on_wall() -> bool:
 	return _wall > 0
+
+
+func weapon_react(kind: StringName, vel: Vector3, stun_hint := 0.0) -> bool:
+	return true if _wall > 0 else super(kind, vel, stun_hint)
 
 
 func uses_gravity() -> bool:
@@ -337,7 +220,6 @@ func _wall_start() -> void:
 	_set_state(State.ATTACK)
 	for w in crests:
 		w.stop()
-	_slide = Vector3.ZERO
 	_wall = 1
 	_wall_t = 0.0
 	_wall_i = 0
@@ -487,9 +369,6 @@ func _exit_tree() -> void:
 
 
 func _flap() -> void:
-	if _wave > 0 and not _blown:
-		_missed += 1
-	_blown = false
 	crests[_wave].launch(global_position, forward())
 	_wave += 1
 	_fired = true
@@ -516,8 +395,6 @@ func _physics_process(delta: float) -> void:
 			dodged += 1
 		if w.live and not _told:
 			_teach(w)
-	if not _wing_told and dodged > 0 and sail_open():
-		_teach_wing()
 
 
 ## Sóng đầu tiên sắp tới chân: game dừng, Destina nhắc một câu – bấm nhảy là Foxy nhảy qua luôn
@@ -534,28 +411,6 @@ func _teach(w: SandCrest) -> void:
 	var to := (f.global_position - w.global_position) * Vector3(1, 0, 1)
 	_guide_mark.global_position = w.global_position + to.normalized() * w.radius + Vector3.UP * 0.4
 	_told = dm.call("guide_now", GUIDE, _guide_mark, 2.0)
-
-
-## Đã nhảy được sóng, cánh nó đang xòe và Foxy tới gần: dừng lại dạy quạt nó vào cột. Bỏ lỡ hai lần thì nhắc dù đứng xa
-func _teach_wing() -> void:
-	var f := _player as Foxy3D
-	if f == null or not f.is_on_floor():
-		return
-	var to := (global_position - f.global_position) * Vector3(1, 0, 1)
-	if to.length() > (3.6 if _missed < 2 else 9.0):
-		return
-	var dm := get_node_or_null("/root/DialogueManager")
-	if dm == null or not dm.call("is_active"):
-		return
-	_guide_mark.global_position = global_position + Vector3.UP * 1.4
-	if not dm.call("guide_now", GUIDE_WING, _guide_mark, 2.8):
-		return
-	_wing_told = true
-	_wing_hold = 2.6
-	if f.current_weapon != Foxy3D.WEAPON_FAN:
-		f.switch_weapon(Foxy3D.WEAPON_FAN)
-	f.velocity = Vector3.ZERO
-	f.face_direction(to.normalized(), true)
 
 
 func sand_back(_dir: Vector3) -> void:
@@ -595,26 +450,20 @@ func _rise_at() -> float:
 	return exposed_time - 0.88
 
 
-## Đập xong thì dang cánh khựng lại hứng gió (rung nhẹ), rồi cụp xuống và giơ lên cho kịp nhát sau
+## Đập xong thì dang cánh ra, cụp xuống rồi giơ lên cho kịp nhát sau
 func _flap_pose() -> float:
-	if _slide != Vector3.ZERO:
-		return SAIL_POSE + 0.05 * sin(Time.get_ticks_msec() * 0.03)
 	var since := _state_time - float(WAVES[_wave - 1]) if _wave > 0 else -float(WAVES[0])
 	var lift := FLAP - (float(WAVES[_wave]) - _state_time) if _wave < WAVES.size() else -1.0
-	if _wave == 0 or lift > 0.30:
+	if _wave == 0 or lift > 0.12:
 		return clampf(lift, 0.12, FLAP)
-	if since < 0.3:
-		return FLAP + maxf(since, 0.0)
-	if since < SAIL.y:
-		return SAIL_POSE + 0.035 * sin(since * 16.0)
-	return minf(SAIL_POSE + (since - SAIL.y) * 2.4, 1.85)
+	return minf(FLAP + maxf(since, 0.0) if since < 0.45 else 1.25 + (since - 0.45) * 1.2, 1.85)
 
 
 func _wall_pose() -> float:
 	if _wall == 1:
 		return 0.72 + 0.44 * sin((_wall_t - RISE.x) * 13.0)          # vỗ cánh
 	if _wall == 3:
-		return SAIL_POSE + 0.06 * sin(_wall_t * 18.0)                 # dang cánh lượn xuống
+		return SPREAD + 0.06 * sin(_wall_t * 18.0)                 # dang cánh lượn xuống
 	var plan: Array = WALL_ROUNDS[wall_rounds - 1]
 	var since := _wall_t - float(plan[_wall_i][0]) if _wall_i > 0 else 9.0
 	var lift := FLAP - (float(plan[_wall_i + 1][0]) - _wall_t) if _wall_i < plan.size() - 1 else -1.0

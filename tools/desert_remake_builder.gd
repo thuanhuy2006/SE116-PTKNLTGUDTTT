@@ -282,8 +282,7 @@ const PROPS_4 := [
 	["dead_tree", 114.4, 85.2, 40, 1.15, 0.05, 0, 0],
 ]
 ## khu 6: sân đền tròn cũ của Nhân Sư. Điểm nhấn = cổng đền sụp ngay sau lưng nó (phía bắc, luôn trong khung hình lúc đánh); hai tượng canh lối
-## vào; hàng cột vòng quanh còn bốn cây đứng (bắc cao, nam gãy thấp khỏi che Foxy), hai cây đã đổ ra ngoài. Bốn cột + mặt cổng (`GATE_HITS`) là chỗ
-## quạt Nhân Sư đập vào thì khuỵu: người chơi vào từ phía nam nên nhát quạt đầu thường hất nó về bắc, trúng cổng
+## vào; hàng cột vòng quanh còn bốn cây đứng (bắc cao, nam gãy thấp khỏi che Foxy), hai cây đã đổ ra ngoài. Cột chỉ là cảnh
 const PROPS_6 := [
 	["court_floor", 196.0, 29.6, 0, 1.0, 0.0, 0, 0],
 	["court_gate", 196.0, 20.4, 0, 1.0, 0.0, 0, 0],
@@ -309,7 +308,6 @@ const PROPS_6 := [
 const COURT_6 := Vector2(196.0, 29.6)
 ## bệ trên đỉnh tường bắc: Nhân Sư bay lên đây thổi sóng cát [x, cao, z]
 const PERCH_6 := Vector3(196.0, 5.93, 20.05)
-const GATE_HITS := [Vector2(193.2, 21.0), Vector2(196.0, 21.0), Vector2(198.8, 21.0)]
 ## hai dải cờ cũ trên mặt cổng (điểm màu của sân), dây thừng: [mesh, x, cao, z, quay, cỡ]
 const TATTERS_6 := [["court_banner_l", 192.5, 5.1, 21.50, 0, 1.0], ["court_banner_l", 199.5, 5.1, 21.50, 0, 1.0], ["rope_mess", 190.6, 0.03, 36.4, 200, 1.0], ["rope_mess", 201.8, 0.03, 23.9, 30, 0.8]]
 ## đồ trong khu hầm cuối B (tọa độ thế giới)
@@ -1283,13 +1281,9 @@ func _build_props() -> void:
 	var g6 := _group(g, "Khu6")
 	for i in PROPS_6.size():
 		var n6 := _put(g6, PROPS_6[i], i)
-		if PROPS_6[i][0] in ["court_column_a", "court_column_b"] and Vector2(PROPS_6[i][1], PROPS_6[i][2]).distance_to(COURT_6) < 13.0:
-			n6.add_to_group("wing_pillar", true)
-		elif PROPS_6[i][0] == "pyramid_sphinx":              # tượng canh lối vào: cùng màu đá với sân
+		if PROPS_6[i][0] == "pyramid_sphinx":              # tượng canh lối vào: cùng màu đá với sân
 			_root.set_editable_instance(n6, true)
 			(n6.get_node("Visual") as MeshInstance3D).material_override = load(KIT + "court_statue_material.tres")
-	for i in GATE_HITS.size():
-		_mark(g6, "MatCong_%d" % (i + 1), GATE_HITS[i]).add_to_group("wing_pillar", true)
 	var perch := Marker3D.new()
 	perch.name = "BeTuongBac"
 	perch.position = PERCH_6

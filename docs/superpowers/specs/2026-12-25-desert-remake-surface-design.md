@@ -231,21 +231,16 @@ Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai
   Nền tròn bán kính 10 m có viền đá; bệ tròn thấp giữa sân là chỗ Nhân Sư đứng. **Điểm nhấn:** tường đền cao 5,9 m chắn bão ở đầu bắc, treo hai dải cờ
   ngọc lam, mặt trên phẳng cho Nhân Sư bay lên. Hai tượng Nhân Sư nằm canh lối vào. Bốn cột đứng và hai cột đổ nằm **ngoài** vành sân
   (người dùng: cột trong sân nhìn vướng). Trong vòng đánh không đặt đồ trang trí.
-- **Tinh anh thứ hai – Nhân Sư** (`DesertSandSphinx`): tập **né bằng nhảy**, rồi **phản công vào cánh**. Mỗi lượt đập cánh ra ba sóng cát
-  hình quạt nhỏ nhắm vào Foxy, từng sóng một, cách nhau 2,4 s → tự khuỵu 3,6 s → gượng dậy, lặp lại. Chỉ lúc khuỵu mới mất máu, vũ khí gì cũng được; ngoài lúc đó thân nó
-  chặn mọi đòn. Thanh máu thường trên đầu, 720 máu, sóng trúng mất 14.
+- **Tinh anh thứ hai – Nhân Sư** (`DesertSandSphinx`): tập **né bằng nhảy**. Mỗi lượt đập cánh ra ba sóng cát
+  hình quạt nhỏ nhắm vào Foxy, từng sóng một, cách nhau 1,8 s → tự khuỵu 3,6 s → gượng dậy, lặp lại. Chỉ lúc khuỵu mới mất máu, vũ khí gì cũng được; ngoài lúc đó thân nó
+  chặn mọi đòn. Thanh máu thường trên đầu, 300 máu, sóng trúng mất 14. (Cân lại 31/12 vì người dùng thấy "hơi trâu": với 720 máu, tay trung bình dùng Quạt phải đánh 9 lượt khuỵu, ~106 giây.)
 - **Bay lên tường (người dùng yêu cầu 31/12):** hai lần cả trận, lúc máu còn 2/3 và 1/3 (đánh mạnh mấy cũng dừng đúng mốc). Nó bay lên tường bắc,
   miễn sát thương, thổi **3 lần** xuống sân. Lần đầu mỗi lần thổi **1 tia**, lần sau **2 tia cùng một lúc**, mỗi cánh một tia, từ hai bên tường chụm vào. Tia nào cũng nhắm vào
   chỗ Foxy đang đứng lúc thổi: nhảy qua hoặc bước sang bên. Hết thì đáp xuống giữa sân, thở dốc 4,4 s. Trong lúc này camera lùi ra, nhìn cố định vào sân
   (`Foxy3D.camera_watch`). Số liệu: `WALL_ROUNDS` trong `desert_sand_sphinx.gd`.
-- **Cánh như cánh buồm (phản công, người dùng chọn 31/12):** đập xong mỗi sóng, hai cánh còn xòe khựng ~1,5 s. Chỉ lúc này Quạt mới đẩy được nó:
-  nó trượt dài, trúng **cột đá** thì khuỵu ngay 6 s, bỏ các sóng còn lại. Hụt cột thì nó ghì lại rồi đánh nốt. Cùng bài với khu 1
-  (quạt quái vào vật cản thì choáng). Không dùng Quạt vẫn hạ được, chỉ lâu hơn.
-- **Chỗ quạt nó đập vào:** bốn cột và mặt tường bắc (group `wing_pillar`), cách 9–11 m. Người chơi vào từ phía nam nên nhát quạt đầu thường hất nó về bắc,
-  trúng cổng; phía nam chừa lối vào. Hướng quạt lệch ≤ 10° thì tự bẻ vào.
+- **Đã bỏ (31/12):** quạt Nhân Sư đập vào cột đá cho khuỵu, cùng câu hướng dẫn của nó – người dùng thấy "không cần thiết". Quạt không đẩy được nó. Bốn cột giờ chỉ là cảnh.
 - **Model:** `build_remake_kit.py` (`court_*`, `statue_plinth`) → `tools/build_desert_court_props.gd`.
-- **Hướng dẫn (Destina, mỗi câu một lần):** sóng đầu tiên tới gần → "Bấm Space nhảy qua sóng cát!"; lần đầu tới gần lúc cánh xòe →
-  "Bấm chuột trái quạt nó vào cột đá!" (tự cầm Quạt, đứng góc nào quạt cũng trúng một cột).
+- **Hướng dẫn (Destina, mỗi câu một lần):** sóng đầu tiên tới gần → "Bấm Space nhảy qua sóng cát!".
 - **Hạ xong:** bão tan hẳn, lộ đường ra phía tây; rương bạc mở được (10 Ngọc). Đã bỏ trụ cát tạm đưa về khu 5. Khu 7 chưa dựng nên cuối khe núi có tấm bia báo tạm (`BiaTam_HetDuong`).
 - **Đã bàn và bỏ (31/12):** ba bài né (sóng, bổ nhào, Quang Pháo sau trụ đá), ném khối cát để quạt phản, thanh máu boss – người dùng muốn đơn giản;
   cột nứt đổ đè, đụn cát lóa mắt, hố cát trước bệ, rũ từng cánh, vải quấn cánh, cánh làm khiên, bay rồi quạt rơi.
