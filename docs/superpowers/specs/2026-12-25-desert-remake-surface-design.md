@@ -112,7 +112,7 @@ cột cát, đáp xuống đống cát, không có thông báo.
 | 5 | Quái có khiên: quạt đập vào tường cho choáng rồi mới đánh | Khu 4 (hầm dài) | 3 |
 | 6 | (bỏ 29/12) Bão chặn trên thì đi bên dưới – khu 5 đổi thành đoạn nhảy đá giải trí | – | – |
 | 7 | Quạt quái rơi khỏi mái; canh nhịp sóng cát của Nhân Sư rồi nhảy | B. Phố mái nhà | 5 |
-| 8 | Không có luật mới: tự đọc dấu hiệu, tự chọn cách | Khu 6 | Tất cả |
+| 8 | Nhảy né từng sóng cát, chờ quái khuỵu rồi mới đánh | Khu 6 | 7 |
 
 Ba màn: **cát là cửa** (1–2) → **cát là công cụ** (3–5) → **cát và bão** (6–8).
 
@@ -219,33 +219,31 @@ Trên gờ +12 m, từ chỗ trụ cát cuối hầm khu 4 đưa lên (108; 85,6
 - **Tạm:** khu sau chưa dựng nên trụ cát đưa về bờ khu 5.
 - **Code:** `Rooftop`, `SandSea`, `SandFalls` (`components/desert/`); hình nhà `ruin()` / `ruin_crack()`, vách cát tràn `fall_cliff()` trong `build_remake_kit.py` + `desert_ruin.gdshader`; bố cục `SEAS_B`, `SPURS_B`, `CAVES_B`, `ROOFS_B`, `FALLS_B` trong builder. Kiểm tra: `desert_remake_autotest.gd -- mai`, `-- mai2`.
 
-### Khu 6. Thung lũng bão – bài 8 (bài thi) + CỔNG KHÓA
-Bão 96 × 66 m; khoảng lặng 1 (63; 46), 2 (27; 43,5), 3 (48; 17)
-- **Cảnh:** biển bão, ba khoảng lặng như ba hòn đảo. Khoảng lặng 1 ở giữa là chỗ người chơi lên từ phố ngầm.
-- **Cổng:** giếng cổ giữa Khoảng lặng 1 (lối xuống C) bị **hai dòng cát** từ Khoảng lặng 2 và 3 đổ về lấp kín, chỉ hở vành đá.
-  Nhìn hai dòng cát là biết phải lần ngược tới đâu, không cần chữ hay bộ đếm.
-- **Mở cổng:** ở đầu mỗi dòng có một **hố bị bịt**. Thông hố thì cát đổ ngược về đó, dòng rút khỏi giếng, lớp cát trên giếng vơi một nửa.
-  Thông cả hai → giếng lộ hẳn, camera lia về giếng. Hố đã thông thì thông luôn. Thứ tự hai nhánh tùy người chơi.
-- **Nhánh Khoảng lặng 2 – leo:** hố bị bịt nằm trên bậc 4 m, dưới chân bậc có hố thường. Thổi hố dưới để bay lên, rồi thổi hố trên cho thông. Có rương. Không quái.
-- **Nhánh Khoảng lặng 3 – đánh:** hố bị bịt vì **Miệng Cồn Cát chui vào làm tổ**, có 3 Bọ hung canh. Hạ Miệng Cồn Cát thì hố thông. Không chạy ngang qua được trận này.
-- **Đi lại:** các khoảng lặng nối nhau bằng giếng, đi hai chiều, mỗi lần chui ~1,5 s. Giếng nối 2 ↔ 3 để không phải quay lại giữa chừng.
-- **Đã hiểu khi:** tự lần theo dòng cát tới cả hai nhánh mà không thử băng qua bão.
+### Khu 6. Sân Nhân Sư – bài 8 (đã dựng, 31/12)
+Tâm sân (196; 30), nằm ở mức 0, tách hẳn khu 3 và khu 5. Vào bằng trụ cát cuối mái đền: đáp ở (196; 51) cạnh trụ hồi sinh, đường lát đá dẫn lên bắc.
+Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai đã bỏ).
+- **Cảnh:** khoảng lặng ~25 × 22 m giữa **mắt bão** (`SandStormZone.eye`), chạy ra hướng nào cũng bị gió đẩy về, không mất máu. Sân trống, lát đá cổ;
+  vòng cột đổ quanh rìa, tượng và mảng tường chìm trong bão.
+- **Tinh anh thứ hai – Nhân Sư** (`DesertSandSphinx`): chỉ MỘT chiêu, để tập **né bằng nhảy**. Mỗi lượt đập cánh ra ba sóng cát, từng sóng một,
+  cách nhau 1,5 s → khuỵu xuống 4,5 s, lúc này đánh vũ khí gì cũng mất máu → gượng dậy, lặp lại. Đang đánh thì thân nó chặn mọi đòn.
+  Không cần Quạt (Quạt đã là bài của Thú đội sọ). Thanh máu thường trên đầu, 720 máu, sóng trúng mất 14.
+- **Hướng dẫn:** sóng đầu tiên tới gần thì game dừng, Destina nhắc "Bấm Space nhảy qua sóng cát!", một lần duy nhất.
+- **Hạ xong:** bão tan hẳn, rương bạc mở được (10 Ngọc), mở rương thì trụ cát mọc. Khu 7 chưa dựng nên trụ cát này tạm đưa về bờ khu 5.
+- **Đã bàn và bỏ (31/12):** ba bài né (sóng, bổ nhào, Quang Pháo sau trụ đá), ném khối cát để quạt phản, thanh máu boss – người dùng muốn đơn giản.
 
 ### C. Hầm trú bão – đã bỏ (30/12)
-B là khu hầm cuối. Khu 6 (dựa vào dòng cát và hầm C) phải viết lại hoặc bỏ, người dùng chưa quyết.
+B là khu hầm cuối.
 
-### Khu 7. Sân Kim Tự Tháp
-(114; 28), 28 × 28 m, bão vây quanh. Miniboss do người dùng thiết kế. Hạ xong bão cả map tan, lộ giếng xuống lăng mộ và **không lên lại**.
+### Khu 7. Đoạn đường lên Kim Tự Tháp (chưa dựng)
+Từ khu 6 đi thêm một đoạn rồi tới cửa vào phòng boss Pharaoh. Bản vẽ đã gửi 31/12, chưa làm.
 
 # Đường chính và lối phụ
-**Đường chính:** 1 → A → 2 → 3 → 4 → 5 → B → 6 (lặng 1 → **cả hai nhánh** lặng 2 và lặng 3 → về lặng 1) → C → 7. Nhận ra bằng **đường lát đá** và giếng có vành đá nằm ngay cuối đường.
+**Đường chính:** 1 → A → 2 → 3 → 4 → 5 → B → 6 → 7. Nhận ra bằng **đường lát đá** và giếng có vành đá nằm ngay cuối đường.
 **Lối phụ chỉ cộng thêm, không bao giờ thay thế.** Không lát đá, có rương, nhập lại đường chính **trước bài học kế tiếp** và **không ngắn hơn**
 đường chính. Mỗi khi thêm lối phụ phải kiểm tra: rẽ vào đó có mất bài học hay trận đánh nào của đường chính không?
 1. Bãi xương → Hẻm xương → Chân vách.
-2. Phố cát chảy, cửa tây → lên thẳng Khoảng lặng 2: chỉ đổi thứ tự hai nhánh, cổng vẫn cần cả hai.
 
-**Vì sao chỉ một cổng, đặt ở khu 6:** nửa đầu map đang dạy từng luật nên cần đúng thứ tự. Tới khu 6 người chơi đã học đủ, lúc đó mới giao hai
-nhánh cho tự xoay xở. Khu 1 cũng là một dạng khóa: phải hạ hết quái thì cát mới lún.
+**Không còn cổng khóa:** Thung lũng bão (khu 6 cũ) đã bỏ 31/12.
 
 # Phần 4 – Cảm giác thành tựu
 Phần thưởng chính là **làm được điều vừa nãy còn không làm được**, kèm một cảnh đáng nhìn ở cuối mỗi khu:

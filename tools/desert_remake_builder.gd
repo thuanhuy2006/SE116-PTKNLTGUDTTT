@@ -18,7 +18,7 @@ const FOE := "res://entities/enemies/desert/"
 # ---------------------------------------------------------------- mặt đất (x đông, z nam, mét)
 const FS := 0.5
 const X0 := -46.0
-const X1 := 224.0
+const X1 := 232.0
 const DECOR_X1 := 216.0          # vùng rải cây đá (đổi số này là cây đá cả map xếp lại)
 ## Khu 2, 3 dời sang đông thành vùng riêng (26/12): khu 1 và khu 2 không nối nhau, mỗi bên một vùng bão. Đông của SEAM là phần đã dời
 const DX := 64.0
@@ -39,7 +39,18 @@ const AREAS := [
 	["K5", 107.0, 83.4, 10.0, 7.6],         # khu 5 (+12 m): trụ cát cuối hầm đưa lên đây, bên phải đuôi dưới chữ C – cú nhảy đầu là nhảy ngang sang trái
 	["K5_Ruong", 66.4, 63.0, 6.2, 4.8],     # khu đất khoét vào vách tây: đặt rương nhánh phụ, sang bằng hai bậc nhỏ rồi nhảy ngược lại
 	["K5_Bo", 109.5, 52.6, 9.0, 6.4],       # bờ bên kia, đầu trên bên phải của chữ C: có giếng xuống khu phố ngầm
+	["K6_Vao", 196.0, 52.6, 6.6, 5.0],      # khu 6: trụ cát mái đền đưa lên đây, đi lên bắc là sân Nhân Sư
 ]
+## Bãi chữ nhật bo góc: [tên, x, z, nửa rộng x, nửa rộng z, bán kính góc]
+const BOXES := [["K6", 196.0, 25.6, 21.5, 16.4, 9.0]]      # khu 6: sân (mắt bão) + vành bão vây quanh
+## Khu 6 (31/12): sân đánh Nhân Sư nằm trong mắt bão. Sân trống: chỉ có vòng cột đá đổ ở rìa (bị khối cát hất vào là choáng, như vách phòng tinh anh 1)
+const K6 := Vector2(196.0, 30.0)
+const EYE_6 := Vector2(12.6, 11.0)
+const LANE_6 := 7.5
+const STORM_6 := [196.0, 25.0, 58.0, 58.0, WIND]
+const SPHINX_6 := Vector2(196.0, 28.6)
+const CHEST_6 := Vector2(199.4, 21.4)
+const OUT_6 := Vector2(193.0, 22.0)
 ## [x0, z0, x1, z1, nửa bề rộng]
 const PATHS := [
 	# khu 5: lòng vực kéo dài lên bắc quá tầm nhìn (bão từ đó đổ về) và xuống nam qua phía tây bãi đáp
@@ -56,6 +67,7 @@ const PATHS := [
 	# mặt vách giữa các tầng rộng ~15 m
 	[191.0, 135.0, 191.0, 121.0, 7.5],
 	[189.0, 117.0, 186.5, 103.0, 7.5],
+	[196.0, 38.0, 196.0, 52.0, 4.8],
 ]
 ## Vách tầng khu 3: đất phía bắc đường z = … cao thêm TIER_H m (đường hơi lượn). Nhảy ~3 m nên không tới, phải nhờ lốc cát có sẵn ở chân mỗi bậc
 const TIERS := [128.4, 110.4]
@@ -249,6 +261,16 @@ const PROPS_4 := [
 	["desert_waymarker_banner", 102.2, 50.2, 10, 1.1, 0.0, 0, -4],      # bờ bên kia
 	["dead_tree", 114.4, 85.2, 40, 1.15, 0.05, 0, 0],
 ]
+## khu 6: vòng cột cổ đổ nát quanh rìa sân (phía bắc cao, phía nam chìm gần hết cho khỏi che), vài mảng tường và tượng chìm trong vành bão
+const PROPS_6 := [
+	["ruin_pillar", 187.4, 21.6, 10, 1.15, 0.2, 0, 4], ["ruin_pillar", 205.2, 21.8, 60, 1.15, 0.7, -5, -5],
+	["ruin_pillar", 183.6, 28.4, 40, 1.1, 1.0, 0, 9], ["ruin_pillar", 208.6, 28.8, 0, 1.1, 0.4, 0, -4],
+	["ruin_pillar", 186.0, 36.6, 70, 1.05, 1.9, 6, 6], ["ruin_pillar", 206.4, 36.8, 20, 1.05, 2.1, -4, -8],
+	["desert_waymarker_banner", 190.8, 46.8, 8, 1.1, 0.0, 0, 4], ["desert_waymarker_banner", 201.2, 46.8, -10, 1.1, 0.0, 0, -5],
+	["arena_wall_straight_ew", 190.0, 14.8, 6, 1.0, 1.2, 0, 3], ["arena_wall_broken_corner", 182.6, 16.0, 0, 1.0, 1.4, 0, 0],
+	["arena_wall_straight_ew", 203.0, 14.4, -5, 1.0, 1.5, 0, -4], ["desert_anubis_statue", 210.4, 17.4, -30, 1.15, 0.5, 0, 6],
+	["sandstone_boulder", 179.4, 34.0, 20, 1.1, 0.3, 0, 0], ["sandstone_boulder", 212.4, 34.6, 80, 1.0, 0.3, 0, 0],
+]
 ## đồ trong khu hầm cuối B (tọa độ thế giới)
 const PROPS_B := [
 	# mỗi khoang hai cụm ở hốc tường, đồ to nhỏ dựa vào nhau, chìm nghiêng trong cát
@@ -396,6 +418,9 @@ func edge(p: Vector2, rough := true) -> float:
 	var d := INF
 	for a in AREAS:
 		d = _smin(d, _sd_ellipse(p, Vector2(a[1], a[2]), Vector2(a[3], a[4])), 2.5)
+	for b in BOXES:
+		var o := (p - Vector2(b[1], b[2])).abs() - Vector2(b[3], b[4]) + Vector2.ONE * float(b[5])
+		d = _smin(d, Vector2(maxf(o.x, 0.0), maxf(o.y, 0.0)).length() + minf(maxf(o.x, o.y), 0.0) - float(b[5]), 2.5)
 	for s in PATHS:
 		d = _smin(d, _sd_seg(p, Vector2(s[0], s[1]), Vector2(s[2], s[3]), s[4]), 2.5)
 	var q := _local(p)
@@ -449,6 +474,13 @@ func height(p: Vector2) -> float:
 	return y
 
 
+## Cách mép mắt bão khu 6 bao nhiêu mét (âm = trong sân / lối vào) – cùng công thức `SandStormZone.eye_out`
+static func eye6(p: Vector2, with_lane := true) -> float:
+	var q := p - K6
+	var d := ((q / EYE_6).length() - 1.0) * minf(EYE_6.x, EYE_6.y)
+	return minf(d, absf(q.x) - LANE_6) if with_lane and q.y > 0.0 else d
+
+
 ## Mép vách tầng `i` tại hoành độ x
 func tier_line(i: int, x: float) -> float:
 	return TIERS[i] + _noise.get_noise_2d(_local(Vector2(x, 0.0)).x * 1.4, 300.0 + i * 70.0) * 1.7
@@ -460,7 +492,8 @@ func tier(p: Vector2) -> float:
 	for i in TIERS.size():
 		var l := tier_line(i, p.x)
 		y += TIER_H * smoothstep(l + 0.35, l - 0.35, p.y)
-	return y + TIER_H * smoothstep(tier_w(p.x) + 0.35, tier_w(p.x) - 0.35, p.y) * smoothstep(TIER_W_X + 1.5, TIER_W_X - 1.5, p.x)
+	y += TIER_H * smoothstep(tier_w(p.x) + 0.35, tier_w(p.x) - 0.35, p.y) * smoothstep(TIER_W_X + 1.5, TIER_W_X - 1.5, p.x)
+	return y * (1.0 - smoothstep(157.0, 162.0, p.x) * smoothstep(76.5, 73.0, p.y))        # khu 6 nằm ở mức 0
 
 
 func tier_w(x: float) -> float:
@@ -516,6 +549,8 @@ func _build_ground() -> void:
 				var q: float = p.distance_to(m[0]) / m[1]
 				if q < 1.0:
 					y += m[2] * (1.0 - q * q) * (1.0 - q * q)
+			if p.x > 160.0 and p.y < 66.0:
+				y = lerpf(0.0, y, maxf(smoothstep(0.0, 3.0, eye6(p, false)), smoothstep(-0.8, 0.4, d)))      # sân Nhân Sư phẳng hẳn
 			# bãi lún khu 1: phẳng tuyệt đối quanh mép tấm cát, bên dưới khoét phễu + lòng giếng
 			var s := (p - SINK) / SINK_R
 			var rho := s.length()
@@ -567,6 +602,9 @@ func _build_ground() -> void:
 			pave = maxf(pave, smoothstep(2.0, 0.7, _sd_seg(p, Vector2(96, 168), Vector2(136, 168), 0.0) + 1.8 * n) * 0.8)
 			pave = maxf(pave, smoothstep(1.9, 0.7, _sd_seg(p, Vector2(-13, 169.8), Vector2(-3, 166.4), 0.0) + 1.7 * n) * 0.8)
 			pave = maxf(pave, smoothstep(1.9, 0.7, _sd_seg(p, Vector2(-3, 166.4), Vector2(11.5, 167.6), 0.0) + 1.7 * n) * 0.8)
+			if p.x > 160.0 and p.y < 66.0:              # sân cổ: đá lát còn sót từng mảng, dày ở giữa; đường lát từ chỗ đáp vào sân
+				pave = maxf(pave, smoothstep(0.92, 0.60, (p - K6).length() / 11.6 + 0.34 * n) * 0.9)
+				pave = maxf(pave, smoothstep(2.6, 1.0, _sd_seg(p, Vector2(196.0, 53.4), Vector2(196.0, 38.0), 0.0) + 1.6 * n) * 0.85)
 			pave *= smoothstep(1.12, 1.42, rho + 0.25 * n)      # bãi sập khu 1: toàn cát, đường lát dừng ở mép bãi
 			for pit in PITS:
 				var r := p.distance_to(Vector2(pit[1], pit[2]))
@@ -605,6 +643,8 @@ const VISIBILITY := preload("res://tools/mountain_visibility.gd")
 func _reachable(p: Vector2) -> bool:
 	if p.x < 150.0 and p.y < 124.0 and gorge(p) > 0.5:
 		return p.y > 37.0 and p.y < 96.0        # trên vực: chỉ tính chỗ còn nhảy / bị thổi văng tới được
+	if p.x > 160.0 and p.y < 43.0 and eye6(p) > 6.0:
+		return false                            # khu 6: vào vành bão vài mét là bị thổi trở lại sân
 	return p.y < 124.0 or p.x < STORM_REACH["K1"] or p.x > STORM_REACH["K2"]
 
 
@@ -757,7 +797,7 @@ func _kept(p: Vector2) -> bool:
 
 func _mounds() -> Array:
 	var out := []
-	for set_ in [PROPS_1, PROPS_2, PROPS_3, PROPS_4]:
+	for set_ in [PROPS_1, PROPS_2, PROPS_3, PROPS_4, PROPS_6]:
 		for p in set_:
 			if float(p[5]) >= 0.25 and p[0] != "giant_ribcage":
 				out.append([Vector2(p[1], p[2]) + Vector2(0.5, 0.4), 2.7, minf(float(p[5]) * 0.7, 0.75)])
@@ -1145,6 +1185,9 @@ func _build_props() -> void:
 	var g4 := _group(g, "Khu4")
 	for i in PROPS_4.size():
 		_put(g4, PROPS_4[i], i)
+	var g6 := _group(g, "Khu6")
+	for i in PROPS_6.size():
+		_put(g6, PROPS_6[i], i)
 	var ga := _group(g, "PhoNgam_A")
 	for i in PROPS_A.size():
 		_put(ga, PROPS_A[i], i, A0)
@@ -1405,13 +1448,15 @@ func _build_gameplay() -> void:
 	box4.set("locked_hint", "Hạ Thú đội sọ trước đã!")
 	lift4.set("chest", lift4.get_path_to(box4))
 	_build_khu5(g)
+	_build_khu6(g)
 
 	# --- điểm hồi sinh
 	var cps := _group(g, "Checkpoints")
 	for c in [["Checkpoint_1", -19.6, 172.4], ["Checkpoint_A", 292.4, 165.8], ["Checkpoint_2", 144.4, 174.0],
 			["Checkpoint_3", 195.8, 141.0], ["Checkpoint_3c", 183.8, 106.2], ["Checkpoint_4b", 349.4, 75.7],
 			["Checkpoint_5", 103.6, 87.2], ["Checkpoint_5b", 105.6, 49.5], ["Checkpoint_B", 288.0, 18.4], ["Checkpoint_B2", 312.4, 25.8],
-			["Checkpoint_B3", 360.2, 21.2], ["Checkpoint_B4", 403.4, 24.0]]:
+			["Checkpoint_B3", 360.2, 21.2], ["Checkpoint_B4", 403.4, 24.0],
+			["Checkpoint_6", 191.8, 51.4]]:
 		var n := (load("res://assets/models/checkpoint/checkpoint.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		n.name = c[0]
 		n.position = Vector3(c[1], ground(c[1], c[2]), c[2])
@@ -1652,9 +1697,9 @@ func _build_pho_b(g: Node3D) -> Marker3D:
 	var box := _chest(pb, "Ruong", "silver", Vector2(432.8, 13.0), 8, 0.0)
 	var src: Array[NodePath] = [box.get_path_to(arena)]
 	box.set("unlock_sources", src)
-	# khu sau chưa dựng: trụ cát tạm đưa về bờ cạnh giếng khu 5
-	var out := _mark(pb, "TroiLen_Tam", Vector2(107.6, 53.0))
-	var land := _mark(pb, "ChoDap_Tam", Vector2(105.4, 51.6), 0.05)
+	# trụ cát đưa lên mặt đất: lối vào sân Nhân Sư (khu 6)
+	var out := _mark(pb, "TroiLen_K6", Vector2(198.6, 53.8))
+	var land := _mark(pb, "ChoDap_K6", Vector2(196.0, 51.0), 0.05)
 	var lift := Node3D.new()
 	lift.name = "Loc"
 	lift.set_script(load("res://components/desert/sand_vortex.gd"))
@@ -1663,8 +1708,42 @@ func _build_pho_b(g: Node3D) -> Marker3D:
 	lift.set("target", lift.get_path_to(out))
 	lift.set("target_land", lift.get_path_to(land))
 	lift.set("chest", lift.get_path_to(box))
-	lift.set("arrive_text", "Khu tiếp theo chưa dựng, bạn được đưa về bờ khu 5")
 	return drop
+
+
+## Khu 6: mắt bão có Nhân Sư, đánh như Thú đội sọ. Hạ xong bão tan → rương → trụ cát (tạm đưa về bờ khu 5: khu 7 chưa dựng)
+func _build_khu6(g: Node) -> void:
+	var k := _group(g, "Khu6")
+	var storm := _storm(k, "BaoVay", STORM_6, 3.0)
+	storm.eye = EYE_6
+	storm.eye_at = K6 - Vector2(STORM_6[0], STORM_6[1])
+	storm.lane = LANE_6
+	storm.max_depth = 6.0
+	storm.calm_time = 0.8
+	storm.warn_time = 1.2
+	storm.blow_damage = 0
+	storm.grains = 1000
+	_foe(k, "desert_sand_sphinx", "NhanSu", SPHINX_6.x, SPHINX_6.y, true)
+	var clear := Node.new()
+	clear.name = "HaNhanSu"
+	clear.set_script(load("res://components/desert/foe_down_source.gd"))
+	_add(k, clear)
+	var foes: Array[NodePath] = [clear.get_path_to(k.get_node("NhanSu"))]
+	clear.set("foes", foes)
+	storm.calm_source = storm.get_path_to(clear)
+	var box := _chest(k, "Ruong", "silver", CHEST_6, 10, -12.0)
+	var src: Array[NodePath] = [box.get_path_to(clear)]
+	box.set("unlock_sources", src)
+	box.set("locked_hint", "Hạ Nhân Sư trước đã!")
+	var lift := Node3D.new()
+	lift.name = "Loc_Tam"
+	lift.set_script(load("res://components/desert/sand_vortex.gd"))
+	lift.position = Vector3(OUT_6.x, 0.0, OUT_6.y)
+	_add(k, lift)
+	lift.set("target", lift.get_path_to(_mark(k, "TroiLen_Tam", Vector2(107.6, 53.0))))
+	lift.set("target_land", lift.get_path_to(_mark(k, "ChoDap_Tam", Vector2(105.4, 51.6), 0.05)))
+	lift.set("chest", lift.get_path_to(box))
+	lift.set("arrive_text", "Khu tiếp theo chưa dựng, bạn được đưa về bờ khu 5")
 
 
 ## Chỉ để test trong editor: bắt đầu ở khu bất kỳ (Inspector `start_at` của node DebugStart) + danh sách khu của bảng F1
@@ -1692,6 +1771,7 @@ func _build_debug_start() -> void:
 		["B Dòng cát tràn đầu tiên", "Checkpoint_B2"],
 		["B Ba làn sóng cát", "Checkpoint_B3"],
 		["B Hang nghỉ trước mái đền", "Checkpoint_B4"],
+		["6 Sân Nhân Sư (tinh anh thứ hai)", "Checkpoint_6"],
 	]
 	_add(_root, d)
 
@@ -1744,7 +1824,7 @@ func _build_decor() -> void:
 	var parts := {}
 	var xfs := {}
 	var busy: Array[Vector2] = []
-	for set_ in [PROPS_1, PROPS_2, PROPS_3, PROPS_4]:
+	for set_ in [PROPS_1, PROPS_2, PROPS_3, PROPS_4, PROPS_6]:
 		for p in set_:
 			busy.append(Vector2(p[1], p[2]))
 	for v in CACTI_1:
@@ -1766,8 +1846,11 @@ func _build_decor() -> void:
 		["edge_saguaro_b", 46, 0.9, 7.0, 0.62, 0.86],
 		["cactus_cluster", 34, 0.0, 9.0, 0.7, 1.1],
 	]
-	for zone in 2:
+	busy.append_array([CHEST_6, Vector2(198.6, 53.8), Vector2(196.0, 51.0), Vector2(191.8, 51.4), OUT_6])
+	for zone in 3:
 		_scatter_zone = zone
+		if zone == 2:
+			_rng.seed = 606
 		if zone == 1:
 			_rng.seed = 505
 		_scatter(kinds, xfs, parts, busy)
@@ -1812,6 +1895,7 @@ func _build_decor() -> void:
 
 ## Khu 5 (góc tây bắc) rải riêng bằng dãy số riêng: sửa bố cục khu 5 thì cây đá các khu khác không bị xếp lại
 const DECOR_5 := Rect2(-10.0, -6.0, 156.0, 118.0)
+const DECOR_6 := Rect2(160.0, -10.0, 64.0, 83.0)      # khu 6 cũng rải riêng
 const DECOR_Z0 := 40.0
 var _scatter_zone := 0
 
@@ -1820,11 +1904,13 @@ var _scatter_zone := 0
 func _any_spot() -> Vector2:
 	if _scatter_zone == 1:
 		return Vector2(_rng.randf_range(55.0, 144.0), _rng.randf_range(DECOR_5.position.y, 100.0))
+	if _scatter_zone == 2:
+		return Vector2(_rng.randf_range(DECOR_6.position.x, X1 - 2), _rng.randf_range(DECOR_6.position.y, DECOR_6.end.y))
 	return Vector2(_rng.randf_range(X0 + 2, DECOR_X1 - 2), _rng.randf_range(DECOR_Z0 + 2, Z1 - 2))
 
 
 func _scatter_count(n: int) -> int:
-	return ceili(n * 0.22) if _scatter_zone == 1 else n
+	return ceili(n * [1.0, 0.22, 0.2][_scatter_zone])
 
 
 func _scatter(kinds: Array, xfs: Dictionary, parts: Dictionary, busy: Array[Vector2]) -> void:
@@ -1838,10 +1924,10 @@ func _scatter(kinds: Array, xfs: Dictionary, parts: Dictionary, busy: Array[Vect
 			if got >= _scatter_count(kd[1]):
 				break
 			var p := _any_spot()
-			if _scatter_zone == 0 and DECOR_5.has_point(p):
+			if _scatter_zone == 0 and (DECOR_5.has_point(p) or DECOR_6.has_point(p)):
 				continue
 			var d := edge(p)
-			if d < kd[2] or d > kd[3] or d < 0.0 and (_in_storm(p, STORM_1) or _in_storm(p, STORM_K2) or gorge(p) > 0.0):
+			if d < kd[2] or d > kd[3] or d < 0.0 and (_scatter_zone == 2 and p.y < 43.0 and d < -1.5 or _in_storm(p, STORM_1) or _in_storm(p, STORM_K2) or gorge(p) > 0.0):
 				continue
 			if p.x < SEAM and p.y > 124.0 and _rng.randf() < (0.7 if d < 0.6 else 0.4):      # khu 1 thoáng: bớt cỏ, đá, bụi
 				continue
@@ -1890,7 +1976,7 @@ func _edge_clusters(xfs: Dictionary, parts: Dictionary, busy: Array[Vector2]) ->
 			if made.size() >= _scatter_count(c[0]):
 				break
 			var p := _any_spot()
-			if _scatter_zone == 0 and DECOR_5.has_point(p):
+			if _scatter_zone == 0 and (DECOR_5.has_point(p) or DECOR_6.has_point(p)):
 				continue
 			var d := edge(p)
 			if d < c[1] or d > c[2] or made.any(func(q: Vector2) -> bool: return q.distance_to(p) < c[3]) or not _spot_ok(p, busy):
