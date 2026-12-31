@@ -151,7 +151,8 @@ const ROOFS_B := [
 const FALLS_B := [["CatTran_1", "fall_cliff_2", 332.8, 14.9, [Vector4(0.0, 1.0, 0.0, 0.0)], 4.0, Vector2(-6.2, 5.0)],
 	["CatTran_2", "fall_cliff_3", 386.7, 14.7, [Vector4(-8.1, 1.05, -1.2, 0.0), Vector4(0.0, 0.76, 0.6, 1.0), Vector4(8.1, 1.0, -0.4, 2.0)], 4.0, Vector2(-10.2, 15.0)]]
 const CHESTS_B := [["RuongPhu_1", 329.2, 36.3, -20.0], ["RuongPhu_2", 373.2, 7.6, 0.0]]
-const LIFTS_B := [["Loc_1", 338.8, 21.8, 341.8, 10.6], ["Loc_2", 371.4, 20.4, 370.8, 9.6]]      # [tên, chỗ trụ, chỗ đáp trên mái cao]
+## trụ cát trên tháp đá cụt giữa hai nhà: [tên, x, z, xoay (độ), chỗ đáp trên mái cao]
+const LIFTS_B := [["Loc_1", 340.4, 16.0, 6.0, 341.8, 10.6], ["Loc_2", 371.6, 14.3, -5.0, 370.8, 9.6]]
 const FOES_B := [["desert_scarab", 299.6, 26.6], ["desert_scarab", 343.6, 7.4], ["desert_sand_viper", 345.4, 10.0],
 	["desert_scarab", 374.8, 21.4], ["desert_scarab", 373.4, 24.4]]
 ## hai đợt trên mái đền: [đợt, quái, x, z]
@@ -1587,15 +1588,21 @@ func _build_pho_b(g: Node3D) -> Marker3D:
 	for c in CHESTS_B:
 		_chest(pb, c[0], "wood", Vector2(c[1], c[2]), 4, c[3])
 	for l in LIFTS_B:
-		var up := Node3D.new()
+		var tower := Rooftop.new()
+		tower.name = "Be_" + String(l[0])
+		tower.kind = "roof_s"
+		tower.size = Vector2(3.4, 3.4)
+		tower.position = Vector3(l[1], ROOF_Y, l[2])
+		tower.rotation_degrees.y = l[3]
+		_add(roofs, tower)
+		var up := SandVortex.new()
 		up.name = l[0]
-		up.set_script(load("res://components/desert/sand_vortex.gd"))
-		up.position = Vector3(l[1], ground(l[1], l[2]), l[2])
+		up.position = tower.position
+		up.always = true
+		up.height = 9.0                       # cao hơn hẳn mái cao: đứng từ mái trước đã thấy
+		up.floor_scale = 0.62
 		_add(pb, up)
-		up.set("target_land", up.get_path_to(_mark(pb, "Len_" + String(l[0]), Vector2(l[3], l[4]), 0.05)))
-		up.set("always", true)
-		up.set("height", 5.4)
-		up.set("floor_scale", 0.72)
+		up.target_land = up.get_path_to(_mark(pb, "Len_" + String(l[0]), Vector2(l[4], l[5]), 0.05))
 	# hang 3: chỗ nghỉ dài nhất trước mái đền
 	var fire := Node3D.new()
 	fire.name = "BepLua"

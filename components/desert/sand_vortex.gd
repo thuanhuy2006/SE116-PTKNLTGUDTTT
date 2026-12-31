@@ -37,7 +37,7 @@ const LOOT_WAIT := 2.5               # chờ nhặt đồ trong rương lâu nh�
 @export var pull := 1.4
 ## Dòng chữ lúc vừa đặt chân lên trên
 @export var arrive_text := ""
-## Cỡ sàn đá quanh miệng gió (trên mái nhà thì nhỏ lại cho lọt mái)
+## Cỡ sàn đá quanh miệng gió (trên tháp đá khu mái nhà thì nhỏ lại cho lọt mặt tháp)
 @export var floor_scale := 1.0
 var power := 0.0
 var is_open := false              # đang / đã mọc lên

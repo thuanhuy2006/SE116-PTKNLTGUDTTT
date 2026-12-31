@@ -1715,8 +1715,9 @@ func t_mai() -> void:
 	check(await until(func() -> bool: return s1.pours > 0, 6.0), "cát trên vách đổ xuống khi Foxy tới gần")
 	await until(func() -> bool: var h: float = s1.next_hit(0, 24.0); return h > 2.0, 8.0)
 	await go.call("4→5 (cát đổ)", Vector2(327.4, 24.6), Vector3(337.8, 0, 23.4), 7.6, func() -> bool: return _on(_roof("Mai_5")))
-	await walk(338.8, 22.2, 4.0, 0.3)
-	check(await until(func() -> bool: return _on(_roof("MaiCao_1")) and not f.cinematic_lock, 4.0), "trụ cát đưa lên mái cao")
+	await walk(339.6, 21.6, 3.0, 0.4)
+	await _hop(Vector3(340.4, 0, 16.0), 3.7)
+	check(await until(func() -> bool: return _on(_roof("MaiCao_1")) and not f.cinematic_lock, 4.0), "nhảy sang trụ cát giữa hai nhà: được đưa lên mái cao")
 	y = 6.9
 	await go.call("mái cao→mái nứt", Vector2(344.4, 9.6), Vector3(346.8, 0, 17.6), 6.4, func() -> bool: return _on(_roof("MaiNut_1")))
 	y = 6.9
@@ -1845,6 +1846,12 @@ func t_mai2() -> void:
 	await until(func() -> bool: return sea.falls == 3, 3.0)
 	await _back_up()
 	check(not c.fallen and c.get_child_count() > 0, "Foxy hồi sinh thì mái nứt đã mọc lại")
+	# trụ cát giữa hai nhà: đứng ở mép mái cạnh đó thì không bị kéo
+	var tw: Node = pb.get_node("Loc_1")
+	put(339.8, 19.6, 2.6)
+	await secs(1.0)
+	check(not f.cinematic_lock and _on(_roof("Mai_5")), "đứng cạnh trụ cát: không bị kéo đi")
+	check(tw.global_position.y + tw.height > 6.9 + 3.0, "trụ cát cao hơn hẳn mái cao")
 	# hai nhánh phụ
 	for q: Array in [["RuongPhu_1", Vector3(327.2, 2.6, 24.4), Vector3(328.0, 0, 34.4), 6.9, "MaiPhu"], ["RuongPhu_2", Vector3.ZERO, Vector3.ZERO, 0.0, "MaiCao_2"]]:
 		var box: Node3D = pb.get_node(q[0])
@@ -1855,7 +1862,8 @@ func t_mai2() -> void:
 		else:
 			put(372.4, 22.6, 2.6)
 			await secs(0.2)
-			await walk(371.4, 20.8, 3.0, 0.3)
+			await walk(371.6, 19.8, 3.0, 0.4)
+			await _hop(Vector3(371.6, 0, 14.3), 3.7)
 			await until(func() -> bool: return _on(_roof(q[4])) and not f.cinematic_lock, 4.0)
 		check(_on(_roof(q[4])), "tới được mái có %s" % q[0])
 		var g0 := _gems()

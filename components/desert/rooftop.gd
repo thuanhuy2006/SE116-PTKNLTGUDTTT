@@ -53,7 +53,7 @@ func _ready() -> void:
 	var pts := PackedVector3Array()
 	var hw := size.x * 0.5 + 0.1
 	var hd := size.y * 0.5 + 0.1
-	var c: Array = CUTS[kind]
+	var c: Array = CUTS[kind].map(func(v: float) -> float: return v * (_mi.scale.x + _mi.scale.z) * 0.5)
 	for v: Vector2 in [Vector2(-hw + c[0], -hd), Vector2(hw - c[1], -hd), Vector2(hw, -hd + c[1]), Vector2(hw, hd - c[2]), Vector2(hw - c[2], hd), Vector2(-hw + c[3], hd), Vector2(-hw, hd - c[3]), Vector2(-hw, -hd + c[0])]:
 		pts.append(Vector3(v.x, 0, v.y))
 		pts.append(Vector3(v.x, -tall, v.y))
