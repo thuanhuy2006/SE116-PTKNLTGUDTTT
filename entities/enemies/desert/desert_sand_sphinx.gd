@@ -3,12 +3,12 @@ class_name DesertSandSphinx
 extends DesertSkullBeast
 
 ## Nhân Sư (31/12/2026) – tinh anh thứ hai map Sa mạc: tập NHẢY NÉ.
-## CHÀO SÂN: Foxy vừa bước tới cửa sân (`GREET` m) là nó quạt ngay một sóng ra đón – sóng này dạy nhảy (popup của Destina, `_teach`), xong mới vào trận.
+## CHÀO SÂN: lúc đầu nó đứng sẵn trên tường bắc. Foxy vừa bước tới cửa sân (`GREET` m) là nó thổi ngay một sóng xuống – sóng này dạy nhảy (popup
+## của Destina, `_teach`) – rồi lao xuống giữa sân, vào trận. Foxy bỏ đi xa thì nó lại lên tường chờ.
 ## NHỊP lặp mãi: giơ cánh → đập ra ba sóng cát, TỪNG SÓNG MỘT (`WAVES`), Foxy nhảy qua → khuỵu xuống thở dốc `TIRED_TIME` giây rồi làm lại.
 ## LÊN TƯỜNG (hai lần cả trận, máu còn 2/3 và 1/3 – `WALL_AT`): nó bay lên bệ trên đỉnh tường bắc (group `PERCH`) rồi thổi BA lần xuống sân,
-## mỗi lần một sóng dài HẾT bề ngang sân, quét từ tường tới cửa: chỉ nhảy (hoặc lướt) qua được, không bước sang bên né như sóng hình quạt dưới
-## sân. Hết thì nó đáp xuống giữa sân, thở dốc cho đánh. Trên tường không gì chạm được nó. Lần hai khó hơn: mỗi lần HAI lớp sóng nối sát nhau
-## (`WALL_ROWS`), phải canh một cú nhảy qua cả hai.
+## mỗi lần một sóng dài vừa bề ngang nền sân, quét từ tường tới cửa: chỉ nhảy (hoặc lướt) qua được, không bước sang bên né như sóng hình quạt dưới
+## sân. Hết thì nó đáp xuống giữa sân, thở dốc cho đánh. Trên tường không gì chạm được nó. Lần hai khó hơn: sóng nhanh hơn, dồn dập hơn.
 ## Chỉ lúc khuỵu mới mất máu, đánh vũ khí gì cũng được; ngoài lúc đó thân nó chặn mọi đòn.
 ## Kế thừa `DesertSkullBeast` để dùng chung phần chặn đòn, lộ lõi, đứng giữa sân, hiệu ứng; bỏ khối cát ném và luật quạt phản.
 ## Thanh máu liền như quái thường. Model `winged_sphinx.glb` không có clip báo đòn / choáng → cắt từ clip có sẵn (`_anim_update`).
@@ -19,21 +19,20 @@ const TIRED_AT := 5.4                  # sau sóng cuối bấy lâu thì khuỵ
 const TIRED_TIME := 3.6                # tự khuỵu vì mệt
 const SPREAD := 1.10                   # Attack_WingSandWave: hai cánh dang rộng nhất
 const LOCK := 0.3                      # khóa hướng trước nhát đập
-const GREET := 18.0                    # Foxy cách giữa sân bấy nhiêu mét (vừa tới cửa sân) thì quạt sóng chào
-const GREET_WAVES := [0.75]
-const GREET_END := 2.1
+const GREET := 17.0                    # Foxy cách giữa sân bấy nhiêu mét (vừa tới cửa sân) thì thổi sóng chào
+const GREET_ROUND := [9.0, 0.9]
+const SIT_BACK := 21.0                 # Foxy đi xa quá bấy nhiêu mét thì nó lại lên tường chờ
 const GUIDE := "desert.guide_sand_wave"
 const PERCH := &"sphinx_perch"
 const WALL_AT := [2.0 / 3.0, 1.0 / 3.0]        # máu còn bấy nhiêu phần thì bay lên tường
-## mỗi lần lên tường: [tốc độ sóng (m/s), [lúc đập cánh (giây, từ khi đáp lên tường), số lớp sóng], …]
+## mỗi lần lên tường: [tốc độ sóng (m/s), lúc đập cánh (giây, từ khi đáp lên tường), …]
 const WALL_ROUNDS := [
-	[9.0, [1.3, 1], [3.3, 1], [5.3, 1]],
-	[9.5, [1.2, 2], [3.2, 2], [5.2, 2]]]
-const WALL_ROWS := 3.0                 # hai lớp sóng cách nhau bấy nhiêu mét: một cú nhảy đúng lúc qua được cả hai
+	[9.0, 1.3, 3.3, 5.3],
+	[10.5, 1.1, 2.7, 4.3]]
 const WALL_DROP := 0.22                # cát đổ từ đỉnh tường xuống chân tường rồi mới thành sóng
-const WALL_BACK := 30.0                # tâm cung sóng lùi sau chân tường bấy nhiêu mét: cung gần thẳng, dài hết bề ngang sân
+const WALL_BACK := 30.0                # tâm cung sóng lùi sau chân tường bấy nhiêu mét: cung gần thẳng
 const WALL_REACH := 26.0
-const FAN_WALL := 0.62                 # nửa góc (rad) của cung đó: ngang giữa sân sóng dài ~44 m
+const FAN_WALL := 0.33                 # nửa góc (rad) của cung đó: ở chân tường rộng bằng tường, ngang giữa sân dài ~25 m (nền sân 20 m)
 const FAN := 0.36                      # nửa góc sóng đập dưới sân: cách 5 m thì rộng ~3,6 m
 const WALL_ZOOM := 1.70                # camera lùi ra và nhìn cố định vào giữa tường với sân, để thấy cả nó lẫn Foxy
 const WALL_VIEW := 0.50                # chỗ camera nhìn: từ tường về phía giữa sân bấy nhiêu phần
@@ -57,13 +56,13 @@ var _wave := 0
 var _guide_mark: Node3D
 var wall_rounds := 0           # đã lên tường mấy lần (bài kiểm tra đọc)
 var wall_dodged := 0
-var _wall := 0                 # 0 dưới sân · 1 bay lên · 2 trên tường · 3 bay xuống
+var _wall := 0                 # 0 dưới sân · 1 bay lên · 2 trên tường thổi sóng · 3 bay xuống · 4 đứng trên tường chờ Foxy
 var _wall_t := 0.0
 var _wall_i := 0
 var _wall_crests: Array[SandCrest] = []
-var _shots: Array[Vector2] = []    # các lớp sóng đang chờ ra: [còn bấy nhiêu giây, lùi sau mấy mét]
+var _shot := 0.0               # cát đang đổ xuống chân tường, còn bấy nhiêu giây thì thành sóng (0 = không có)
 var _greeting := false
-var _hello: SandCrest
+var _sat := false
 var _perch: Node3D
 var _from := Vector3.ZERO
 var _layers := Vector2i.ZERO   # lớp va chạm và vùng nhận đòn lúc ở dưới sân
@@ -145,29 +144,20 @@ func _build_attack() -> void:
 		w.on_puff = func(at: Vector3, dir: Vector3) -> void: fx.puff(at, 1.0, dir * 3.0, 0.5, 0.34)
 		visual.add_child(w)
 		crests.append(w)
-	for i in 6:
+	for i in 3:
 		var w := SandCrest.new()
 		w.name = "SongTuong_%d" % (i + 1)
 		w.half_angle = FAN_WALL
 		w.narrow = true
-		w.tail = 6.5
+		w.tail = 4.5
 		w.start = WALL_BACK
 		w.reach = WALL_BACK + WALL_REACH
-		w.high = 1.6
-		w.puffs = 3
+		w.high = 1.3
+		w.puffs = 2
 		w.on_hit = func() -> void: hurt_player(damage)
 		w.on_puff = func(at: Vector3, dir: Vector3) -> void: fx.puff(at, 1.0, dir * 3.0, 0.5, 0.34)
 		visual.add_child(w)
 		_wall_crests.append(w)
-	_hello = SandCrest.new()
-	_hello.name = "SongChao"
-	_hello.half_angle = 0.5
-	_hello.narrow = true
-	_hello.tail = 4.5
-	_hello.reach = 20.0
-	_hello.on_hit = func() -> void: hurt_player(damage)
-	_hello.on_puff = func(at: Vector3, dir: Vector3) -> void: fx.puff(at, 1.0, dir * 3.0, 0.5, 0.34)
-	visual.add_child(_hello)
 	_guide_mark = Node3D.new()
 	_guide_mark.top_level = true
 	add_child(_guide_mark)
@@ -175,31 +165,57 @@ func _build_attack() -> void:
 
 ## Mọi sóng đang dùng (bài kiểm tra và bot né đọc)
 func all_crests() -> Array[SandCrest]:
-	return crests + _wall_crests + ([_hello] as Array[SandCrest])
+	return crests + _wall_crests
 
 
 func _attack_start() -> void:
 	super()
 	_wave = 0
-	_greeting = false
 
 
-## Nhịp đập cánh của lượt đang đánh
-func _beats() -> Array:
-	return GREET_WAVES if _greeting else WAVES
-
-
-## Foxy vừa tới cửa sân: quạt một sóng ra đón ngay, không chờ tới gần
+## Chờ trên tường. Foxy vừa tới cửa sân: thổi một sóng xuống ngay rồi mới lao xuống đánh
 func _do_patrol(delta: float) -> Vector3:
-	if _player and _player_reachable() and ((_player.global_position - home) * Vector3(1, 0, 1)).length() < GREET \
-			and ((global_position - home) * Vector3(1, 0, 1)).length() < 3.0:
-		_set_state(State.ATTACK)
-		_attack_start()
-		_greeting = true
-		face(_to_player())
-		Sfx.play_3d(&"roar_pharaoh", global_position, -4.0, 0.04, 1.35)
+	var far := ((_player.global_position - home) * Vector3(1, 0, 1)).length() if _player else INF
+	if _wall == 4:
+		if far < GREET:
+			_greet()
+		return Vector3.ZERO
+	if (far > SIT_BACK or not _sat) and _find_perch():
+		_sit()
 		return Vector3.ZERO
 	return super(delta)
+
+
+func _sit() -> void:
+	_sat = true
+	_leave_ground()
+	_wall = 4
+	wall_rounds = 0
+	velocity = Vector3.ZERO
+	global_position = _perch.global_position
+	reset_physics_interpolation()
+	face((home - _perch.global_position) * Vector3(1, 0, 1))
+
+
+func _greet() -> void:
+	_set_state(State.ATTACK)
+	_greeting = true
+	_wall = 2
+	_wall_t = 0.0
+	_wall_i = 0
+	_shot = 0.0
+	_zoom(true, 0.9)
+	Sfx.play_3d(&"roar_pharaoh", global_position, 0.0, 0.04, 1.2)
+
+
+## Rời mặt sân: không va chạm, không trúng đòn, vũ khí thôi tự nhắm vào nó
+func _leave_ground() -> void:
+	if _wall > 0:
+		return
+	_layers = Vector2i(collision_mask, _hurt_area.collision_layer)
+	collision_mask = 0
+	_hurt_area.collision_layer = 0
+	remove_from_group("enemy")
 
 
 func _attack_update(delta: float) -> Vector3:
@@ -208,16 +224,11 @@ func _attack_update(delta: float) -> Vector3:
 	if _wall > 0:
 		_wall_update(delta)
 		return Vector3.ZERO
-	var beats := _beats()
-	if _wave < beats.size():
-		if _state_time < float(beats[_wave]) - LOCK:
+	if _wave < WAVES.size():
+		if _state_time < float(WAVES[_wave]) - LOCK:
 			face(_to_player())
-		if _state_time >= beats[_wave]:
+		if _state_time >= WAVES[_wave]:
 			_flap()
-	elif _greeting:
-		if _state_time >= GREET_END:
-			_set_state(State.CHASE)
-			_attack_cd = 0.2
 	elif _state_time >= TIRED_AT:
 		exposed_time = TIRED_TIME
 		_open_up()
@@ -274,20 +285,13 @@ func _wall_start() -> void:
 	_set_state(State.ATTACK)
 	for w in crests:
 		w.stop()
-	_hello.stop()
+	_leave_ground()
 	_wall = 1
 	_wall_t = 0.0
 	_wall_i = 0
-	_shots.clear()
+	_shot = 0.0
 	_from = global_position
-	_layers = Vector2i(collision_mask, _hurt_area.collision_layer)
-	collision_mask = 0
-	_hurt_area.collision_layer = 0
-	remove_from_group("enemy")                  # vũ khí thôi tự nhắm vào nó
-	var out := (home - _perch.global_position) * Vector3(1, 0, 1)
-	for w in _wall_crests:
-		w.speed = WALL_ROUNDS[wall_rounds - 1][0]
-	face(-out)
+	face((_perch.global_position - home) * Vector3(1, 0, 1))
 	_zoom(true, 1.3)
 	fx.puff(global_position + Vector3.UP * 0.1, 2.6, Vector3.ZERO, 0.8, 0.6)
 	Sfx.play_3d(&"roar_pharaoh", global_position, 0.0, 0.04, 1.15)
@@ -332,21 +336,19 @@ func _wall_update(delta: float) -> void:
 				Sfx.play_3d(&"hammer_slam", global_position, -6.0, 0.05, 1.1)
 				shake_camera(0.12)
 		2:
-			var plan: Array = WALL_ROUNDS[wall_rounds - 1]
-			for i in range(_shots.size() - 1, -1, -1):
-				_shots[i].x -= delta
-				if _shots[i].x <= 0.0:
-					_wall_wave(out, _shots[i].y)
-					_shots.remove_at(i)
+			var plan := _plan()
+			if _shot > 0.0:
+				_shot -= delta
+				if _shot <= 0.0:
+					_shot = 0.0
+					_wall_wave(out, plan[0])
 			face(out)
 			if _wall_i < plan.size() - 1:
-				var next: Array = plan[_wall_i + 1]
-				if _wall_t >= float(next[0]):
+				if _wall_t >= float(plan[_wall_i + 1]):
 					_wall_i += 1
-					_wall_flap(out, int(next[1]) > 1)
-					for q in int(next[1]):
-						_shots.append(Vector2(WALL_DROP, WALL_ROWS * q))
-			elif _shots.is_empty() and not _wall_crests.any(func(w: SandCrest) -> bool: return w.live and w.gap_to(_player.global_position if _player else home) > -1.5):
+					_wall_flap(out)
+					_shot = WALL_DROP
+			elif _shot <= 0.0 and not _wall_crests.any(func(w: SandCrest) -> bool: return w.live and w.gap_to(_player.global_position if _player else home) > -1.5):
 				_wall = 3                                        # sóng cuối đã qua khỏi Foxy
 				_wall_t = 0.0
 				_from = global_position
@@ -357,6 +359,11 @@ func _wall_update(delta: float) -> void:
 			_fly(_from, home, k * k * (1.6 - 0.6 * k), 1.6)
 			if k >= 1.0:
 				_wall_land()
+
+
+## Lịch thổi của lần đang đứng trên tường: [tốc độ sóng, các lúc đập cánh…]
+func _plan() -> Array:
+	return GREET_ROUND if _greeting else WALL_ROUNDS[wall_rounds - 1]
 
 
 func _fly(a: Vector3, b: Vector3, k: float, arc: float) -> void:
@@ -375,31 +382,35 @@ func _wall_land() -> void:
 	fx.ring(global_position + Vector3.UP * 0.2, Vector3.UP, 3.4, Color(1.0, 0.88, 0.62, 0.8), 0.35)
 	Sfx.play_3d(&"hammer_slam", global_position, -2.0, 0.05, 0.9)
 	shake_camera(0.24)
+	if _greeting:                                    # mới chào sân: xuống là vào trận
+		_greeting = false
+		_set_state(State.CHASE)
+		_attack_cd = 0.7
+		return
 	exposed_time = WALL_TIRED
 	_open_up()
 
 
 ## Một nhát đập cánh trên tường: cát dồn sau tường đổ ào qua cả mặt tường, thành sóng ở chân tường
-func _wall_flap(out: Vector3, two: bool) -> void:
+func _wall_flap(out: Vector3) -> void:
 	var side := out.cross(Vector3.UP)
-	for x: float in [-10.0, -7.6, -5.2, -3.0, -1.0, 1.0, 3.0, 5.2, 7.6, 10.0]:
-		fx.puff(global_position + side * x + out * 1.5 + Vector3.UP * (0.2 - 0.35 * maxf(absf(x) - 4.0, 0.0)), 2.6 if two else 2.3, out * 1.6 + Vector3.DOWN * 4.5, 0.75, 0.62)
+	for x: float in [-7.6, -5.4, -3.2, -1.0, 1.0, 3.2, 5.4, 7.6]:
+		fx.puff(global_position + side * x + out * 1.5 + Vector3.UP * (0.2 - 0.35 * maxf(absf(x) - 4.0, 0.0)), 2.2, out * 1.6 + Vector3.DOWN * 4.5, 0.75, 0.62)
 	fx.ring(global_position + out * 1.3 + Vector3.UP * 1.0, out, 3.4, Color(1.0, 0.88, 0.62, 0.8), 0.26)
 	Sfx.play_3d(&"fan_wind_wave", global_position, 2.0, 0.05, 0.68)
 	shake_camera(0.2)
 
 
-## Sóng dài hết bề ngang sân. `behind`: lớp sau lùi lại bấy nhiêu mét
-func _wall_wave(out: Vector3, behind := 0.0) -> void:
+## Sóng dài vừa bề ngang nền sân
+func _wall_wave(out: Vector3, speed: float) -> void:
 	var foot := _wall_foot()
 	for w in _wall_crests:
 		if not w.live:
-			w.start = WALL_BACK - behind
+			w.speed = speed
 			w.launch(foot - out * WALL_BACK, out)
-			if behind <= 0.0:
-				for x: float in [-9.0, -4.5, 0.0, 4.5, 9.0]:
-					fx.puff(foot + out * 0.8 + out.cross(Vector3.UP) * x, 1.9, out * 4.0, 0.6, 0.55)
-				Sfx.play_3d(&"hammer_shockwave", foot, -3.0, 0.05, 0.9)
+			for x: float in [-6.6, -2.2, 2.2, 6.6]:
+				fx.puff(foot + out * 0.8 + out.cross(Vector3.UP) * x, 1.8, out * 4.0, 0.6, 0.55)
+			Sfx.play_3d(&"hammer_shockwave", foot, -3.0, 0.05, 0.9)
 			return
 
 
@@ -417,7 +428,7 @@ func _exit_tree() -> void:
 
 
 func _flap() -> void:
-	(_hello if _greeting else crests[_wave]).launch(global_position, forward())
+	crests[_wave].launch(global_position, forward())
 	_wave += 1
 	_fired = true
 	_regroup_t = 0.0
@@ -439,14 +450,14 @@ func _physics_process(delta: float) -> void:
 		if w.passed:
 			w.passed = false
 			wall_dodged += 1
+		if w.live and not _told:
+			_teach(w)
 	for w in crests:
 		if w.passed:
 			w.passed = false
 			dodged += 1
 		if w.live and not _told:
 			_teach(w)
-	if _hello.live and not _told:
-		_teach(_hello)
 
 
 ## Sóng đầu tiên sắp tới chân: game dừng, Destina nhắc một câu – bấm nhảy là Foxy nhảy qua luôn
@@ -521,10 +532,9 @@ func _swing_clock() -> Vector2:
 	if state == State.WINDUP:
 		return Vector2(windup_time - _state_time + float(WAVES[0]), 9.0)
 	if _wall == 2:
-		var plan: Array = WALL_ROUNDS[wall_rounds - 1]
-		return Vector2(float(plan[_wall_i + 1][0]) - _wall_t if _wall_i < plan.size() - 1 else 9.0, _wall_t - float(plan[_wall_i][0]) if _wall_i > 0 else 9.0)
-	var beats := _beats()
-	return Vector2(float(beats[_wave]) - _state_time if _wave < beats.size() else 9.0, _state_time - float(beats[_wave - 1]) if _wave > 0 else 9.0)
+		var plan := _plan()
+		return Vector2(float(plan[_wall_i + 1]) - _wall_t if _wall_i < plan.size() - 1 else 9.0, _wall_t - float(plan[_wall_i]) if _wall_i > 0 else 9.0)
+	return Vector2(float(WAVES[_wave]) - _state_time if _wave < WAVES.size() else 9.0, _state_time - float(WAVES[_wave - 1]) if _wave > 0 else 9.0)
 
 
 func _flap_pose() -> float:
