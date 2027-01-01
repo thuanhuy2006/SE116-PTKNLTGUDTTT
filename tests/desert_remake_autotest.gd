@@ -2075,6 +2075,8 @@ func _k6() -> Node:
 
 ## Bỏ qua sóng chào: cho Nhân Sư xuống sân luôn, vào trận
 func _k6_down(e) -> void:
+	if not e._sat and f.global_position.distance_to(e.home) > 25.0:      # xa quá thì nó còn ngủ
+		put(196.0, 50.0)
 	await until(func() -> bool: return e._sat, 2.0)
 	e._greeting = true
 	e._wall_land()
@@ -2117,53 +2119,45 @@ func t_khu6() -> void:
 		var back := await until(func() -> bool: return not storm.blowing and storm.eye_out(f.global_position) < 0.5, 3.0)
 		check(back and far < 8.0 and hp() == 100, "hướng %d°: vào bão sâu %.1f m rồi bị thổi về sân (máu %d)" % [deg, far, hp()])
 	e.global_position = e.home
-	# còn thủ: mọi đòn bị chặn, không gì đẩy được
+	# thân không giáp: đánh lúc nào cũng mất máu, nhưng không gì đẩy được
 	f.get_node("Health").set("immune", true)
 	for w: StringName in [&"Sword", &"Fan", &"Hammer"]:
 		put(e.home.x, e.home.z + 2.6)
 		f.switch_weapon(w)
 		await secs(0.4)
 		f.face_direction(Vector3(0, 0, -1), true)
+		e.hp = e.max_hp
 		e.set_physics_process(true)
 		e._attack_cd = 3.0
 		await tap("attack")
 		await secs(0.9)
 		e.set_physics_process(false)
-		check(e.hp == e.max_hp and not e.is_exposed() and e.global_position.distance_to(e.home) < 0.6, "cầm %s: chưa choáng thì không mất máu, không bị đẩy (máu %d, lệch %.2f m, trạng thái %d)" % [w, e.hp, e.global_position.distance_to(e.home), e.state])
+		check(e.hp < e.max_hp and not e.is_exposed() and e.global_position.distance_to(e.home) < 0.6, "cầm %s: trúng là mất máu (%d), không bị đẩy (lệch %.2f m)" % [w, e.max_hp - e.hp, e.global_position.distance_to(e.home)])
+	e.hp = e.max_hp
 	check(not e.weapon_react(&"hammer_slam", Vector3(10, 0, 0)) or not e.is_exposed(), "sóng chấn Búa không làm choáng")
-	# đứng góc nào cũng ra đủ ba sóng, từng sóng một, rồi khuỵu; không giật tới giật lui; đứng yên thì sóng trúng
+	# Foxy đứng đâu nó cũng vồ tới, đứng yên thì trúng một lần; đáp xuống trong sân, đuối sức, bốn chân trên mặt sàn
 	e.set_physics_process(true)
-	for spot: Vector3 in [Vector3(187.0, 0.05, 33.0), Vector3(205.0, 0.05, 33.0), Vector3(196.0, 0.05, 38.0), Vector3(199.6, 0.05, 24.6), Vector3(196.0, 0.05, 31.4)]:
-		e.global_position = e.home
-		e.velocity = Vector3.ZERO
-		e._set_state(ForestEnemy.State.CHASE)
-		e._attack_cd = 0.6
+	for spot: Vector3 in [Vector3(187.0, 0.05, 33.0), Vector3(205.0, 0.05, 33.0), Vector3(196.0, 0.05, 38.0), Vector3(199.6, 0.05, 24.6), Vector3(196.0, 0.05, 31.6), Vector3(204.5, 0.05, 30.0)]:
 		f.get_node("Health").set("immune", false)
 		f.get_node("Health").call("heal_full")
-		var turns := 0
-		var last := Vector3.ZERO
+		put(spot.x, spot.z)
+		var p0: int = e.pounces
+		var far: float = e.global_position.distance_to(spot)
+		e._set_state(ForestEnemy.State.CHASE)
+		e._attack_cd = 1.1
+		var hurt_at := -1.0
+		var out := 0.0
 		var t := 0.0
-		var most := 0
-		var seen := {}
-		while t < 14.0 and not e.is_exposed():
-			f.global_position = spot
-			f.velocity = Vector3.ZERO
+		while t < 6.0 and not (e.is_exposed() and e._state_time > 0.5):
 			await physics_frame
 			t += 1.0 / 60.0
-			var near := 0
-			for w in e.crests:
-				if w.live:
-					seen[w] = true
-					near += int(w.radius < 8.0)
-			most = maxi(most, near)
-			var go: Vector3 = e.velocity * Vector3(1, 0, 1)
-			if go.length() > 0.5:
-				turns += int(last.length() > 0.5 and go.normalized().dot(last.normalized()) < -0.2)
-				last = go
-		check(e.is_exposed() and seen.size() == 3 and most == 1 and turns == 0, "Foxy ở (%.0f; %.0f): đủ %d sóng, mỗi lúc %d sóng, rồi khuỵu (%.1f s)" % [spot.x, spot.z, seen.size(), most, t])
-		check(hp() < 100 and hp() >= 50, "  đứng yên ăn cả ba sóng: còn %d máu" % hp())
-		await until(func() -> bool: return not e.is_exposed(), 6.0)
-	check(e.crests.all(func(w) -> bool: return not w.is_in_group("enemy_projectile")), "Quạt không phản được sóng cát")
+			out = maxf(out, Vector2(e.global_position.x - e.home.x, e.global_position.z - e.home.z).length())
+			if hurt_at < 0.0 and hp() < 100:
+				hurt_at = t
+		var near := far < 10.5                 # xa hơn thì cú vồ chỉ thu hẹp khoảng cách
+		check(e.is_exposed() and e.pounces == p0 + 1 and hp() == (86 if near else 100), "Foxy ở (%.0f; %.0f), cách %.1f m: nó vồ %s (còn %d máu, %.1f s)" % [spot.x, spot.z, far, "trúng một lần" if near else "chưa tới", hp(), t])
+		check(out < 9.6 and absf(e.global_position.y) < 0.2, "  đáp trong sân (cách giữa sân nhiều nhất %.1f m)" % out)
+		await until(func() -> bool: return not e.is_exposed(), 3.0)
 	f.get_node("Health").set("immune", true)
 	e.set_physics_process(false)
 	put(box.global_position.x + 0.2, box.global_position.z + 1.6)
@@ -2173,7 +2167,21 @@ func t_khu6() -> void:
 	check(not box.is_open and box.is_locked, "chưa hạ Nhân Sư thì rương chưa mở")
 
 
-## Chơi trọn trận như người chơi: nhảy qua ba sóng, nó khuỵu thì chém, lặp lại; hạ → bão tan → rương → trụ cát
+## Né cú vồ như người chơi: thấy nó bật lên `late` giây rồi mới chạy ngang, về phía còn rộng chỗ. Trả về đang né hay không
+func _k6_dodge(e, late := 0.05) -> bool:
+	if e._wall > 0 or e.state != ForestEnemy.State.ATTACK:
+		return false
+	var t: float = e.COIL + e._state_time
+	if t < e.OFF + late or t > e.THUD:
+		return false
+	var side: Vector3 = e._leap_dir.cross(Vector3.UP)
+	if side.dot(e.home + Vector3(0.3, 0, 3) - e._leap_to) < 0.0:
+		side = -side
+	steer(Vector2(side.x, side.z))
+	return true
+
+
+## Chơi trọn trận như người chơi: né cú vồ, nó đuối thì chém, nhảy qua sóng từ trên tường; hạ → bão tan → rương → đường ra
 func t_khu6b() -> void:
 	var k6 := _k6()
 	var e = k6.get_node("NhanSu")
@@ -2205,17 +2213,21 @@ func t_khu6b() -> void:
 		while t < 120.0 and not e.is_exposed():
 			await physics_frame
 			t += 1.0 / 60.0
+			if not _k6_dodge(e, -0.12):
+				steer(Vector2.ZERO)
 			var due: bool = e.all_crests().any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
 			if due and f.is_on_floor():
 				Input.action_press("jump")
 			elif not f.is_on_floor() and f.velocity.y < 0.0:
 				Input.action_release("jump")
+		steer(Vector2.ZERO)
 		Input.action_release("jump")
 		opened += 1
 		var up: bool = e.wall_rounds > walls        # lượt này né tia cát thổi từ trên tường
 		walls = e.wall_rounds
 		grounds += 0 if up else 1
-		check(e.dodged == grounds * 3 and hp() == 100, "lượt %d (%s): nhảy qua hết sóng, không mất máu (né %d + %d, máu %d)" % [opened, "trên tường" if up else "dưới sân", e.dodged, e.wall_dodged, hp()])
+		await secs(0.2)
+		check(hp() == 100, "lượt %d (%s): né hết, không mất máu (né %d cú vồ + %d sóng, máu %d)" % [opened, "trên tường" if up else "dưới sân", e.dodged, e.wall_dodged, hp()])
 		var h0: float = e.hp
 		var on := 0.0
 		while is_instance_valid(e) and not e.is_dead() and e.is_exposed() and on < 8.0:
@@ -2232,11 +2244,11 @@ func t_khu6b() -> void:
 		steer(Vector2.ZERO)
 		t += on
 		if is_instance_valid(e):
-			check(e.is_dead() or not e.is_exposed(), "  khuỵu %.1f s, mất %d máu rồi đánh tiếp" % [on, h0 - e.hp])
+			check(e.is_dead() or not e.is_exposed(), "  đuối %.1f s, mất %d máu rồi đánh tiếp" % [on, h0 - e.hp])
 			if not e.is_dead():
-				await walk(196.0, 36.0, 3.0)
+				await walk(196.0, 34.0, 0.9)
 	check(not is_instance_valid(e) or e.is_dead(), "hạ được Nhân Sư sau %d lượt, ~%.0f giây" % [opened, t])
-	check(opened >= 3 and opened <= 7 and e.wall_rounds == 2 if is_instance_valid(e) else walls == 2, "không quá nhanh cũng không quá lâu, lên tường đủ hai lần")
+	check(opened >= 4 and opened <= 14 and walls == 2, "không quá nhanh cũng không quá lâu, lên tường đủ hai lần")
 	await secs(4.5)
 	check(get_nodes_in_group("sand_storm").all(func(z: Node) -> bool: return z.name != "BaoVay"), "bão tan hẳn")
 	var g0 := _gems()
@@ -2252,24 +2264,35 @@ func t_khu6b() -> void:
 	check(hp() == 100, "  không mất máu dọc đường")
 
 
-## Quạt không đẩy được Nhân Sư ở bất cứ lúc nào (đã bỏ kiểu quạt nó đập vào cột đá)
+## Quạt không đẩy được Nhân Sư, không bẻ được hướng vồ, đánh liên tục cũng không làm nó vồ chậm lại
 func t_khu6d() -> void:
 	var e = _k6().get_node("NhanSu")
 	f.get_node("Health").set("immune", true)
 	f.switch_weapon(&"Fan")
 	put(196.0, 36.0)
 	await _k6_down(e)
-	for when: float in [0.3, 0.9, 2.1, 4.4]:
-		await until(func() -> bool: return e.state == ForestEnemy.State.ATTACK and e._state_time >= when and e._state_time < when + 0.3, 14.0)
+	for state: int in [ForestEnemy.State.CHASE, ForestEnemy.State.WINDUP, ForestEnemy.State.STUN]:
+		await until(func() -> bool: return e.state == state and e._state_time >= 0.3, 9.0)
 		var p0: Vector3 = e.global_position
+		e.hp = e.max_hp
 		put(p0.x, p0.z + 2.7, p0.y + 0.05)
 		f.face_direction(Vector3(0, 0, -1), true)
-		await secs(0.12)
-		var h0: float = e.hp
 		await tap("attack")
-		await secs(0.4)
-		check(e.global_position.distance_to(p0) < 0.3 and e.hp == h0 and not e.is_exposed(), "đang đánh (%.1f s): quạt không đẩy đi, không mất máu" % when)
-	check(await until(func() -> bool: return e.is_exposed(), 9.0) and e.exposed_time < 4.0, "hết ba sóng thì tự khuỵu %.1f s" % e.exposed_time)
+		await secs(0.3)
+		check(e.global_position.distance_to(p0) < 0.45 and e.hp < e.max_hp, "quạt lúc %s: mất %d máu, không bị đẩy (lệch %.2f m)" % [ForestEnemy.State.keys()[state], e.max_hp - e.hp, e.global_position.distance_to(p0)])
+	await until(func() -> bool: return e.state == ForestEnemy.State.WINDUP, 9.0)
+	var t := 0.0
+	while e.state == ForestEnemy.State.WINDUP and t < 3.0:
+		e.hp = e.max_hp
+		e.take_hit(1.0, Vector3.FORWARD)
+		await physics_frame
+		t += 1.0 / 60.0
+	check(t < 1.0, "đánh dồn dập lúc nó rình: vẫn vồ đúng nhịp (%.2f s)" % t)
+	# giữa cú bay mà máu tới mốc: đáp xuống đã rồi mới lên tường
+	await until(func() -> bool: return e.state == ForestEnemy.State.ATTACK and e._state_time > 0.3, 4.0)
+	e.take_hit(5000.0, Vector3.FORWARD)
+	check(is_equal_approx(e.hp, e.max_hp * 2.0 / 3.0) and e._wall == 0, "đang bay thì tới mốc máu: chưa lên tường giữa chừng")
+	check(await until(func() -> bool: return e._wall == 1, 0.6) and absf(e.global_position.y) < 0.3, "  đáp xuống rồi mới bay lên tường")
 
 
 ## Đi vào bão ngay sau lưng từng cột đá: gió thổi về sân không bị cột chặn lại
@@ -2399,7 +2422,7 @@ func t_khu6g() -> void:
 		check(hp() < 100 and hp() >= 100 - 14 * 3, "  đứng yên thì trúng (còn %d máu)" % hp())
 		check(await until(func() -> bool: return e._wall == 0, 2.0) and e.global_position.distance_to(e.home) < 0.5, "  xong thì đáp xuống giữa sân")
 		await physics_frame
-		check(e.is_exposed() and e.exposed_time > 4.0 and e.is_in_group("enemy") and e._hurt_area.collision_layer != 0, "  thở dốc %.1f s, đánh được" % e.exposed_time)
+		check(e.is_exposed() and e.exposed_time > 2.0 and e.is_in_group("enemy") and e._hurt_area.collision_layer != 0, "  thở dốc %.1f s, đánh được" % e.exposed_time)
 		await secs(1.4)
 		check(is_equal_approx(f.get_camera_zoom(), 1.0) and f.camera_pivot.position.length() < 0.3, "  camera về như cũ")
 	check(beat[1] < beat[0] - 0.2, "lần hai dồn dập hơn: cách nhau %.1f s, lần đầu %.1f s" % [beat[1], beat[0]])
@@ -2434,7 +2457,7 @@ func t_khu6g() -> void:
 	check(e.is_dead(), "qua đủ hai lần thì hạ được")
 
 
-## Người chơi trung bình, chỉ dùng Quạt (vũ khí cầm sẵn khi vào map): thấy khuỵu 0,6 s mới chạy vào, đánh nhát một
+## Người chơi trung bình, chỉ dùng Quạt (vũ khí cầm sẵn khi vào map): thấy nó đuối 0,35 s mới chạy vào, đánh nhát một, nó rình là lùi ra
 func t_khu6e() -> void:
 	await _k6_average(&"Fan", 35.0, 70.0)
 
@@ -2462,7 +2485,7 @@ func _k6_average(weapon: StringName, least: float, most: float) -> void:
 				seen = t
 				opened += 1
 				h0 = e.hp
-			if t - seen < 0.6:
+			if t - seen < 0.35:
 				steer(Vector2.ZERO)
 			elif to.length() > 2.5:
 				steer(Vector2(to.x, to.z).normalized())
@@ -2482,10 +2505,11 @@ func _k6_average(weapon: StringName, least: float, most: float) -> void:
 		elif f.is_on_floor() or f.velocity.y < 0.0:
 			Input.action_release("jump")
 		var back := Vector2(196.0 - f.global_position.x, 36.0 - f.global_position.z)
-		steer(back.normalized() if back.length() > 0.8 and not due else Vector2.ZERO)
+		if not _k6_dodge(e, 0.08):
+			steer(back.normalized() if back.length() > 0.8 and not due else Vector2.ZERO)
 	steer(Vector2.ZERO)
 	Input.action_release("jump")
-	check((not is_instance_valid(e) or e.is_dead()) and t > least and t < most, "%s, tay trung bình: hạ sau %d lượt khuỵu, ~%.0f giây" % [weapon, opened, t])
+	check((not is_instance_valid(e) or e.is_dead()) and t > least and t < most, "%s, tay trung bình: hạ sau %d lượt, ~%.0f giây" % [weapon, opened, t])
 	check(hp() >= 50, "  còn %d máu" % hp())
 
 
@@ -2518,7 +2542,7 @@ func t_khu6c() -> void:
 	check(f.camera_pivot.position.length() < 0.3 and not f.cinematic_lock and absf(f.global_position.z - stood) < 1.0, "  lúc hướng dẫn mở camera đã ở Foxy")
 	steer(Vector2.ZERO)
 	f.camera_focus_enabled = false
-	check(e._greeting and e._wall == 2 and e.crests.all(func(w) -> bool: return not w.live), "  sóng từ trên tường xuống, chưa có đòn nào khác")
+	check(e._greeting and e._wall == 2 and e.pounces == 0, "  sóng từ trên tường xuống, chưa có đòn nào khác")
 	var sp = dm.get("_spirit")
 	check(sp != null and str(sp.model_script).contains("destina"), "  Destina hiện ra")
 	await secs(1.0)
@@ -2540,13 +2564,11 @@ func t_khu6c() -> void:
 	var again := false
 	var t := 0.0
 	while t < 11.0 and not e.is_exposed():
-		var due: bool = e.crests.any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
-		if due and f.is_on_floor():
-			Input.action_press("jump")
-		elif f.velocity.y < 0.0:
-			Input.action_release("jump")
+		if not _k6_dodge(e):
+			steer(Vector2.ZERO)
 		await physics_frame
 		again = again or _guide_open()
 		t += 1.0 / 60.0
+	steer(Vector2.ZERO)
 	Input.action_release("jump")
-	check(not again and e.is_exposed(), "  chỉ nhắc một lần, hết ba sóng nó khuỵu cho đánh")
+	check(not again and e.is_exposed(), "  chỉ nhắc một lần, rồi nó vồ hụt, đuối sức cho đánh")

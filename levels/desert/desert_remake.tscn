@@ -2164,16 +2164,16 @@ blow_damage = 0
 [node name="NhanSu" type="CharacterBody3D" parent="Gameplay/Khu6" unique_id=175615452]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 196, 0.05, 29.6)
 script = ExtResource("95_rvsy2")
-exposed_mult = 1.5
+exposed_mult = 2.0
 display_name = "Nhân Sư"
 size_class = 2
-max_hp = 300.0
+max_hp = 420.0
 damage = 14
 move_speed = 2.6
-turn_speed = 4.5
+turn_speed = 3.6
 detect_radius = 8.5
 leash_radius = 17.0
-attack_range = 13.0
+attack_range = 16.0
 windup_time = 1.2
 recover_time = 1.4
 patrol_radius = 0.0
@@ -2183,6 +2183,7 @@ steady_time = 0.0
 model_path = "res://assets/models/enemies/desert/winged_sphinx/winged_sphinx.glb"
 model_scale = 1.55
 windup_pose = 0.0
+windup_aim_lock = 0.1
 
 [node name="HaNhanSu" type="Node" parent="Gameplay/Khu6" unique_id=975509296]
 script = ExtResource("83_2dj0f")

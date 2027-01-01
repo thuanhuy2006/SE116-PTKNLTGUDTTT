@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1_stats")
 display_name = "Nhân Sư"
-max_hp = 300.0
+max_hp = 420.0
 damage = 14
 move_speed = 3.0
-windup_time = 1.1
-recover_time = 0.9
-attack_cooldown = 0.8
+windup_time = 0.84
+recover_time = 0.5
+attack_cooldown = 1.1
 detect_radius = 10.0
 size_scale = 1.0

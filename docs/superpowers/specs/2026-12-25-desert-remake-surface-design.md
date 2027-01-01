@@ -112,7 +112,7 @@ cột cát, đáp xuống đống cát, không có thông báo.
 | 5 | Quái có khiên: quạt đập vào tường cho choáng rồi mới đánh | Khu 4 (hầm dài) | 3 |
 | 6 | (bỏ 29/12) Bão chặn trên thì đi bên dưới – khu 5 đổi thành đoạn nhảy đá giải trí | – | – |
 | 7 | Quạt quái rơi khỏi mái; canh nhịp sóng cát của Nhân Sư rồi nhảy | B. Phố mái nhà | 5 |
-| 8 | Nhảy né từng sóng cát; cánh nó xòe thì quạt nó vào cột đá | Khu 6 | 1, 7 |
+| 8 | Né cú vồ rồi đánh trả; nhảy qua sóng cát thổi từ trên tường | Khu 6 | 1, 7 |
 
 Ba màn: **cát là cửa** (1–2) → **cát là công cụ** (3–5) → **cát và bão** (6–8).
 
@@ -234,17 +234,20 @@ Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai
 - **Sóng chào (người dùng yêu cầu 01/01/2027):** lúc đầu Nhân Sư đứng sẵn trên tường bắc. Foxy qua khỏi hai tượng, tới mép nền sân (cách giữa sân 11,5 m) thì đứng lại, camera lia
   tới Nhân Sư (0,8 s) xem nó quạt một sóng, rồi trôi theo sóng về Foxy; camera vừa về tới thì sóng cũng vừa tới (còn ~4 m) → game dừng ngay, Destina nhắc nhảy. Cả cảnh ~4 s.
   Sóng qua rồi nó lao xuống giữa sân, vào trận. Chỉ lia + nhắc lần đầu trong một lượt mở game; vào lại thì camera chỉ lùi ra, vẫn có sóng chào.
-- **Tinh anh thứ hai – Nhân Sư** (`DesertSandSphinx`): tập **né bằng nhảy**. Mỗi lượt đập cánh ra ba sóng cát
-  hình quạt nhỏ nhắm vào Foxy, từng sóng một, cách nhau 1,8 s → tự khuỵu 3,6 s → gượng dậy, lặp lại. Chỉ lúc khuỵu mới mất máu, vũ khí gì cũng được; ngoài lúc đó thân nó
-  chặn mọi đòn. Thanh máu thường trên đầu, 300 máu, sóng trúng mất 14. (Cân lại 31/12 vì người dùng thấy "hơi trâu": với 720 máu, tay trung bình dùng Quạt phải đánh 9 lượt khuỵu, ~106 giây.)
+- **Tinh anh thứ hai – Nhân Sư** (`DesertSandSphinx`). **Đòn thường dưới sân: VỒ (01/01/2027, người dùng yêu cầu** "1 cái đánh thường ở dưới sân và đánh sóng cát trên
+  tường thôi"; thay ba sóng cát nhỏ dưới sân vì "hơi chán và bị lặp lại"). Xoay mặt về Foxy bằng bước chân → rình 0,84 s (hạ ức, xòe cánh, lắc mông, nén người; khóa hướng
+  0,1 s cuối) → vồ tới chỗ Foxy vừa đứng (3,5–9,5 m, không ra khỏi sân), trúng mất 14 → đuối sức 1,5 s → gượng dậy 0,5 s. Né bằng chạy ngang hoặc lướt.
+  Đánh lúc nào cũng mất máu, lúc nó đuối thì gấp đôi; không gì đẩy được nó. Thanh máu thường trên đầu, **420 máu** (bot tay trung bình: Quạt ~55 giây, Kiếm ~38 giây).
 - **Bay lên tường (người dùng yêu cầu 31/12):** hai lần cả trận, lúc máu còn 2/3 và 1/3 (đánh mạnh mấy cũng dừng đúng mốc). Nó bay lên tường bắc,
   miễn sát thương, thổi **3 lần** xuống sân, mỗi lần **một sóng dài vừa bề ngang nền sân** (~25 m ngang giữa sân;
-  bản 44 m bị chê to quá) quét từ tường tới cửa, để không trùng với đòn hình quạt dưới sân. Chỉ nhảy hoặc lướt qua được. Lần hai sóng nhanh và dồn hơn
-  (10,5 m/s, cách nhau 1,6 s; lần đầu 9 m/s, 2 s). Đã bỏ kiểu hai tia / hai lớp sóng. Hết thì đáp xuống giữa sân, thở dốc 4,4 s. Trong lúc này camera lùi ra, nhìn cố định vào sân
+  bản 44 m bị chê to quá) quét từ tường tới cửa, khác hẳn đòn vồ dưới sân. Chỉ nhảy hoặc lướt qua được. Lần hai sóng nhanh và dồn hơn
+  (10,5 m/s, cách nhau 1,6 s; lần đầu 9 m/s, 2 s). Đã bỏ kiểu hai tia / hai lớp sóng. Hết thì đáp xuống giữa sân, thở dốc 3,2 s. Trong lúc này camera lùi ra, nhìn cố định vào sân
   (`Foxy3D.camera_watch`). Số liệu: `WALL_ROUNDS` trong `desert_sand_sphinx.gd`.
 - **Đã bỏ (31/12):** quạt Nhân Sư đập vào cột đá cho khuỵu, cùng câu hướng dẫn của nó – người dùng thấy "không cần thiết". Quạt không đẩy được nó. Bốn cột giờ chỉ là cảnh.
-- **Động tác quạt (01/01/2027):** thu mình → chồm lên giơ cánh, khựng lại → quật cánh xuống sát đất, **sóng ra đúng lúc cánh chạm đất** (trước đây sóng ra khi cánh
-  còn giơ trên đầu). Trên tường cả thân dồn mạnh gấp rưỡi. `_swing`, `_pose_update` trong `desert_sand_sphinx.gd`.
+- **Động tác quạt (01/01/2027, chỉ trên tường):** thu mình → chồm lên giơ cánh, khựng lại → quật cánh xuống sát đất, **sóng ra đúng lúc cánh chạm đất**. `_swing`, `_lean`.
+- **Hoạt ảnh vồ (01/01/2027):** dựng bằng khung xương, từng bộ phận cử động riêng (chân bám đất bằng IK, lưng uốn, cánh và đuôi trễ theo thân, không lọt sàn):
+  `tools/build_sphinx_rig.gd` → nướng bằng `tools/build_sphinx_moves.gd` (chạy headless được) → `sphinx_moves.res`. Bản chỉ nghiêng cả khối thân bị chê "giả".
+  Hình chạy theo nhịp màn hình (`_process` trộn giữa hai bước vật lý): để clip tự chạy thì màn 144 Hz nhìn giật.
 - **Model:** `build_remake_kit.py` (`court_*`, `statue_plinth`) → `tools/build_desert_court_props.gd`.
 - **Hướng dẫn (Destina, mỗi câu một lần):** sóng chào tới gần → "Bấm Space nhảy qua sóng cát!".
 - **Hạ xong:** bão tan hẳn, lộ đường ra phía tây; rương bạc mở được (10 Ngọc). Đã bỏ trụ cát tạm đưa về khu 5. Khu 7 chưa dựng nên cuối khe núi có tấm bia báo tạm (`BiaTam_HetDuong`).
