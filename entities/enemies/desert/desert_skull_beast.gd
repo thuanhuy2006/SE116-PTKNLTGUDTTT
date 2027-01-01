@@ -585,16 +585,11 @@ func _set_state(s: State) -> void:
 
 # ------------------------------------------------------------------ chết
 
-## Gầm, sập xuống, giáp rã, tinh thể vỡ rồi tắt; xác chìm vào cát
+## Gầm, sập xuống, rồi tan thành đốm sáng
 func _purify_model(_hit_dir: Vector3) -> void:
-	set_tint(Color.WHITE, 0.0)
-	velocity = Vector3.ZERO
-	if anim and anim.has_animation(&"Faint"):
-		anim.speed_scale = 1.0
-		anim.play(&"Faint", 0.12)
+	purify_to_light(&"Faint", 0.95, 1.65)
 	fx.set_glow(0.6, 6.0)
 	var g := global_position + Vector3.UP * 0.05
-	var up := Vector3.UP * scaled_height()
 	var tw := create_tween()
 	var at := func(t: float, f: Callable) -> void: tw.parallel().tween_callback(f).set_delay(t)
 	tw.tween_interval(0.01)
@@ -602,29 +597,12 @@ func _purify_model(_hit_dir: Vector3) -> void:
 		Sfx.play_3d(&"roar_pharaoh", global_position, -3.0, 0.03, 1.05))
 	at.call(0.82, func() -> void:
 		fx.puff(_foot(&"Truoc3T"), 2.4, forward() * 1.2, 0.9, 0.65)
-		fx.chips(g + up * 0.5, Fx.BONE, 10, 0.18)
 		Sfx.play_3d(&"hammer_slam", global_position, -4.0, 0.05, 0.85)
-		shake_camera(0.16)
-		fx.set_glow(1.0, 10.0))
+		shake_camera(0.16))
 	at.call(1.05, func() -> void:
 		fx.puff(g - forward() * 0.9, 3.0, Vector3.ZERO, 1.0, 0.65)
-		Sfx.play_3d(&"hammer_slam", global_position, -7.0, 0.05, 0.7)
-		shake_camera(0.1))
-	at.call(1.20, func() -> void:
-		fx.chips(g + up * 0.75, Fx.AMBER, 18, 0.2)
-		fx.ring(g + up * 0.7, Vector3.UP, 3.6, Color(Fx.AMBER, 0.45), 0.4)
-		Sfx.play_3d(&"stone_break", global_position, -3.0, 0.05, 1.5)
+		Sfx.play_3d(&"hammer_slam", global_position, -7.0, 0.05, 0.7))
+	at.call(1.65, func() -> void:
 		for e in _eyes:
 			e.visible = false
-		fx.set_glow(0.0, 1.3))
-	at.call(1.30, func() -> void: fx.puff(g + forward() * 1.9, 1.6, Vector3.ZERO, 0.8, 0.55))
-	for i in 6:
-		at.call(2.65 + i * 0.16, func() -> void:
-			var a := randf() * TAU
-			fx.puff(g + Vector3(cos(a), 0, sin(a)) * randf_range(0.4, 1.7), 2.2, Vector3.ZERO, 1.0, 0.6))
-	at.call(2.65, func() -> void: Sfx.play_3d(&"stone_break", global_position, -10.0, 0.05, 0.5))
-	tw.parallel().tween_property(body_pivot, "position:y", -2.6, 1.0).set_delay(2.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.chain().tween_interval(0.9)
-	tw.chain().tween_callback(func() -> void:
-		purified.emit(self)
-		queue_free())
+		fx.set_glow(0.0, 6.0))

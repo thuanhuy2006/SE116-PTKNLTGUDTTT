@@ -2504,6 +2504,30 @@ func _purify_model(hit_dir: Vector3) -> void:
 		queue_free())
 
 
+## Tinh anh map Sa mạc: gục tại chỗ, thân sáng dần lên rồi tan thành đốm sáng bay lên (theo Bướm đêm ở map Rừng đêm – không chạy đi
+## như quái thường). `glow_from` / `burst_at`: giây bắt đầu sáng / lúc tan, tính từ lúc gục
+func purify_to_light(clip: StringName, glow_from: float, burst_at: float) -> void:
+	set_tint(Color.WHITE, 0.0)
+	velocity = Vector3.ZERO
+	if anim and anim.has_animation(clip):
+		anim.speed_scale = 1.0
+		anim.play(clip, 0.12)
+	var tw := create_tween()
+	tw.tween_interval(glow_from)
+	tw.tween_method(func(v: float) -> void: set_tint(Color(1.0, 0.95, 0.75), v), 0.0, 1.3, burst_at - glow_from)
+	tw.tween_callback(func() -> void:
+		var at := global_position + Vector3.UP * scaled_height() * 0.4
+		SUPPORT_FX.light_motes(self, at, scaled_radius() * 1.1, 26, 0.8, 5.5)
+		SUPPORT_FX.light_motes(self, at, scaled_radius() * 1.4, 44, 0.32, 4.0)
+		Sfx.play_3d(&"checkpoint", global_position, 0.0, 0.02, 0.8))
+	tw.tween_property(visual, "scale", Vector3.ONE * 0.02, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		visual.visible = false
+		purified.emit(self))
+	tw.tween_interval(1.3)          # đốm sáng bay hết mới gỡ
+	tw.tween_callback(queue_free)
+
+
 ## Rơi nguyên liệu: mỗi loại quái cố định 1 loại theo vùng gốc (`GameMaterials.enemy_drop` – Thỏ / Ong… Hổ phách rừng,
 ## quái Sa mạc Ngọc sa thạch, quái Đầm lầy Vảy đầm – ở map nào cũng vậy). `material_drop` ≥ 0 ghi đè số lượng.
 func _drop_material() -> void:

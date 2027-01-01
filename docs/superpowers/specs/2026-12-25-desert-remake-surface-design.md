@@ -233,6 +233,8 @@ Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai
   (người dùng: cột trong sân nhìn vướng). Trong vòng đánh không đặt đồ trang trí.
 - **Không vật nào xuyên nhau (người dùng yêu cầu 01/01/2027, rà cả các khu trên mặt đất):** cột, tượng, cờ đứng hẳn trên đất, cách vách và cách vành sân; đã bỏ tượng cạnh trụ hồi sinh,
   cột đổ ở đường vào, góc tường cát phía bắc và một đống xương ở khu 2 vì không có chỗ đặt tử tế. Cây, đá rải có bước lọc `_clean_decor` (cắm vào vách / vật khác thì xê ra hoặc bỏ). Kiểm tra: phần `props`.
+- **Tinh anh chết kiểu Bướm đêm (người dùng yêu cầu 01/01/2027):** Thú đội sọ và Nhân Sư gục tại chỗ, thân trắng dần lên rồi tan thành đốm sáng bay lên (`ForestEnemy.purify_to_light`), không chìm vào cát nữa.
+  Bọ hung, Rắn cát giữ kiểu quái thường (lóe trắng, chạy đi, thu nhỏ). Kiểm tra: phần `chet`.
 - **Sóng chào (người dùng yêu cầu 01/01/2027):** lúc đầu Nhân Sư đứng sẵn trên tường bắc. Foxy qua khỏi hai tượng, tới mép nền sân (cách giữa sân 11,5 m) thì đứng lại, camera lia
   tới Nhân Sư (0,8 s) xem nó quạt một sóng, rồi trôi theo sóng về Foxy; camera vừa về tới thì sóng cũng vừa tới (còn ~4 m) → game dừng ngay, Destina nhắc nhảy. Cả cảnh ~4 s.
   Sóng qua rồi nó lao xuống giữa sân, vào trận. Chỉ lia + nhắc lần đầu trong một lượt mở game; vào lại thì camera chỉ lùi ra, vẫn có sóng chào.

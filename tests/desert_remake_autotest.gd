@@ -2082,6 +2082,25 @@ func _k6_down(e) -> void:
 	e._wall_land()
 
 
+## Hai tinh anh chết kiểu Bướm đêm: gục tại chỗ, sáng lên, tan thành đốm sáng rồi được gỡ hẳn
+func t_chet() -> void:
+	for path in ["desert_skull_beast", "desert_sand_sphinx"]:
+		var e: ForestEnemy = load("res://entities/enemies/desert/%s.gd" % path).new()
+		e.position = Vector3(196, ForestTerrain.height_any(196, 30), 30)
+		lv.add_child(e)
+		await secs(0.3)
+		var gone := [0]
+		e.purified.connect(func(_x) -> void: gone[0] += 1)
+		var at := e.global_position
+		e.call("_die", Vector3.RIGHT)
+		await secs(1.5)
+		check(is_instance_valid(e) and e.visual.visible and gone[0] == 0, "%s: gục, thân còn thấy lúc đang sáng lên" % path)
+		await secs(1.1)
+		check(is_instance_valid(e) and not e.visual.visible and gone[0] == 1 and e.global_position.distance_to(at) < 0.6, "%s: tan tại chỗ, không chạy đi" % path)
+		await secs(1.6)
+		check(not is_instance_valid(e), "%s: gỡ hẳn khỏi màn" % path)
+
+
 ## Đồ lớn trên mặt đất không cắm vào vách đá (đo bằng lưới thật: nửa trên của vật phải nằm trên mặt đất)
 func t_props() -> void:
 	var bad := []

@@ -672,12 +672,13 @@ func _remember(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if Engine.is_editor_hint() or anim == null or _asleep:
+	if Engine.is_editor_hint() or anim == null:
 		return
 	if state == State.DEAD:
+		anim.active = true
 		anim.advance(delta)
 		return
-	if not active:
+	if not active or _asleep:
 		return
 	var k := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 	_now = (_clock[0] as Vector3).lerp(_clock[1], k)
@@ -835,33 +836,19 @@ func _turning() -> bool:
 	return anim != null and anim.current_animation == &"vo/Turn"
 
 
-## Khuỵu xuống rồi chìm vào cát
+## Khuỵu xuống rồi tan thành đốm sáng
 func _purify_model(_hit_dir: Vector3) -> void:
-	set_tint(Color.WHITE, 0.0)
-	velocity = Vector3.ZERO
 	on_death_cleanup()
 	_stars.stop()
+	purify_to_light(&"Death", 1.0, 1.75)
 	fx.set_glow(1.0, 8.0)
-	if anim:
-		anim.speed_scale = 1.0
-		anim.play(&"Death", 0.12)
 	Sfx.play_3d(&"roar_pharaoh", global_position, -2.0, 0.03, 0.95)
 	var g := global_position + Vector3.UP * 0.05
 	var tw := create_tween()
-	var at := func(t: float, f: Callable) -> void: tw.parallel().tween_callback(f).set_delay(t)
-	tw.tween_interval(0.01)
-	at.call(0.95, func() -> void:
+	tw.tween_interval(0.95)
+	tw.tween_callback(func() -> void:
 		fx.puff(g, 3.0, Vector3.ZERO, 1.0, 0.65)
-		fx.chips(g + Vector3.UP * 1.4, Fx.AMBER, 16, 0.2)
 		Sfx.play_3d(&"hammer_slam", global_position, -4.0, 0.05, 0.75)
-		shake_camera(0.18)
-		fx.set_glow(0.0, 1.3))
-	for i in 6:
-		at.call(2.1 + i * 0.16, func() -> void:
-			var a := randf() * TAU
-			fx.puff(g + Vector3(cos(a), 0, sin(a)) * randf_range(0.4, 1.9), 2.3, Vector3.ZERO, 1.0, 0.6))
-	tw.parallel().tween_property(body_pivot, "position:y", -4.2, 1.2).set_delay(2.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.chain().tween_interval(0.9)
-	tw.chain().tween_callback(func() -> void:
-		purified.emit(self)
-		queue_free())
+		shake_camera(0.18))
+	tw.tween_interval(0.8)
+	tw.tween_callback(func() -> void: fx.set_glow(0.0, 6.0))

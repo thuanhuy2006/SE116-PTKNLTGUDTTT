@@ -189,6 +189,62 @@ static func burst(host: Node, at: Vector3, col: Color, count := 24, speed := 4.0
 	host.get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 
+## Thân quái tan thành đốm sáng bay lên. `r`: cỡ thân. Đốm có lõi trắng viền vàng, không cộng sáng – trên nền cát sáng vẫn thấy rõ
+static func light_motes(host: Node, at: Vector3, r: float, count: int, size: float, rise: float) -> void:
+	if host == null or not host.is_inside_tree():
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.8
+	p.amount = count
+	p.lifetime = 1.3
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = r
+	p.direction = Vector3.UP
+	p.spread = 38.0
+	p.gravity = Vector3(0, 0.8, 0)
+	p.initial_velocity_min = rise * 0.45
+	p.initial_velocity_max = rise
+	p.damping_min = 0.8
+	p.damping_max = 1.6
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.0
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 0.35))
+	curve.add_point(Vector2(0.18, 1.0))
+	curve.add_point(Vector2(0.6, 0.8))
+	curve.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = curve
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	p.mesh = q
+	p.material_override = _mote_mat()
+	host.add_child(p)
+	p.global_position = at
+	p.emitting = true
+
+
+static func _mote_mat() -> StandardMaterial3D:
+	if not _tex.has(&"mote"):
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.4, 0.6, 0.8, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 0.96), Color(1, 0.98, 0.84), Color(1, 0.88, 0.46, 0.95), Color(1, 0.74, 0.26, 0.4), Color(1, 0.66, 0.2, 0)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.width = 64
+		t.height = 64
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		_tex[&"mote"] = t
+	return _sprite_mat(_tex[&"mote"], Color.WHITE, false)
+
+
+static func warm_instanced_materials() -> Array[Material]:
+	return [_mote_mat()]
+
+
 static func _halo_mat(col: Color) -> StandardMaterial3D:
 	var m := _sprite_mat(texture(&"dot"), col)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
