@@ -2172,7 +2172,19 @@ func t_khu6b() -> void:
 	put(196.0, 51.0)
 	f.switch_weapon(&"Sword")
 	await secs(0.5)
-	check(await walk(196.0, 36.0, 4.0), "đi bộ từ chỗ đáp vào sân")
+	steer(Vector2(0, -1))                      # chạy thẳng vào sân, nhảy qua sóng chào như người chơi
+	for i in 60 * 4:
+		await physics_frame
+		if e._hello.live and e._hello.gap_to(f.global_position) < 3.3 and f.is_on_floor():
+			Input.action_press("jump")
+		elif f.velocity.y < 0.0:
+			Input.action_release("jump")
+		if f.global_position.z < 37.0 and f.is_on_floor():
+			break
+	steer(Vector2.ZERO)
+	Input.action_release("jump")
+	check(f.global_position.z < 37.5 and e._hello.passed and hp() == 100, "chạy vào sân, nhảy qua sóng chào, không mất máu")
+	await walk(196.0, 36.0, 3.0)
 	var opened := 0
 	var walls := 0
 	var grounds := 0
@@ -2182,7 +2194,7 @@ func t_khu6b() -> void:
 		while t < 120.0 and not e.is_exposed():
 			await physics_frame
 			t += 1.0 / 60.0
-			var due: bool = (e.crests + e._wall_crests).any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
+			var due: bool = e.all_crests().any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
 			if due and f.is_on_floor():
 				Input.action_press("jump")
 			elif not f.is_on_floor() and f.velocity.y < 0.0:
@@ -2321,7 +2333,7 @@ func t_khu6g() -> void:
 	var hitter = f.get_node("Health")
 	e._told = true
 	for r in 2:
-		var per := r + 1                       # lần 1: một tia, lần 2: hai tia
+		var per := r + 1                       # lần 1: một lớp sóng, lần 2: hai lớp
 		put(195.0, 34.0)
 		await secs(0.4)
 		e.exposed_time = 6.0
@@ -2338,7 +2350,7 @@ func t_khu6g() -> void:
 		check(e.hp == h0 and e._hurt_area.collision_layer == 0 and not e.is_in_group("enemy"), "  miễn sát thương, vũ khí không nhắm vào")
 		await secs(0.35)
 		var seen := {}
-		var off := 0.0
+		var holes := 0
 		var at_time := {}
 		var apart := 0.0
 		var spots := [Vector2(195, 34), Vector2(189, 27), Vector2(203, 31)]
@@ -2349,13 +2361,13 @@ func t_khu6g() -> void:
 			if e._wall_i != last:                  # mỗi lần thổi đứng một chỗ khác
 				last = e._wall_i
 			for w in e._wall_crests:
-				if w.live and not seen.has([w, last]) and w.radius < 1.6:
+				if w.live and not seen.has([w, last]) and w.radius < w.start + 1.6:
 					seen[[w, last]] = true
 					if at_time.has(last):
 						apart = maxf(apart, e._wall_t - at_time[last])
 					at_time[last] = e._wall_t
-					var to: Vector3 = (f.global_position - w.global_position) * Vector3(1, 0, 1)
-					off = maxf(off, absf(rad_to_deg(w.global_basis.z.signed_angle_to(to, Vector3.UP))))
+					for x: float in [183.0, 189.5, 196.0, 202.5, 209.0]:
+						holes += int(is_inf(w.gap_to(Vector3(x, 0.0, 30.0))))
 			if e._wall_t > 0.6:
 				for q: Vector3 in [e.global_position + Vector3.UP * 2.6, f.global_position]:
 					var at: Vector2 = cam.unproject_position(q) / root.get_visible_rect().size
@@ -2368,9 +2380,9 @@ func t_khu6g() -> void:
 				var q: Vector2 = spots[last]
 				if f.global_position.distance_to(Vector3(q.x, f.global_position.y, q.y)) > 1.0:
 					put(q.x, q.y)
-		check(seen.size() == 3 * per, "  thổi 3 lần, mỗi lần %d tia (đếm được %d)" % [per, seen.size()])
-		check(apart < 0.02, "  các tia của một lần thổi ra cùng một lúc (lệch %.2f s)" % apart)
-		check(off < 4.0, "  tia nào cũng nhắm đúng chỗ Foxy đang đứng (lệch nhiều nhất %.1f độ)" % off)
+		check(seen.size() == 3 * per, "  thổi 3 lần, mỗi lần %d lớp sóng (đếm được %d)" % [per, seen.size()])
+		check(apart < 0.02, "  các lớp sóng của một lần thổi ra cùng một lúc (lệch %.2f s)" % apart)
+		check(holes == 0, "  sóng nào cũng dài hết bề ngang sân, không chừa chỗ trống")
 		check(in_view, "  camera thấy cả Nhân Sư lẫn Foxy suốt %s" % lost)
 		check(hp() < 100 and hp() >= 100 - 14 * 3 * per, "  đứng yên thì trúng (còn %d máu)" % hp())
 		check(await until(func() -> bool: return e._wall == 0, 2.0) and e.global_position.distance_to(e.home) < 0.5, "  xong thì đáp xuống giữa sân")
@@ -2378,19 +2390,32 @@ func t_khu6g() -> void:
 		check(e.is_exposed() and e.exposed_time > 4.0 and e.is_in_group("enemy") and e._hurt_area.collision_layer != 0, "  thở dốc %.1f s, đánh được" % e.exposed_time)
 		await secs(1.4)
 		check(is_equal_approx(f.get_camera_zoom(), 1.0) and f.camera_pivot.position.length() < 0.3, "  camera về như cũ")
-	# né: bước sang bên khi tia đang tới là thoát
-	var w = e._wall_crests[0]
-	put(196.0, 33.0)
-	await secs(0.3)
-	hitter.set("hp", 100)
+	# bước sang bên không thoát được; nhảy một cú đúng lúc thì qua, cả hai lớp cũng vậy – sớm muộn một chút vẫn được
 	e._player = f
-	w.speed = 9.5
-	e._wall_wave(Vector3(0, 0, 1))
-	await secs(0.25)
-	steer(Vector2(1, 0))
-	await secs(1.3)
-	steer(Vector2.ZERO)
-	check(hp() == 100, "đi ngang sang bên là né được một tia (còn %d máu)" % hp())
+	e.set_physics_process(false)               # chỉ thử sóng trên tường, nó không tự đánh xen vào
+	for c in [["bước sang bên", 1, -1.0, true], ["nhảy sát sóng", 1, 1.5, false], ["nhảy sớm", 1, 5.5, false], ["nhảy sát sóng", 2, 1.5, false], ["nhảy sớm", 2, 4.4, false]]:
+		for w in e.all_crests():
+			w.stop()
+		put(192.0, 34.0)
+		await secs(1.1)
+		hitter.set("hp", 100)
+		for w in e._wall_crests:
+			w.speed = 9.5
+		for n in c[1]:
+			e._wall_wave(Vector3(0, 0, 1), e.WALL_ROWS * n)
+		var first = e._wall_crests[0]
+		if c[2] < 0.0:
+			steer(Vector2(1, 0))
+			await secs(1.5)
+			steer(Vector2.ZERO)
+		else:
+			await until(func() -> bool: return first.gap_to(f.global_position) < c[2], 3.0)
+			Input.action_press("jump")
+			await secs(0.4)
+			Input.action_release("jump")
+			await secs(1.0)
+		check((hp() < 100) == c[3], "%d lớp sóng, %s: %s (còn %d máu)" % [c[1], c[0], "trúng" if c[3] else "qua được", hp()])
+	e.set_physics_process(true)
 	e.take_hit(9999.0, Vector3.FORWARD)
 	if not e.is_dead():
 		e._open_up()
@@ -2441,7 +2466,7 @@ func _k6_average(weapon: StringName, least: float, most: float) -> void:
 		if seen >= 0.0:
 			seen = -1.0
 			print("    lượt %d: mất %d máu, còn %d, tới giây %.0f" % [opened, h0 - e.hp, e.hp, t])
-		var due: bool = (e.crests + e._wall_crests).any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
+		var due: bool = e.all_crests().any(func(w) -> bool: return w.live and w.gap_to(f.global_position) < 2.2 and w.gap_to(f.global_position) > 0.0)
 		if due and f.is_on_floor():
 			Input.action_press("jump")
 		elif f.is_on_floor() or f.velocity.y < 0.0:
@@ -2464,8 +2489,14 @@ func t_khu6c() -> void:
 			said = RegEx.create_from_string("\\[[^\\]]*\\]").sub(said, "", true)
 			check(said.split(" ", false).size() <= 8, "câu hướng dẫn tối đa 8 chữ: %s" % said)
 	var e = _k6().get_node("NhanSu")
-	put(196.0, 36.0)
-	check(await until(_guide_open, 9.0) and paused, "sóng đầu tiên tới gần: game dừng, hướng dẫn mở")
+	put(196.0, 50.0)
+	await secs(0.5)
+	check(not e._greeting, "chưa vào sân: nó đứng yên")
+	steer(Vector2(0, -1))                      # cứ thế chạy thẳng vào sân như người chơi
+	check(await until(_guide_open, 4.0) and paused, "vừa vào sân: sóng chào ra ngay, game dừng, hướng dẫn mở")
+	steer(Vector2.ZERO)
+	var far: float = f.global_position.z - e.global_position.z
+	check(e._greeting and e.crests.all(func(w) -> bool: return not w.live) and far > 5.5, "  lúc đó Foxy còn cách nó %.1f m, chưa có đòn nào khác" % far)
 	var sp = dm.get("_spirit")
 	check(sp != null and str(sp.model_script).contains("destina"), "  Destina hiện ra")
 	await secs(1.0)
@@ -2480,7 +2511,7 @@ func t_khu6c() -> void:
 	k.pressed = false
 	Input.parse_input_event(k)
 	await secs(0.5)
-	check(hp() == 100 and e.dodged == 1, "  nhảy qua được sóng, không mất máu (né %d)" % e.dodged)
+	check(hp() == 100 and e._hello.passed, "  nhảy qua được sóng, không mất máu (còn %d máu)" % hp())
 	var again := false
 	var t := 0.0
 	while t < 9.0 and not e.is_exposed():

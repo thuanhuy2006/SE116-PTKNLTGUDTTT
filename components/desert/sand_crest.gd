@@ -13,6 +13,8 @@ var speed := 8.0
 var reach := 14.0
 var half_angle := 1.05        # rad mỗi bên
 var tail := 3.4               # vệt cát kéo dài sau mũi sóng
+var high := 0.0               # ngọn sóng cao bấy nhiêu mét (0 = theo kiểu sóng)
+var puffs := 1                # mỗi lần tung mấy cụm bụi: sóng dài thì nhiều hơn
 var narrow := false           # sóng hẹp: mép gọn, đuôi đậm – đọc ra hình cái quạt
 var clear_height := 0.75      # chân cao hơn bấy nhiêu là qua được
 var thick := 0.5
@@ -49,6 +51,8 @@ func _ready() -> void:
 		_mat.set_shader_parameter("lit", Color(1.0, 0.90, 0.68))
 		_mat.set_shader_parameter("mid", Color(0.80, 0.54, 0.29))
 		_mat.set_shader_parameter("dark", Color(0.44, 0.27, 0.13))
+	if high > 0.0:
+		_mat.set_shader_parameter("high", high)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh
 	mi.material_override = _mat
@@ -112,8 +116,9 @@ func _physics_process(delta: float) -> void:
 	_puff_t -= delta
 	if _puff_t <= 0.0 and on_puff.is_valid() and radius < reach - 2.0:
 		_puff_t = 0.06
-		var a := randf_range(-0.85, 0.85) * half_angle
-		var d := global_basis * Vector3(sin(a), 0, cos(a))
-		on_puff.call(global_position + d * radius + Vector3.UP * 0.1, d)
+		for i in puffs:
+			var a := randf_range(-0.85, 0.85) * half_angle
+			var d := global_basis * Vector3(sin(a), 0, cos(a))
+			on_puff.call(global_position + d * radius + Vector3.UP * 0.1, d)
 	if radius >= reach:
 		stop()
