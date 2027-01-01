@@ -241,11 +241,11 @@ Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai
 - **Tinh anh thứ hai – Nhân Sư** (`DesertSandSphinx`). **Đòn thường dưới sân: VỒ (01/01/2027, người dùng yêu cầu** "1 cái đánh thường ở dưới sân và đánh sóng cát trên
   tường thôi"; thay ba sóng cát nhỏ dưới sân vì "hơi chán và bị lặp lại"). Xoay mặt về Foxy bằng bước chân → rình 0,84 s (hạ ức, xòe cánh, lắc mông, nén người; khóa hướng
   0,1 s cuối) → vồ tới chỗ Foxy vừa đứng (3,5–9,5 m, không ra khỏi sân), trúng mất 14 → đuối sức 1,5 s → gượng dậy 0,5 s. Né bằng chạy ngang hoặc lướt.
-  Đánh lúc nào cũng mất máu, lúc nó đuối thì gấp đôi; không gì đẩy được nó. Thanh máu thường trên đầu, **420 máu** (bot tay trung bình: Quạt ~55 giây, Kiếm ~38 giây).
-- **Bay lên tường (người dùng yêu cầu 31/12):** hai lần cả trận, lúc máu còn 2/3 và 1/3 (đánh mạnh mấy cũng dừng đúng mốc). Nó bay lên tường bắc,
+  Đánh lúc nào cũng mất máu, lúc nó đuối thì gấp đôi; không gì đẩy được nó. Thanh máu thường trên đầu, **420 máu** (bot tay trung bình: Quạt ~51 giây, Kiếm ~33 giây).
+- **Bay lên tường:** **một lần** cả trận, lúc máu còn 50% (người dùng chốt 01/01/2027, trước là hai lần; đánh mạnh mấy cũng dừng đúng mốc). Nó bay lên tường bắc,
   miễn sát thương, thổi **3 lần** xuống sân, mỗi lần **một sóng dài vừa bề ngang nền sân** (~25 m ngang giữa sân;
-  bản 44 m bị chê to quá) quét từ tường tới cửa, khác hẳn đòn vồ dưới sân. Chỉ nhảy hoặc lướt qua được. Lần hai sóng nhanh và dồn hơn
-  (10,5 m/s, cách nhau 1,6 s; lần đầu 9 m/s, 2 s). Đã bỏ kiểu hai tia / hai lớp sóng. Hết thì đáp xuống giữa sân, thở dốc 3,2 s. Trong lúc này camera lùi ra, nhìn cố định vào sân
+  bản 44 m bị chê to quá) quét từ tường tới cửa, khác hẳn đòn vồ dưới sân. Chỉ nhảy hoặc lướt qua được. Sóng 9,5 m/s,
+  cách nhau 1,8 s. Đã bỏ kiểu hai tia / hai lớp sóng. Hết thì đáp xuống giữa sân, thở dốc 3,2 s. Trong lúc này camera lùi ra, nhìn cố định vào sân
   (`Foxy3D.camera_watch`). Số liệu: `WALL_ROUNDS` trong `desert_sand_sphinx.gd`.
 - **Đã bỏ (31/12):** quạt Nhân Sư đập vào cột đá cho khuỵu, cùng câu hướng dẫn của nó – người dùng thấy "không cần thiết". Quạt không đẩy được nó. Bốn cột giờ chỉ là cảnh.
 - **Động tác quạt (01/01/2027, chỉ trên tường):** thu mình → chồm lên giơ cánh, khựng lại → quật cánh xuống sát đất, **sóng ra đúng lúc cánh chạm đất**. `_swing`, `_lean`.

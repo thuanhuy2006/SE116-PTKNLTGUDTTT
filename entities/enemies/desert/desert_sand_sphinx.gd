@@ -11,8 +11,8 @@ extends DesertSkullBeast
 ## Hoạt ảnh vồ là clip nướng sẵn `sphinx_moves.res` (`tools/build_sphinx_moves.gd`): code chỉ dời gốc con quái theo mốc OFF / LAND của clip.
 ## HÌNH theo nhịp vẽ của màn hình, luật theo nhịp vật lý: `_process` trộn vị trí, hướng và giờ trong clip giữa hai bước vật lý gần nhất.
 ## Để AnimationPlayer tự chạy thì trên màn 144 Hz chân tay đi trước thân rồi bị kéo lùi, nhìn giật.
-## LÊN TƯỜNG (hai lần cả trận, máu còn 2/3 và 1/3 – `WALL_AT`): nó bay lên bệ trên đỉnh tường bắc (group `PERCH`) rồi thổi BA lần xuống sân,
-## mỗi lần một sóng dài vừa bề ngang nền sân, quét từ tường tới cửa: chỉ nhảy (hoặc lướt) qua được, không bước sang bên né được. Hết thì nó đáp xuống giữa sân, thở dốc cho đánh. Trên tường không gì chạm được nó. Lần hai khó hơn: sóng nhanh hơn, dồn dập hơn.
+## LÊN TƯỜNG (một lần cả trận, lúc máu còn một nửa – `WALL_AT`): nó bay lên bệ trên đỉnh tường bắc (group `PERCH`) rồi thổi BA lần xuống sân,
+## mỗi lần một sóng dài vừa bề ngang nền sân, quét từ tường tới cửa: chỉ nhảy (hoặc lướt) qua được, không bước sang bên né được. Hết thì nó đáp xuống giữa sân, thở dốc cho đánh. Trên tường không gì chạm được nó.
 ## Kế thừa `DesertSkullBeast` để dùng chung phần chặn đòn, lộ lõi, đứng giữa sân, hiệu ứng; bỏ khối cát ném và luật quạt phản.
 ## Thanh máu liền như quái thường. Model `winged_sphinx.glb` không có clip báo đòn / choáng → cắt từ clip có sẵn (`_anim_update`).
 ## Bản boss nhiều chiêu của cùng model: `desert_winged_sphinx.gd` (sân thử riêng), không dùng ở đây.
@@ -39,11 +39,10 @@ const GREET_PAN := [0.8, 1.55, 1.3]
 const SIT_BACK := 21.0                 # Foxy đi xa quá bấy nhiêu mét thì nó lại lên tường chờ
 const GUIDE := "desert.guide_sand_wave"
 const PERCH := &"sphinx_perch"
-const WALL_AT := [2.0 / 3.0, 1.0 / 3.0]        # máu còn bấy nhiêu phần thì bay lên tường
+const WALL_AT := [0.5]                 # máu còn bấy nhiêu phần thì bay lên tường (mỗi mốc một lần)
 ## mỗi lần lên tường: [tốc độ sóng (m/s), lúc đập cánh (giây, từ khi đáp lên tường), …]
 const WALL_ROUNDS := [
-	[9.0, 1.3, 3.3, 5.3],
-	[10.5, 1.1, 2.7, 4.3]]
+	[9.5, 1.2, 3.0, 4.8]]
 const WALL_DROP := 0.22                # cát đổ từ đỉnh tường xuống chân tường rồi mới thành sóng
 const WALL_BACK := 30.0                # tâm cung sóng lùi sau chân tường bấy nhiêu mét: cung gần thẳng
 const WALL_REACH := 26.0
@@ -436,7 +435,7 @@ func can_hazard_respawn() -> bool:
 	return _wall == 0 and super()
 
 
-## Mỗi mốc máu chỉ qua được bằng một lần lên tường: nhát đánh quá tay dừng đúng mốc, không bỏ lỡ lần nào
+## Mỗi mốc máu chỉ qua được bằng một lần lên tường: nhát đánh quá tay dừng đúng mốc, không bỏ lỡ được
 func take_hit(amount: float, hit_dir: Vector3) -> void:
 	if _wall > 0 or _wall_due:
 		return

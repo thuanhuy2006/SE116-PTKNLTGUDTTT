@@ -2291,7 +2291,7 @@ func t_khu6b() -> void:
 			if not e.is_dead():
 				await walk(196.0, 34.0, 0.9)
 	check(not is_instance_valid(e) or e.is_dead(), "hạ được Nhân Sư sau %d lượt, ~%.0f giây" % [opened, t])
-	check(opened >= 4 and opened <= 14 and walls == 2, "không quá nhanh cũng không quá lâu, lên tường đủ hai lần")
+	check(opened >= 4 and opened <= 14 and walls == 1, "không quá nhanh cũng không quá lâu, lên tường đúng một lần")
 	await secs(4.5)
 	check(get_nodes_in_group("sand_storm").all(func(z: Node) -> bool: return z.name != "BaoVay"), "bão tan hẳn")
 	var g0 := _gems()
@@ -2334,7 +2334,7 @@ func t_khu6d() -> void:
 	# giữa cú bay mà máu tới mốc: đáp xuống đã rồi mới lên tường
 	await until(func() -> bool: return e.state == ForestEnemy.State.ATTACK and e._state_time > 0.3, 4.0)
 	e.take_hit(5000.0, Vector3.FORWARD)
-	check(is_equal_approx(e.hp, e.max_hp * 2.0 / 3.0) and e._wall == 0, "đang bay thì tới mốc máu: chưa lên tường giữa chừng")
+	check(is_equal_approx(e.hp, e.max_hp * 0.5) and e._wall == 0, "đang bay thì tới mốc máu: chưa lên tường giữa chừng")
 	check(await until(func() -> bool: return e._wall == 1, 0.6) and absf(e.global_position.y) < 0.3, "  đáp xuống rồi mới bay lên tường")
 
 
@@ -2402,7 +2402,7 @@ func t_khu6h() -> void:
 	check(await until(func() -> bool: return not storm.blowing and storm.eye_out(f.global_position) < 0.5, 3.0) and far < 16.0 and hp() == 100, "chưa hạ Nhân Sư: đường phía tây bị bão chặn, thổi về sân (ra được %.0f m)" % far)
 
 
-## Hai lần Nhân Sư bay lên tường bắc: không bỏ lỡ được, không đánh trúng được, tia cát nhắm vào Foxy, camera thấy cả hai
+## Nhân Sư bay lên tường bắc lúc còn nửa máu: không bỏ lỡ được, không đánh trúng được, tia cát nhắm vào Foxy, camera thấy cả hai
 func t_khu6g() -> void:
 	root.size = Vector2i(1280, 720)
 	var e = _k6().get_node("NhanSu")
@@ -2411,68 +2411,65 @@ func t_khu6g() -> void:
 	var hitter = f.get_node("Health")
 	e._told = true
 	await _k6_down(e)
-	var beat := []
-	for r in 2:
-		var per := r + 1
-		put(195.0, 34.0)
-		await secs(0.4)
-		e.exposed_time = 6.0
-		e._set_state(ForestEnemy.State.CHASE)
-		e._open_up()
-		await secs(0.3)
-		hitter.set("hp", 100)
-		e.take_hit(5000.0, Vector3.FORWARD)
-		check(is_equal_approx(e.hp, e.max_hp * (2 - r) / 3.0) and e.on_wall(), "lần %d: đánh mạnh mấy cũng dừng ở mốc %d máu, nó bay lên tường" % [per, int(e.hp)])
-		var h0: float = e.hp
-		check(await until(func() -> bool: return e._wall == 2, 3.0), "  đứng trên tường")
-		check(e.global_position.distance_to(perch.global_position) < 0.2 and e.global_position.y > 5.0, "  đúng bệ giữa tường, cao %.1f m" % e.global_position.y)
-		e.take_hit(200.0, Vector3.FORWARD)
-		check(e.hp == h0 and e._hurt_area.collision_layer == 0 and not e.is_in_group("enemy"), "  miễn sát thương, vũ khí không nhắm vào")
-		await secs(0.35)
-		var seen := {}
-		var holes := 0
-		var at_time := {}
-		var spots := [Vector2(195, 34), Vector2(189, 27), Vector2(203, 31)]
-		var in_view := true
-		var lost := ""
-		var last := -1
-		while e._wall == 2:
-			if e._wall_i != last:                  # mỗi lần thổi đứng một chỗ khác
-				last = e._wall_i
-			for w in e._wall_crests:
-				if w.live and not seen.has([w, last]) and w.radius < w.start + 1.6:
-					seen[[w, last]] = true
-					at_time[last] = e._wall_t
-					for x: float in [186.0, 191.0, 196.0, 201.0, 206.0]:
-						holes += int(is_inf(w.gap_to(Vector3(x, 0.0, 30.0))))
-			if e._wall_t > 0.6:
-				for q: Vector3 in [e.global_position + Vector3.UP * 2.6, f.global_position]:
-					var at: Vector2 = cam.unproject_position(q) / root.get_visible_rect().size
-					if in_view and not Rect2(0, 0, 1, 1).has_point(at):
-						in_view = false
-						lost = "%s ở khung hình %s, Foxy %s" % ["Nhân Sư" if q.y > 5.0 else "Foxy", at, f.global_position]
-			await physics_frame
-			# sóng của lần thổi này qua hết thì sang chỗ khác
-			if last > 0 and last < 3 and seen.size() == last and not e._wall_crests.any(func(w) -> bool: return w.live and w.gap_to(f.global_position) > -1.0 and w.gap_to(f.global_position) < 90.0):
-				var q: Vector2 = spots[last]
-				if f.global_position.distance_to(Vector3(q.x, f.global_position.y, q.y)) > 1.0:
-					put(q.x, q.y)
-		check(seen.size() == 3, "  thổi 3 lần, mỗi lần một sóng (đếm được %d)" % seen.size())
-		beat.append((at_time[3] - at_time[1]) * 0.5)
-		check(holes == 0, "  sóng nào cũng dài hết bề ngang nền sân")
-		check(seen.keys().all(func(q: Array) -> bool: return is_inf(q[0].gap_to(Vector3(214.0, 0.0, 30.0)))), "  nhưng không tràn ra ngoài vùng bão")
-		check(in_view, "  camera thấy cả Nhân Sư lẫn Foxy suốt %s" % lost)
-		check(hp() < 100 and hp() >= 100 - 14 * 3, "  đứng yên thì trúng (còn %d máu)" % hp())
-		check(await until(func() -> bool: return e._wall == 0, 2.0) and e.global_position.distance_to(e.home) < 0.5, "  xong thì đáp xuống giữa sân")
+	put(195.0, 34.0)
+	await secs(0.4)
+	e.exposed_time = 6.0
+	e._set_state(ForestEnemy.State.CHASE)
+	e._open_up()
+	await secs(0.3)
+	hitter.set("hp", 100)
+	e.take_hit(5000.0, Vector3.FORWARD)
+	check(is_equal_approx(e.hp, e.max_hp * 0.5) and e.on_wall(), "đánh mạnh mấy cũng dừng ở nửa máu (%d), nó bay lên tường" % int(e.hp))
+	var h0: float = e.hp
+	check(await until(func() -> bool: return e._wall == 2, 3.0), "  đứng trên tường")
+	check(e.global_position.distance_to(perch.global_position) < 0.2 and e.global_position.y > 5.0, "  đúng bệ giữa tường, cao %.1f m" % e.global_position.y)
+	e.take_hit(200.0, Vector3.FORWARD)
+	check(e.hp == h0 and e._hurt_area.collision_layer == 0 and not e.is_in_group("enemy"), "  miễn sát thương, vũ khí không nhắm vào")
+	await secs(0.35)
+	var seen := {}
+	var holes := 0
+	var at_time := {}
+	var spots := [Vector2(195, 34), Vector2(189, 27), Vector2(203, 31)]
+	var in_view := true
+	var lost := ""
+	var last := -1
+	while e._wall == 2:
+		if e._wall_i != last:                  # mỗi lần thổi đứng một chỗ khác
+			last = e._wall_i
+		for w in e._wall_crests:
+			if w.live and not seen.has([w, last]) and w.radius < w.start + 1.6:
+				seen[[w, last]] = true
+				at_time[last] = e._wall_t
+				for x: float in [186.0, 191.0, 196.0, 201.0, 206.0]:
+					holes += int(is_inf(w.gap_to(Vector3(x, 0.0, 30.0))))
+		if e._wall_t > 0.6:
+			for q: Vector3 in [e.global_position + Vector3.UP * 2.6, f.global_position]:
+				var at: Vector2 = cam.unproject_position(q) / root.get_visible_rect().size
+				if in_view and not Rect2(0, 0, 1, 1).has_point(at):
+					in_view = false
+					lost = "%s ở khung hình %s, Foxy %s" % ["Nhân Sư" if q.y > 5.0 else "Foxy", at, f.global_position]
 		await physics_frame
-		check(e.is_exposed() and e.exposed_time > 2.0 and e.is_in_group("enemy") and e._hurt_area.collision_layer != 0, "  thở dốc %.1f s, đánh được" % e.exposed_time)
-		await secs(1.4)
-		check(is_equal_approx(f.get_camera_zoom(), 1.0) and f.camera_pivot.position.length() < 0.3, "  camera về như cũ")
-	check(beat[1] < beat[0] - 0.2, "lần hai dồn dập hơn: cách nhau %.1f s, lần đầu %.1f s" % [beat[1], beat[0]])
+		# sóng của lần thổi này qua hết thì sang chỗ khác
+		if last > 0 and last < 3 and seen.size() == last and not e._wall_crests.any(func(w) -> bool: return w.live and w.gap_to(f.global_position) > -1.0 and w.gap_to(f.global_position) < 90.0):
+			var q: Vector2 = spots[last]
+			if f.global_position.distance_to(Vector3(q.x, f.global_position.y, q.y)) > 1.0:
+				put(q.x, q.y)
+	check(seen.size() == 3, "  thổi 3 lần, mỗi lần một sóng (đếm được %d)" % seen.size())
+	var beat: float = (at_time[3] - at_time[1]) * 0.5
+	check(holes == 0, "  sóng nào cũng dài hết bề ngang nền sân")
+	check(seen.keys().all(func(q: Array) -> bool: return is_inf(q[0].gap_to(Vector3(214.0, 0.0, 30.0)))), "  nhưng không tràn ra ngoài vùng bão")
+	check(in_view, "  camera thấy cả Nhân Sư lẫn Foxy suốt %s" % lost)
+	check(hp() < 100 and hp() >= 100 - 14 * 3, "  đứng yên thì trúng (còn %d máu)" % hp())
+	check(await until(func() -> bool: return e._wall == 0, 2.0) and e.global_position.distance_to(e.home) < 0.5, "  xong thì đáp xuống giữa sân")
+	await physics_frame
+	check(e.is_exposed() and e.exposed_time > 2.0 and e.is_in_group("enemy") and e._hurt_area.collision_layer != 0, "  thở dốc %.1f s, đánh được" % e.exposed_time)
+	await secs(1.4)
+	check(is_equal_approx(f.get_camera_zoom(), 1.0) and f.camera_pivot.position.length() < 0.3, "  camera về như cũ")
+	check(absf(beat - 1.8) < 0.15, "các sóng cách nhau %.1f s" % beat)
 	# bước sang bên không thoát được; nhảy đúng lúc thì qua – sớm muộn một chút vẫn được
 	e._player = f
 	e.set_physics_process(false)               # chỉ thử sóng trên tường, nó không tự đánh xen vào
-	for c in [["bước sang bên", 9.0, -1.0, true], ["nhảy sát sóng", 9.0, 1.5, false], ["nhảy sớm", 9.0, 5.5, false], ["nhảy sát sóng", 10.5, 1.6, false], ["nhảy sớm", 10.5, 6.0, false]]:
+	for c in [["bước sang bên", 9.0, -1.0, true], ["nhảy sát sóng", 9.0, 1.5, false], ["nhảy sớm", 9.0, 5.5, false], ["nhảy sát sóng", 9.5, 1.6, false], ["nhảy sớm", 9.5, 5.6, false]]:
 		for w in e.all_crests():
 			w.stop()
 		put(192.0, 34.0)
@@ -2497,7 +2494,7 @@ func t_khu6g() -> void:
 		e._open_up()
 		await secs(0.2)
 		e.take_hit(9999.0, Vector3.FORWARD)
-	check(e.is_dead(), "qua đủ hai lần thì hạ được")
+	check(e.is_dead() and e.wall_rounds == 1, "xuống rồi thì hạ được, không lên tường lần nữa")
 
 
 ## Người chơi trung bình, chỉ dùng Quạt (vũ khí cầm sẵn khi vào map): thấy nó đuối 0,35 s mới chạy vào, đánh nhát một, nó rình là lùi ra
