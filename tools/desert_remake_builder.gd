@@ -40,6 +40,7 @@ const AREAS := [
 	["K5_Ruong", 66.4, 63.0, 6.2, 4.8],     # khu đất khoét vào vách tây: đặt rương nhánh phụ, sang bằng hai bậc nhỏ rồi nhảy ngược lại
 	["K5_Bo", 109.5, 52.6, 9.0, 6.4],       # bờ bên kia, đầu trên bên phải của chữ C: có giếng xuống khu phố ngầm
 	["K6_Vao", 217.4, 61.2, 7.0, 6.0],      # khu 6: cầu thang mái đền lên đây, theo đường lát đi một đoạn rồi mới tới sân Nhân Sư
+	["K6_Tuong0", 190.0, 43.0, 3.6, 3.8], ["K6_Tuong1", 201.6, 42.8, 3.8, 4.0], ["K6_Tuong2", 170.6, 34.2, 4.0, 3.2],      # đất phẳng dưới các tượng canh
 	["K6_Ra", 150.4, 20.6, 6.2, 5.2],       # hết khe núi phía tây sân: khu 7 nối tiếp từ đây (chưa dựng)
 ]
 ## Bãi chữ nhật bo góc: [tên, x, z, nửa rộng x, nửa rộng z, bán kính góc]
@@ -224,8 +225,8 @@ const A_SAND := Color(0.80, 0.74, 0.70)      # cát phố ngầm tối hơn mặ
 
 ## [scene, x, z, góc (độ), cỡ, chìm (m), nghiêng x (độ), nghiêng z (độ)] – đồ đạc có va chạm sẵn
 const PROPS_1 := [
-	["desert_signpost", -9.0, 164.4, 10, 1.1, 0.1, 0, -4],
-	["desert_waymarker_banner", 11.4, 162.6, 20, 1.1, 0.0, 0, 3],
+	["desert_signpost", -9.0, 166.2, 10, 1.1, 0.1, 0, -4],
+	["desert_waymarker_banner", 11.4, 163.4, 20, 1.1, 0.0, 0, 3],
 	# hàng cờ gãy ven đường chạy vào bão…
 	["desert_waymarker_banner", 43.6, 164.2, -10, 1.1, 0.1, 0, -5],
 	["desert_waymarker_banner", 53.0, 171.4, 8, 1.1, 0.35, 0, -14],
@@ -246,9 +247,8 @@ const PROPS_2 := [
 	["giant_skull", 165.8, 154.6, 28, 0.92, 0.2, 0, 0],
 	["giant_bones_loose", 142.6, 161.4, 30, 1.0, 0.0, 0, 0],
 	["giant_bones_loose", 183.4, 172.4, 115, 0.95, 0.0, 0, 0],
-	["giant_bones_loose", 189.4, 169.6, -40, 0.9, 0.0, 0, 0],
 	["arena_horned_skull", 154.4, 173.6, 25, 1.7, 0.1, 0, 0],
-	["desert_skull", 163.6, 171.6, 40, 1.1, 0.05, 0, 0],
+	["desert_skull", 161.9, 169.3, 40, 1.1, 0.05, 0, 0],
 	["ruin_pillar", 135.4, 162.8, 0, 1.0, 0.3, 0, 5],
 	["ruin_pillar", 142.4, 159.6, 40, 1.0, 1.5, 0, -10],
 	["ruin_pillar", 134.6, 173.2, 15, 1.0, 1.9, 9, 0],
@@ -256,8 +256,8 @@ const PROPS_2 := [
 	["dead_tree", 155.6, 160.4, 0, 1.15, 0.05, 0, 0],
 	["dead_tree", 190.4, 158.6, 70, 1.25, 0.05, 0, 0],
 	
-	["sandstone_boulder", 192.6, 161.0, 40, 1.1, 0.2, 0, 0],
-	["sandstone_boulder", 178.8, 150.0, 10, 1.3, 0.2, 0, 0],
+	["sandstone_boulder", 192.0, 161.0, 40, 1.1, 0.2, 0, 0],
+	["sandstone_boulder", 180.4, 149.0, 10, 1.3, 0.2, 0, 0],
 	["pyramid_skeleton", 181.0, 169.6, 200, 1.05, 0.0, 0, 0],
 	["desert_waymarker_banner", 182.6, 147.6, 12, 1.1, 0.1, 0, 6],
 ]
@@ -277,7 +277,7 @@ const PROPS_4 := [
 	["pyramid_torch", 189.2, 100.6, 0, 1.0, 0.0, 0, 0],
 	# khu 5: xe chở thùng gãy bánh dừng ở mép vực, hai cờ đánh dấu chỗ lấy đà và bờ bên kia, cây khô
 	["desert_cart_barrel", 111.4, 79.6, 60, 1.1, 0.35, 4, 12],
-	["desert_waymarker_banner", 99.6, 79.7, -8, 1.1, 0.0, 0, -4],      # chỗ lấy đà
+	["desert_waymarker_banner", 100.1, 80.1, -8, 1.1, 0.0, 0, -4],      # chỗ lấy đà
 	["desert_waymarker_banner", 102.2, 50.2, 10, 1.1, 0.0, 0, -4],      # bờ bên kia
 	["dead_tree", 114.4, 85.2, 40, 1.15, 0.05, 0, 0],
 ]
@@ -286,30 +286,32 @@ const PROPS_4 := [
 const PROPS_6 := [
 	["court_floor", 196.0, 29.6, 0, 1.0, 0.0, 0, 0],
 	["court_gate", 196.0, 20.4, 0, 1.0, 0.0, 0, 0],
-	["court_column_a", 185.9, 25.6, 10, 1.0, 0.0, 0, 2], ["court_column_a", 206.1, 25.6, 60, 1.0, 0.0, -2, 0],
-	["court_column_b", 186.8, 35.2, 20, 1.0, 0.0, 0, 0], ["court_column_b", 205.2, 35.2, 120, 1.0, 0.0, 0, 0],
+	["court_column_a", 184.5, 25.2, 10, 1.0, 0.0, 0, 2], ["court_column_a", 207.5, 25.2, 60, 1.0, 0.0, -2, 0],
+	["court_column_b", 185.9, 36.2, 20, 1.0, 0.0, 0, 0], ["court_column_b", 206.1, 36.2, 120, 1.0, 0.0, 0, 0],
 	["court_column_fallen", 183.4, 20.6, 170, 1.0, 0.1, 0, 0], ["court_column_fallen", 208.4, 30.2, -20, 1.0, 0.1, 0, 0],
-	["statue_plinth", 190.6, 41.6, 8, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 190.6, 41.6, 188, 0.26, -0.93, 0, 0],
-	["statue_plinth", 201.4, 41.6, -8, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 201.4, 41.6, 172, 0.26, -0.93, 0, 0],
-	["desert_waymarker_banner", 189.8, 45.8, 8, 1.1, 0.0, 0, 4], ["desert_waymarker_banner", 200.0, 46.2, -10, 1.1, 0.0, 0, -5],
+	["statue_plinth", 190.6, 42.6, 8, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 190.6, 42.6, 188, 0.26, -0.93, 0, 0],
+	["statue_plinth", 201.4, 42.6, -8, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 201.4, 42.6, 172, 0.26, -0.93, 0, 0],
+	["desert_waymarker_banner", 188.6, 46.8, 8, 1.1, 0.0, 0, 4], ["desert_waymarker_banner", 200.4, 47.0, -10, 1.1, 0.0, 0, -5],
 	# đường vào: cột cũ và tượng dựng ở mép bắc, phía nam chỉ có đồ thấp
-	["court_column_b", 211.4, 57.2, 70, 0.92, -0.1, 0, 5], ["court_column_a", 202.6, 58.2, 30, 0.92, -0.1, 3, 0], ["court_column_fallen", 196.6, 57.0, -8, 0.9, 0.0, 0, 0],
-	["statue_plinth", 183.2, 53.0, -82, 0.9, 0.0, 0, 0], ["pyramid_sphinx", 183.2, 53.0, 98, 0.235, -0.84, 0, 0],
+	["court_column_b", 211.7, 58.3, 70, 0.92, -0.05, 0, 5], ["court_column_a", 202.6, 59.5, 30, 0.92, -0.05, 3, 0],
 	["desert_waymarker_banner", 222.7, 60.4, 0, 1.1, 0.0, 0, 5], ["desert_hieroglyph_stele", 207.0, 58.4, 6, 1.0, -0.1, 0, -4],
 	# đường ra: hai hàng cột dẫn tới khe núi, hai tượng canh miệng khe
 	["court_column_a", 178.4, 25.2, 15, 1.0, 0.0, 0, 3], ["court_column_b", 178.8, 33.6, 80, 1.0, 0.0, 0, 0],
 	["statue_plinth", 169.6, 21.6, 82, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 169.6, 21.6, 82, 0.26, -0.93, 0, 0],
-	["statue_plinth", 170.6, 34.8, 98, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 170.6, 34.8, 98, 0.26, -0.93, 0, 0],
+	["statue_plinth", 170.6, 33.8, 98, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 170.6, 33.8, 98, 0.26, -0.93, 0, 0],
 	["desert_waymarker_banner", 173.6, 24.6, 60, 1.15, 0.0, 0, 4], ["desert_waymarker_banner", 174.2, 33.6, 60, 1.15, 0.0, 0, -4],
 	["desert_waymarker_banner", 160.6, 20.4, 60, 1.1, 0.0, 0, 5],
-	["arena_wall_broken_corner", 182.6, 16.0, 0, 1.0, 1.4, 0, 0], ["desert_anubis_statue", 210.4, 17.4, -30, 1.15, 0.5, 0, 6],
+	["desert_anubis_statue", 210.4, 17.4, -30, 1.15, 0.5, 0, 6],
 	["sandstone_boulder", 175.4, 41.0, 20, 1.1, 0.3, 0, 0], ["sandstone_boulder", 212.4, 34.6, 80, 1.0, 0.3, 0, 0],
 ]
+## Đồ khu 1–5 đã dời / bỏ (01/01/2027, hết xuyên nhau): chỗ mới → chỗ cũ. Lúc rải cây đá vẫn né chỗ CŨ để cả map không bị xếp lại
+const OLD_SPOTS := {Vector2(-9.0, 166.2): Vector2(-9.0, 164.4), Vector2(11.4, 163.4): Vector2(11.4, 162.6), Vector2(161.9, 169.3): Vector2(163.6, 171.6),
+		Vector2(192.0, 161.0): Vector2(192.6, 161.0), Vector2(180.4, 149.0): Vector2(178.8, 150.0), Vector2(100.1, 80.1): Vector2(99.6, 79.7)}
 const COURT_6 := Vector2(196.0, 29.6)
 ## bệ trên đỉnh tường bắc: Nhân Sư bay lên đây thổi sóng cát [x, cao, z]
 const PERCH_6 := Vector3(196.0, 5.93, 20.05)
 ## hai dải cờ cũ trên mặt cổng (điểm màu của sân), dây thừng: [mesh, x, cao, z, quay, cỡ]
-const TATTERS_6 := [["court_banner_l", 192.5, 5.1, 21.50, 0, 1.0], ["court_banner_l", 199.5, 5.1, 21.50, 0, 1.0], ["rope_mess", 190.6, 0.03, 36.4, 200, 1.0], ["rope_mess", 201.8, 0.03, 23.9, 30, 0.8]]
+const TATTERS_6 := [["court_banner_l", 192.5, 5.1, 21.50, 0, 1.0], ["court_banner_l", 199.5, 5.1, 21.50, 0, 1.0], ["rope_mess", 191.8, 0.03, 35.4, 200, 1.0], ["rope_mess", 201.8, 0.03, 23.9, 30, 0.8]]
 ## đồ trong khu hầm cuối B (tọa độ thế giới)
 const PROPS_B := [
 	# mỗi khoang hai cụm ở hốc tường, đồ to nhỏ dựa vào nhau, chìm nghiêng trong cát
@@ -1944,7 +1946,9 @@ func _build_decor() -> void:
 	var busy: Array[Vector2] = []
 	for set_ in [PROPS_1, PROPS_2, PROPS_3, PROPS_4, PROPS_6]:
 		for p in set_:
-			busy.append(Vector2(p[1], p[2]))
+			var at := Vector2(p[1], p[2])
+			busy.append(OLD_SPOTS.get(at, at))
+	busy.append(Vector2(189.4, 169.6))
 	for v in CACTI_1:
 		busy.append(Vector2(v[1], v[2]))
 	for k in 4:
@@ -1974,6 +1978,7 @@ func _build_decor() -> void:
 			_rng.seed = 505
 		_scatter(kinds, xfs, parts, busy)
 		_edge_clusters(xfs, parts, busy)
+	_clean_decor(xfs, parts)
 	# cây, đá nằm ngoài phần địa hình còn giữ thì bỏ
 	var all := 0
 	var left := 0
@@ -2010,6 +2015,145 @@ func _build_decor() -> void:
 	var inst := (load(OUT_DECOR) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 	_add(_root, inst)
 	print("  cỏ / đá rải: %d cụm" % id)
+
+
+## Lọc đồ rải sau khi xếp (01/01/2027): cây đá cắm vào vách, treo ngoài mép vách, hoặc lấn vào đồ lớn / vào nhau thì xê ra, không xê được thì bỏ.
+## Không dùng `_rng` nên chỗ các cây khác giữ nguyên. Thứ tự nhường chỗ: loại đứng sau nhường loại đứng trước
+const RANK := ["edge_rock_a", "edge_rock_b", "edge_saguaro_a", "edge_saguaro_b", "cactus_prickly", "cactus_cluster", "edge_agave", "edge_bush", "edge_bush_dry", "edge_tumble", "edge_rubble"]
+
+func _clean_decor(xfs: Dictionary, parts: Dictionary) -> void:
+	# khung từng món đồ lớn, theo trục của chính nó
+	var solid := []
+	for g in [_root.get_node("Props"), _root.get_node("Gameplay")]:
+		for n: Node in g.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			var own := String(_root.get_path_to(mi))
+			if mi.mesh == null or own.contains("GiantRibcage") or own.contains("CourtFloor") or own.contains("PhoNgam") or own.contains("Ham_B1"):
+				continue
+			var xf := mi.transform
+			var q := mi.get_parent()
+			while q and q != _root:
+				if q is Node3D:
+					xf = (q as Node3D).transform * xf
+				q = q.get_parent()
+			var box := mi.mesh.get_aabb()
+			if (xf * box).size.length() < 60.0:
+				solid.append([xf.affine_inverse(), box, xf.basis.get_scale().x, xf.origin])
+	for v: Array in [[STAIRS_4, 2.6, 6.0], [STAIRS_6, 2.6, 6.0]]:                # cầu thang dựng lúc chạy, chưa có lưới
+		solid.append([Transform3D(Basis.IDENTITY, Vector3(-v[0].x, 0, -v[0].y)), AABB(Vector3(-v[1], -5, -v[2]), Vector3(v[1] * 2.0, 12, v[2] + 1.2)), 1.0, Vector3(v[0].x, 0, v[0].y)])
+	var all := []
+	for key: String in xfs:
+		var path := key.split("|")[0]
+		var kind := path.get_file().get_basename().trim_suffix("_mesh")
+		var pts := _sample(path, parts)
+		for xf: Transform3D in xfs[key]:
+			all.append([RANK.find(kind), key, xf, pts, kind])
+	all.sort_custom(func(a, b): return a[0] < b[0])
+	for key: String in xfs:
+		xfs[key] = []
+	var grid := {}
+	var moved := 0
+	var gone := {}
+	for it in all:
+		var xf: Transform3D = it[2]
+		var ok := false
+		var away := _away(xf.origin)
+		for step in [Vector2.ZERO, away * 0.4, away * 0.8, away * 1.2, away * 1.7, away.rotated(0.9) * 0.9, away.rotated(-0.9) * 0.9, away * -0.8]:
+			var to := xf
+			to.origin.x += step.x
+			to.origin.z += step.y
+			if step != Vector2.ZERO:
+				to.origin.y += _t.height_at(to.origin.x, to.origin.z) - _t.height_at(xf.origin.x, xf.origin.z)
+				if edge(Vector2(to.origin.x, to.origin.z)) < minf(edge(Vector2(xf.origin.x, xf.origin.z)), 0.0) - 0.9:      # đừng đẩy ra giữa lối đi
+					continue
+			if _sits(to, it[3], it[4]) and _clear_of(to, it[3], it[0], solid, grid):
+				ok = true
+				moved += int(step != Vector2.ZERO)
+				xfs[it[1]].append(to)
+				var c := Vector2i(floori(to.origin.x / 4.0), floori(to.origin.z / 4.0))
+				if not grid.has(c):
+					grid[c] = []
+				grid[c].append([to.origin, _wide(to, it[3]), it[0]])
+				break
+		if not ok:
+			gone[it[4]] = gone.get(it[4], 0) + 1
+	print("  lọc đồ rải: %d cây, xê %d, bỏ %s" % [all.size(), moved, gone])
+
+
+## Vài chục đỉnh tiêu biểu của một loại cây đá
+func _sample(path: String, parts: Dictionary) -> PackedVector3Array:
+	var v := PackedVector3Array()
+	for part in parts[path]:
+		for q: Vector3 in (part[0] as Mesh).get_faces():
+			v.append((part[1] as Transform3D) * q)
+	var out := PackedVector3Array()
+	for i in range(0, v.size(), maxi(1, v.size() / 160)):
+		out.append(v[i])
+	return out
+
+
+## Nửa bề ngang nhìn từ trên xuống
+func _wide(xf: Transform3D, pts: PackedVector3Array) -> float:
+	var sum := 0.0
+	for q in pts:
+		var w := xf.basis * q
+		sum += Vector2(w.x, w.z).length()
+	return sum / pts.size() * 1.25
+
+
+## Hướng rời chân vách (xuống dốc) hoặc lùi khỏi mép vách
+func _away(p: Vector3) -> Vector2:
+	var g := Vector2.ZERO
+	for i in 12:
+		var d := Vector2.from_angle(TAU * i / 12.0)
+		g += d * clampf(p.y - _t.height_at(p.x + d.x * 1.2, p.z + d.y * 1.2), -2.0, 2.0)
+	if p.y > 1.5 and g.length() > 0.5:          # đang ở trên mép: lùi vào trong
+		g = -g
+	return g.normalized() if g.length() > 0.2 else Vector2.from_angle(p.x * 7.0)
+
+
+## Đứng trên đất: thân không chìm trong vách, chân không hở ra ngoài mép
+func _sits(xf: Transform3D, pts: PackedVector3Array, kind: String) -> bool:
+	var lo := INF
+	var hi := -INF
+	for q in pts:
+		var y := (xf * q).y
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	var tall := hi - lo
+	var sunk := 0
+	var upper := 0
+	var hang := 0
+	var foot := 0
+	for q in pts:
+		var w := xf * q
+		var h := _t.height_at(w.x, w.z)
+		if w.y > lo + tall * 0.35:
+			upper += 1
+			sunk += int(h - w.y > 0.06)
+		if w.y < lo + clampf(tall * 0.2, 0.12, 0.2):
+			foot += 1
+			hang += int(w.y - h > 0.28)
+	return sunk <= upper * (0.22 if kind.contains("rubble") or kind.contains("rock") else 0.06) and hang <= foot * 0.3
+
+
+func _clear_of(xf: Transform3D, pts: PackedVector3Array, rank: int, solid: Array, grid: Dictionary) -> bool:
+	var r := _wide(xf, pts)
+	for s in solid:
+		if (s[3] as Vector3).distance_squared_to(xf.origin) > 400.0:
+			continue
+		var at: Vector3 = (s[0] as Transform3D) * (xf.origin + Vector3.UP * 0.25)
+		if (s[1] as AABB).grow(r * 0.8 / float(s[2])).has_point(at):
+			return false
+	var c := Vector2i(floori(xf.origin.x / 4.0), floori(xf.origin.z / 4.0))
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			for o: Array in grid.get(c + Vector2i(i, j), []):
+				var near := (o[0] as Vector3).distance_to(xf.origin) / (r + float(o[1]))
+				var soft: bool = rank >= 7 and (int(o[2]) < 2 or int(o[2]) >= 7)      # bụi, cỏ lăn, đất vụn nép sát đá thì được; mọc xuyên xương rồng thì không
+				if near < (0.55 if soft else 0.85):
+					return false
+	return true
 
 
 ## Khu 5 (góc tây bắc) rải riêng bằng dãy số riêng: sửa bố cục khu 5 thì cây đá các khu khác không bị xếp lại

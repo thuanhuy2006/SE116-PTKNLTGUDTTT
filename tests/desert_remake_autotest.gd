@@ -2082,6 +2082,30 @@ func _k6_down(e) -> void:
 	e._wall_land()
 
 
+## Đồ lớn trên mặt đất không cắm vào vách đá (đo bằng lưới thật: nửa trên của vật phải nằm trên mặt đất)
+func t_props() -> void:
+	var bad := []
+	var seen := 0
+	for g in ["Khu1_DoanBuon", "Khu2_BaiXuong", "Khu3_VachTang", "Khu4", "Khu6"]:
+		for n: Node3D in lv.get_node("Props/" + g).get_children():
+			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+				if mi.mesh == null or not mi.is_visible_in_tree() or (mi.global_transform * mi.mesh.get_aabb()).size.y < 0.9:
+					continue
+				var box := mi.global_transform * mi.mesh.get_aabb()
+				var f := mi.mesh.get_faces()
+				var up := 0
+				var sunk := 0
+				for i in range(0, f.size(), maxi(1, f.size() / 400)):
+					var w := mi.global_transform * f[i]
+					if w.y > box.position.y + box.size.y * 0.5:
+						up += 1
+						sunk += int(ForestTerrain.height_any(w.x, w.z) > w.y + 0.06)
+				seen += 1
+				if up > 0 and float(sunk) / up > 0.1:
+					bad.append("%s %d%%" % [lv.get_path_to(n), 100.0 * sunk / up])
+	check(seen > 40 and bad.is_empty(), "%d món đồ lớn, không món nào cắm vào vách %s" % [seen, bad])
+
+
 ## Luật của Nhân Sư (như Thú đội sọ, thanh máu liền) và bão vây quanh sân
 func t_khu6() -> void:
 	var k6 := _k6()

@@ -231,6 +231,8 @@ Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai
   Nền tròn bán kính 10 m có viền đá; bệ tròn thấp giữa sân là chỗ Nhân Sư đứng. **Điểm nhấn:** tường đền cao 5,9 m chắn bão ở đầu bắc, treo hai dải cờ
   ngọc lam, mặt trên phẳng cho Nhân Sư bay lên. Hai tượng Nhân Sư nằm canh lối vào. Bốn cột đứng và hai cột đổ nằm **ngoài** vành sân
   (người dùng: cột trong sân nhìn vướng). Trong vòng đánh không đặt đồ trang trí.
+- **Không vật nào xuyên nhau (người dùng yêu cầu 01/01/2027, rà cả các khu trên mặt đất):** cột, tượng, cờ đứng hẳn trên đất, cách vách và cách vành sân; đã bỏ tượng cạnh trụ hồi sinh,
+  cột đổ ở đường vào, góc tường cát phía bắc và một đống xương ở khu 2 vì không có chỗ đặt tử tế. Cây, đá rải có bước lọc `_clean_decor` (cắm vào vách / vật khác thì xê ra hoặc bỏ). Kiểm tra: phần `props`.
 - **Sóng chào (người dùng yêu cầu 01/01/2027):** lúc đầu Nhân Sư đứng sẵn trên tường bắc. Foxy qua khỏi hai tượng, tới mép nền sân (cách giữa sân 11,5 m) thì đứng lại, camera lia
   tới Nhân Sư (0,8 s) xem nó quạt một sóng, rồi trôi theo sóng về Foxy; camera vừa về tới thì sóng cũng vừa tới (còn ~4 m) → game dừng ngay, Destina nhắc nhảy. Cả cảnh ~4 s.
   Sóng qua rồi nó lao xuống giữa sân, vào trận. Chỉ lia + nhắc lần đầu trong một lượt mở game; vào lại thì camera chỉ lùi ra, vẫn có sóng chào.
