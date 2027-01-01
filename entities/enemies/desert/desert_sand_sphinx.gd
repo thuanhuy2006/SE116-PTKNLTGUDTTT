@@ -4,7 +4,7 @@ extends DesertSkullBeast
 
 ## Nhân Sư (31/12/2026) – tinh anh thứ hai map Sa mạc: tập NHẢY NÉ.
 ## CHÀO SÂN: lúc đầu nó đứng sẵn trên tường bắc. Foxy vừa bước tới cửa sân (`GREET` m) là nó thổi ngay một sóng xuống – sóng này dạy nhảy (popup
-## của Destina, `_teach`) – rồi lao xuống giữa sân, vào trận. Foxy bỏ đi xa thì nó lại lên tường chờ.
+## của Destina, `_teach`; lần đầu camera lia tới nó lúc quạt rồi theo sóng lia về Foxy) – rồi lao xuống giữa sân, vào trận. Foxy bỏ đi xa thì nó lại lên tường chờ.
 ## NHỊP lặp mãi: giơ cánh → đập ra ba sóng cát, TỪNG SÓNG MỘT (`WAVES`), Foxy nhảy qua → khuỵu xuống thở dốc `TIRED_TIME` giây rồi làm lại.
 ## LÊN TƯỜNG (hai lần cả trận, máu còn 2/3 và 1/3 – `WALL_AT`): nó bay lên bệ trên đỉnh tường bắc (group `PERCH`) rồi thổi BA lần xuống sân,
 ## mỗi lần một sóng dài vừa bề ngang nền sân, quét từ tường tới cửa: chỉ nhảy (hoặc lướt) qua được, không bước sang bên né như sóng hình quạt dưới
@@ -19,8 +19,11 @@ const TIRED_AT := 5.4                  # sau sóng cuối bấy lâu thì khuỵ
 const TIRED_TIME := 3.6                # tự khuỵu vì mệt
 const SPREAD := 1.10                   # Attack_WingSandWave: hai cánh dang rộng nhất
 const LOCK := 0.3                      # khóa hướng trước nhát đập
-const GREET := 17.0                    # Foxy cách giữa sân bấy nhiêu mét (vừa tới cửa sân) thì thổi sóng chào
+const GREET := 16.0                    # Foxy cách giữa sân bấy nhiêu mét (vừa tới cửa sân) thì thổi sóng chào
 const GREET_ROUND := [9.0, 0.9]
+const GREET_REACH := 31.0              # sóng này lăn ra tận cửa sân, chỗ Foxy đang đứng
+## lần đầu: camera lia tới nó · giữ lại xem nó quạt, sóng lăn đi · theo sóng lia về Foxy (giây) – về tới nơi thì sóng cũng sắp tới chân
+const GREET_PAN := [0.8, 1.45, 1.3]
 const SIT_BACK := 21.0                 # Foxy đi xa quá bấy nhiêu mét thì nó lại lên tường chờ
 const GUIDE := "desert.guide_sand_wave"
 const PERCH := &"sphinx_perch"
@@ -63,6 +66,7 @@ var _wall_crests: Array[SandCrest] = []
 var _shot := 0.0               # cát đang đổ xuống chân tường, còn bấy nhiêu giây thì thành sóng (0 = không có)
 var _greeting := false
 var _sat := false
+static var _taught := false    # đã xem hướng dẫn nhảy trong lượt mở game này: vào lại thì thôi lia, thôi nhắc
 var _perch: Node3D
 var _from := Vector3.ZERO
 var _layers := Vector2i.ZERO   # lớp va chạm và vùng nhận đòn lúc ở dưới sân
@@ -151,7 +155,7 @@ func _build_attack() -> void:
 		w.narrow = true
 		w.tail = 4.5
 		w.start = WALL_BACK
-		w.reach = WALL_BACK + WALL_REACH
+		w.reach = WALL_BACK + GREET_REACH
 		w.high = 1.3
 		w.puffs = 2
 		w.on_hit = func() -> void: hurt_player(damage)
@@ -177,7 +181,7 @@ func _attack_start() -> void:
 func _do_patrol(delta: float) -> Vector3:
 	var far := ((_player.global_position - home) * Vector3(1, 0, 1)).length() if _player else INF
 	if _wall == 4:
-		if far < GREET:
+		if far < GREET and not _greeting:
 			_greet()
 		return Vector3.ZERO
 	if (far > SIT_BACK or not _sat) and _find_perch():
@@ -190,6 +194,8 @@ func _sit() -> void:
 	_sat = true
 	_leave_ground()
 	_wall = 4
+	_greeting = false
+	_told = _told or _taught
 	wall_rounds = 0
 	velocity = Vector3.ZERO
 	global_position = _perch.global_position
@@ -198,14 +204,24 @@ func _sit() -> void:
 
 
 func _greet() -> void:
-	_set_state(State.ATTACK)
 	_greeting = true
+	Sfx.play_3d(&"roar_pharaoh", global_position, 0.0, 0.04, 1.2)
+	var f := _player as Foxy3D
+	if f and not _told:
+		f.focus_camera_on(_perch.global_position * Vector3(1, 0.62, 1), GREET_PAN[1], _greet_blow, GREET_PAN[0], GREET_PAN[2])
+	else:
+		_zoom(true, 0.9)
+		_greet_blow()
+
+
+func _greet_blow() -> void:
+	if state == State.DEAD or _wall != 4:
+		return
+	_set_state(State.ATTACK)
 	_wall = 2
 	_wall_t = 0.0
 	_wall_i = 0
 	_shot = 0.0
-	_zoom(true, 0.9)
-	Sfx.play_3d(&"roar_pharaoh", global_position, 0.0, 0.04, 1.2)
 
 
 ## Rời mặt sân: không va chạm, không trúng đòn, vũ khí thôi tự nhắm vào nó
@@ -407,6 +423,7 @@ func _wall_wave(out: Vector3, speed: float) -> void:
 	for w in _wall_crests:
 		if not w.live:
 			w.speed = speed
+			w.reach = WALL_BACK + (GREET_REACH if _greeting else WALL_REACH)
 			w.launch(foot - out * WALL_BACK, out)
 			for x: float in [-6.6, -2.2, 2.2, 6.6]:
 				fx.puff(foot + out * 0.8 + out.cross(Vector3.UP) * x, 1.8, out * 4.0, 0.6, 0.55)
@@ -474,6 +491,7 @@ func _teach(w: SandCrest) -> void:
 	var to := (f.global_position - w.global_position) * Vector3(1, 0, 1)
 	_guide_mark.global_position = w.global_position + to.normalized() * w.radius + Vector3.UP * 0.4
 	_told = dm.call("guide_now", GUIDE, _guide_mark, 2.0)
+	_taught = _taught or _told
 
 
 func sand_back(_dir: Vector3) -> void:

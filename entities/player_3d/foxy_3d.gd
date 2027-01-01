@@ -3367,13 +3367,14 @@ func lock_camera_to(world_pos: Vector3) -> void:
 
 ## Lia camera tới `world_pos` (cổng vừa mở…), giữ `hold` giây rồi về lại Foxy. Gọi qua CameraFocus.show().
 ## Trong lúc lia: khóa điều khiển, Foxy bất tử. Nhiều yêu cầu thì lia lần lượt.
-## `travel` > 0: camera lướt đi / về trong đúng chừng ấy giây và dừng đúng `hold` (cảnh ngắn trong trận đấu); 0 = nhịp mặc định
-func focus_camera_on(world_pos: Vector3, hold := 1.8, on_arrive := Callable(), travel := 0.0) -> void:
+## `travel` > 0: camera lướt đi / về trong đúng chừng ấy giây và dừng đúng `hold` (cảnh ngắn trong trận đấu); 0 = nhịp mặc định.
+## `back_time` > 0: lượt về dài riêng chừng ấy giây (vd đi theo một thứ đang chạy về phía Foxy)
+func focus_camera_on(world_pos: Vector3, hold := 1.8, on_arrive := Callable(), travel := 0.0, back_time := 0.0) -> void:
 	if not camera_focus_enabled:
 		if on_arrive.is_valid():
 			on_arrive.call()
 		return
-	_focus_queue.append([world_pos, hold, on_arrive, travel])
+	_focus_queue.append([world_pos, hold, on_arrive, travel, back_time])
 	if not _focusing:
 		_run_focus()
 
@@ -3392,15 +3393,17 @@ func _run_focus() -> void:
 	camera_pivot.global_position = global_position
 	## Thời gian camera lướt đi / về (12/2026: chậm hơn để người chơi theo kịp hướng; dừng tối thiểu FOCUS_MIN_HOLD để kịp đọc chữ)
 	var travel := FOCUS_TRAVEL
+	var ret := 0.0
 	while not _focus_queue.is_empty():
 		var item: Array = _focus_queue.pop_front()
 		var quick := float(item[3]) > 0.0
 		travel = float(item[3]) if quick else FOCUS_TRAVEL
+		ret = float(item[4]) if float(item[4]) > 0.0 else travel
 		var hold := float(item[1]) if quick else maxf(float(item[1]), FOCUS_MIN_HOLD)
 		var hp := get_node_or_null("Health")
 		if hp and hp.has_method("grant_quiet_immunity"):
 			# bất tử không nhấp nháy trong lúc lia (không còn mượn _invuln của trúng đòn)
-			hp.call("grant_quiet_immunity", travel * 2.0 + hold + 0.3)
+			hp.call("grant_quiet_immunity", travel + ret + hold + 0.3)
 		_focus_traveling = true
 		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_property(camera_pivot, "global_position", item[0], travel)
@@ -3413,7 +3416,9 @@ func _run_focus() -> void:
 		_focus_text_hold = 0.0
 		await get_tree().create_timer(hold).timeout
 	var back := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	back.tween_method(func(k: float) -> void: camera_pivot.global_position = camera_pivot.global_position.lerp(global_position, k), 0.0, 1.0, travel)
+	var from := camera_pivot.global_position
+	var even := ret != travel          # lượt về đặt giờ riêng thì trôi đều; còn lại giữ nhịp cũ (lao nhanh về Foxy)
+	back.tween_method(func(k: float) -> void: camera_pivot.global_position = (from if even else camera_pivot.global_position).lerp(global_position, k), 0.0, 1.0, ret)
 	await back.finished
 	camera_pivot.top_level = false
 	camera_pivot.position = Vector3.ZERO

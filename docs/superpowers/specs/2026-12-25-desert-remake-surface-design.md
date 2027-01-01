@@ -231,9 +231,9 @@ Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai
   Nền tròn bán kính 10 m có viền đá; bệ tròn thấp giữa sân là chỗ Nhân Sư đứng. **Điểm nhấn:** tường đền cao 5,9 m chắn bão ở đầu bắc, treo hai dải cờ
   ngọc lam, mặt trên phẳng cho Nhân Sư bay lên. Hai tượng Nhân Sư nằm canh lối vào. Bốn cột đứng và hai cột đổ nằm **ngoài** vành sân
   (người dùng: cột trong sân nhìn vướng). Trong vòng đánh không đặt đồ trang trí.
-- **Sóng chào (người dùng yêu cầu 01/01/2027):** lúc đầu Nhân Sư đứng sẵn trên tường bắc. Foxy vừa tới cửa sân (cách giữa sân 17 m) là nó quạt một sóng
-  xuống, camera lùi ra cho thấy cả tường lẫn sân; sóng cách Foxy ~3 m thì game dừng, Destina nhắc nhảy. Sóng qua rồi nó lao xuống giữa sân, vào trận.
-  Foxy bỏ đi xa (> 21 m) thì nó lại lên tường chờ; lần sau vẫn có sóng chào, không nhắc lại.
+- **Sóng chào (người dùng yêu cầu 01/01/2027):** lúc đầu Nhân Sư đứng sẵn trên tường bắc. Foxy vừa tới cửa sân (cách giữa sân 16 m) thì đứng lại, camera lia
+  tới Nhân Sư (0,8 s) xem nó quạt một sóng, rồi trôi theo sóng về Foxy; về tới nơi thì sóng cũng tới gần → game dừng, Destina nhắc nhảy. Cả cảnh ~4 s.
+  Sóng qua rồi nó lao xuống giữa sân, vào trận. Chỉ lia + nhắc lần đầu trong một lượt mở game; vào lại thì camera chỉ lùi ra, vẫn có sóng chào.
 - **Tinh anh thứ hai – Nhân Sư** (`DesertSandSphinx`): tập **né bằng nhảy**. Mỗi lượt đập cánh ra ba sóng cát
   hình quạt nhỏ nhắm vào Foxy, từng sóng một, cách nhau 1,8 s → tự khuỵu 3,6 s → gượng dậy, lặp lại. Chỉ lúc khuỵu mới mất máu, vũ khí gì cũng được; ngoài lúc đó thân nó
   chặn mọi đòn. Thanh máu thường trên đầu, 300 máu, sóng trúng mất 14. (Cân lại 31/12 vì người dùng thấy "hơi trâu": với 720 máu, tay trung bình dùng Quạt phải đánh 9 lượt khuỵu, ~106 giây.)

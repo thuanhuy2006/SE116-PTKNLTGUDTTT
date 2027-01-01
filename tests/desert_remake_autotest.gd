@@ -2503,8 +2503,17 @@ func t_khu6c() -> void:
 	await secs(0.5)
 	check(e._wall == 4, "chưa vào sân: nó đứng yên trên tường")
 	steer(Vector2(0, -1))                      # cứ thế chạy thẳng vào sân như người chơi
-	check(await until(_guide_open, 4.0) and paused, "vừa vào sân: sóng chào ra ngay, game dừng, hướng dẫn mở")
+	f.camera_focus_enabled = true
+	check(await until(func() -> bool: return f.is_focusing(), 3.0), "vừa vào sân: camera lia tới Nhân Sư")
+	var cam = f.camera_pivot.get_node("Camera3D")
+	var stood: float = f.global_position.z
+	check(await until(func() -> bool: return e._wall_crests.any(func(w) -> bool: return w.live), 4.0), "  nó quạt sóng")
+	var at: Vector2 = cam.unproject_position(e.global_position + Vector3.UP * 2.0) / root.get_visible_rect().size
+	check(Rect2(0.05, 0.05, 0.9, 0.9).has_point(at) and f.cinematic_lock, "  lúc quạt camera đang nhìn nó (%.2f; %.2f), Foxy đứng chờ" % [at.x, at.y])
+	check(await until(_guide_open, 4.0) and paused, "  camera về Foxy thì sóng tới, game dừng, hướng dẫn mở")
+	check(f.camera_pivot.position.length() < 0.3 and not f.cinematic_lock and absf(f.global_position.z - stood) < 4.0, "  lúc hướng dẫn mở camera đã ở Foxy")
 	steer(Vector2.ZERO)
+	f.camera_focus_enabled = false
 	check(e._greeting and e._wall == 2 and e.crests.all(func(w) -> bool: return not w.live), "  sóng từ trên tường xuống, chưa có đòn nào khác")
 	var sp = dm.get("_spirit")
 	check(sp != null and str(sp.model_script).contains("destina"), "  Destina hiện ra")
