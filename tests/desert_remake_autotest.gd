@@ -2510,8 +2510,12 @@ func t_khu6c() -> void:
 	check(await until(func() -> bool: return e._wall_crests.any(func(w) -> bool: return w.live), 4.0), "  nó quạt sóng")
 	var at: Vector2 = cam.unproject_position(e.global_position + Vector3.UP * 2.0) / root.get_visible_rect().size
 	check(Rect2(0.05, 0.05, 0.9, 0.9).has_point(at) and f.cinematic_lock, "  lúc quạt camera đang nhìn nó (%.2f; %.2f), Foxy đứng chờ" % [at.x, at.y])
-	check(await until(_guide_open, 4.0) and paused, "  camera về Foxy thì sóng tới, game dừng, hướng dẫn mở")
-	check(f.camera_pivot.position.length() < 0.3 and not f.cinematic_lock and absf(f.global_position.z - stood) < 4.0, "  lúc hướng dẫn mở camera đã ở Foxy")
+	check(stood < e.home.z + 12.0, "  Foxy đã vào tới mép nền sân (cách giữa sân %.1f m)" % (stood - e.home.z))
+	check(await until(func() -> bool: return not f.is_focusing(), 4.0), "  camera về tới Foxy")
+	check(await until(_guide_open, 0.15) and paused, "  sóng vừa tới, game dừng, hướng dẫn mở ngay")
+	var gap: float = e._wall_crests.filter(func(w) -> bool: return w.live)[0].gap_to(f.global_position)
+	check(gap > 1.8 and gap < 4.3, "  sóng còn cách Foxy %.1f m" % gap)
+	check(f.camera_pivot.position.length() < 0.3 and not f.cinematic_lock and absf(f.global_position.z - stood) < 1.0, "  lúc hướng dẫn mở camera đã ở Foxy")
 	steer(Vector2.ZERO)
 	f.camera_focus_enabled = false
 	check(e._greeting and e._wall == 2 and e.crests.all(func(w) -> bool: return not w.live), "  sóng từ trên tường xuống, chưa có đòn nào khác")

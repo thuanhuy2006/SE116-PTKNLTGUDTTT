@@ -19,11 +19,11 @@ const TIRED_AT := 5.4                  # sau sóng cuối bấy lâu thì khuỵ
 const TIRED_TIME := 3.6                # tự khuỵu vì mệt
 const SPREAD := 1.10                   # Attack_WingSandWave: hai cánh dang rộng nhất
 const LOCK := 0.3                      # khóa hướng trước nhát đập
-const GREET := 16.0                    # Foxy cách giữa sân bấy nhiêu mét (vừa tới cửa sân) thì thổi sóng chào
+const GREET := 11.5                    # Foxy cách giữa sân bấy nhiêu mét (qua khỏi hai tượng, sắp đặt chân lên nền sân) thì thổi sóng chào
 const GREET_ROUND := [9.0, 0.9]
 const GREET_REACH := 31.0              # sóng này lăn ra tận cửa sân, chỗ Foxy đang đứng
 ## lần đầu: camera lia tới nó · giữ lại xem nó quạt, sóng lăn đi · theo sóng lia về Foxy (giây) – về tới nơi thì sóng cũng sắp tới chân
-const GREET_PAN := [0.8, 1.45, 1.3]
+const GREET_PAN := [0.8, 1.55, 1.3]
 const SIT_BACK := 21.0                 # Foxy đi xa quá bấy nhiêu mét thì nó lại lên tường chờ
 const GUIDE := "desert.guide_sand_wave"
 const PERCH := &"sphinx_perch"
@@ -43,6 +43,7 @@ const RISE := Vector2(0.55, 1.15)      # gượng dậy · bay lên
 const DIVE := 0.95
 const WALL_TIRED := 4.4                # đáp xuống thì thở dốc bấy lâu
 const GUIDE_GAP := 3.3                 # sóng cách Foxy bấy nhiêu mét thì hướng dẫn mở
+const GREET_GAP := 4.2                 # sóng chào: mở ngay lúc camera vừa về tới Foxy
 # Attack_WingSandWave: hai cánh giơ hết cỡ · hai cánh vừa quật xuống sát đất (đúng lúc này sóng mới ra)
 const RAISED := 0.74
 const SLAM := 0.95
@@ -483,7 +484,7 @@ func _teach(w: SandCrest) -> void:
 	if f == null or not f.is_on_floor():
 		return
 	var g := w.gap_to(f.global_position)
-	if g > GUIDE_GAP or g < 1.2:
+	if g > (GREET_GAP if _greeting else GUIDE_GAP) or g < 1.2:
 		return
 	var dm := get_node_or_null("/root/DialogueManager")
 	if dm == null or not dm.call("is_active"):
