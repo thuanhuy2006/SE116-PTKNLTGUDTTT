@@ -261,25 +261,28 @@ Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai
 ### C. Hầm trú bão – đã bỏ (30/12)
 B là khu hầm cuối.
 
-### Khu 7. Sân Kim Tự Tháp – trận tổng hợp, khu cuối trước boss
-Người dùng (02/01/2027): "khu này sẽ là nơi đánh quái tổng hợp và cũng là nơi cuối trước khi vào scene boss". Thay bản vẽ 31/12 (5 quái rải rác, hai bậc thềm).
+### Khu 7. Đường lên Kim Tự Tháp – trận tổng hợp, khu cuối trước boss
+Người dùng (02/01/2027): "khu này sẽ là nơi đánh quái tổng hợp và cũng là nơi cuối trước khi vào scene boss"; sau khi chơi bản một bãi: "dài hơn 1 tí và phân bổ lại mấy quái và đường đi sao cho tăng tiến theo pacing. Nhớ bố trí cả các phần thưởng trong game".
 
 ![Sơ đồ khu 7](2026-12-25-desert-remake/khu-7-so-do.png)
 
 - **Dạy:** không có gì mới. Người chơi dùng lại mọi thứ đã tập: quạt quái xuống hố, quạt vào vật cản, né Rắn cát.
-- **Đường vào:** từ cuối khe núi sau sân Nhân Sư, ~15 m không quái, có trụ hồi sinh (`Checkpoint_7`) và 2 viên Ngọc dẫn đường.
-- **Bãi đánh** ~31 × 25 m, lòng bãi trống, chỉ có hai hố cát và hai cây xương rồng. Bước vào giữa bãi thì quái ra, **ba đợt đông dần** (14 con):
-  | Đợt | Quái | Ý |
-  |---|---|---|
-  | 1 | 3 Bọ hung | khởi động, sẵn hố để quạt xuống |
-  | 2 | 3 Bọ hung + 2 Rắn cát | rắn chặn hai bên, bọ lao thẳng |
-  | 3 | 3 Bọ hung + 3 Rắn cát | đông nhất, từ bốn phía |
-- **Luật:** như khu 1 và khu 2. Quái bị quạt xuống hố là hạ; quạt vào xương rồng hoặc vào nhau thì choáng; Foxy rơi hố thì về trụ hồi sinh, không mất máu.
-- **Hạ hết quái:** trụ cát ở mép bắc tự mọc, bước vào là lên thềm (+4 m). Không cổng khóa, không công tắc, không lia camera.
-- **Thềm Kim Tự Tháp – chỗ nghỉ:** rương bạc (10 Ngọc), trụ hồi sinh (`Checkpoint_7b`), bình máu, không quái. Camera lùi nhẹ (1,45 lần) để thấy cả mặt tiền.
+- **Nhịp:** ba bãi lớn dần, mỗi đợt đông hơn đợt trước (3 · 3, 4 · 5, 6; cả khu 21 con), xen giữa là đoạn đường ~15 m không quái có quà.
+
+  | Chặng | Quái | Có sẵn để dùng | Quà |
+  |---|---|---|---|
+  | Đường vào | không | trụ hồi sinh | 2 Ngọc |
+  | Bãi đầu (22 × 17 m) | 3 Bọ hung | 1 hố, 1 xương rồng | rương gỗ 4 Ngọc; 2 Ngọc trên đường đi tiếp |
+  | Bãi giữa (25 × 21 m) | 1 Bọ hung + 2 Rắn cát → 2 + 2 | 1 hố, 1 xương rồng | rương bạc 8 Ngọc ở góc xa, bình máu |
+  | Chỗ nghỉ | không | trụ hồi sinh (hồi đầy máu) | 2 Ngọc |
+  | Sân lớn (31 × 25 m) | 3 Bọ hung + 2 Rắn cát → 3 + 3 | 2 hố, 2 xương rồng | bình máu ở mép sân |
+  | Thềm Kim Tự Tháp | không | trụ hồi sinh | rương vàng 14 Ngọc, 1 Ngọc |
+- **Luật:** như khu 1 và khu 2. Quái bị quạt xuống hố là hạ; quạt vào xương rồng hoặc vào nhau thì choáng; Foxy rơi hố thì về trụ hồi sinh, không mất máu. Không cổng khóa giữa các bãi.
+- **Hạ hết quái sân lớn:** trụ cát ở mép bắc tự mọc, bước vào là lên thềm (+4 m). Không công tắc, không lia camera.
+- **Thềm:** camera lùi nhẹ (1,45 lần) để thấy cả mặt tiền.
 - **Cửa boss:** đi vào lòng cửa là sang thẳng `pyramid_boss_room.tscn` (một chiều, giữ máu và vũ khí).
 - **Cảnh đáng nhìn:** mặt tiền Kim Tự Tháp bậc thang, cổng hai tháp treo cờ ngọc lam, đĩa mặt trời có cánh, hai tượng Nhân Sư nằm canh.
-- **Đã dựng 02/01/2027.** Bot chơi thử hạ cả ba đợt trong ~50–70 giây, còn 75–90 máu. Chưa thử trên điện thoại.
+- **Đã dựng 02/01/2027.** Bot chơi thử: bãi đầu ~11 giây, bãi giữa 21–33 giây, sân lớn 53–75 giây, còn 85–100 máu ở mỗi bãi. Chưa thử trên điện thoại.
 - **Chưa dạy ở khu nào:** đòn Quang Pháo giết ngay của Pharaoh.
 
 # Đường chính và lối phụ

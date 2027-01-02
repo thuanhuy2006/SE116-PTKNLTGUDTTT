@@ -686,7 +686,7 @@ func t_debug() -> void:
 	var warp: GDScript = load("res://components/debug/debug_warp.gd")
 	var ds := lv.get_node("DebugStart")
 	var pts: Array = warp.call("targets", lv)
-	check(pts.size() == 23 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
+	check(pts.size() == 25 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
 	# từng lựa chọn trong Inspector: mở lại màn từ đầu như bấm F6
 	for i in range(1, pts.size() + 1):
 		var q: Array = pts[i - 1]
@@ -2086,10 +2086,42 @@ func _k7() -> Node:
 	return lv.get_node("Gameplay/Khu7")
 
 
-## Khu 7: đi bộ từ khe núi vào bãi, ba đợt quái, trụ cát mọc, lên thềm, rương, cửa boss
+## Hạ hết các đợt của một bãi khu 7, kiểm số quái mỗi đợt
+func _clear7(arena: Node, sizes: Array) -> void:
+	var c: Vector3 = arena.global_position
+	f.get_node("Health").set("immune", true)
+	for w: int in sizes:
+		check(await until(func() -> bool: return _alive(arena).size() == w, 5.0), "%s: đợt ra đủ %d quái (%d)" % [arena.title, w, _alive(arena).size()])
+		await secs(1.0)
+		check(_alive(arena).all(func(e) -> bool: return absf(e.global_position.y) < 2.0 and Vector2(e.global_position.x - c.x, e.global_position.z - c.z).length() < 19.0), "  đều đứng trong bãi")
+		for e in _alive(arena):
+			e.call("_die", Vector3.ZERO)
+	check(await until(func() -> bool: return arena.done, 5.0), "%s: xong" % arena.title)
+	f.get_node("Health").set("immune", false)
+
+
+func _open7(chest: String, want: int) -> void:
+	var c := _k7().get_node(chest) as Node3D
+	await secs(1.6)                          # Ngọc quái rơi bay về xong đã
+	var g0 := _gems()
+	var to := Vector2(c.global_position.x, c.global_position.z)
+	var here := Vector2(f.global_position.x, f.global_position.z)
+	var near := to + (here - to).normalized() * 1.7
+	check(await walk(near.x, near.y, 6.0, 0.7), "đi bộ tới được %s (%s)" % [chest, f.global_position])
+	f.switch_weapon(&"Sword")
+	f.face_direction(c.global_position - f.global_position, true)
+	for i in 4:
+		await tap("attack")
+		await secs(0.5)
+	check(await until(func() -> bool: return _gems() - g0 >= want, 4.0), "  mở %s được Ngọc (+%d)" % [chest, _gems() - g0])
+
+
+## Khu 7: đi bộ cả chặng – bãi đầu, bãi giữa, chỗ nghỉ, sân lớn, trụ cát, thềm, cửa boss – nhặt đủ quà
 func t_khu7() -> void:
 	var k := _k7()
-	var arena := k.get_node("Arena_K7")
+	var a1 := k.get_node("Arena_K7_Dau")
+	var a2 := k.get_node("Arena_K7_Giua")
+	var a3 := k.get_node("Arena_K7")
 	var lift := k.get_node("Loc")
 	var goal := k.get_node("CuaBoss")
 	goal.auto_change_scene = false
@@ -2097,41 +2129,50 @@ func t_khu7() -> void:
 	await secs(0.5)
 	var g0 := _gems()
 	check(await walk(149.6, 12.0, 4.0, 0.8) and lv.respawn_position.distance_to(lv.get_node("Gameplay/Checkpoints/Checkpoint_7").global_position) < 4.0, "đi bộ từ khe núi vào, qua trụ hồi sinh thì tự lưu")
-	check(await walk(148.0, 7.0, 3.0, 0.8) and not arena.running and _gems() - g0 == 2, "vào tới mép bãi chưa có quái, nhặt được 2 Ngọc")
-	check(not lift.is_open, "trụ cát chưa mọc")
-	check(await walk(144.6, 0.6, 3.0, 0.9) or arena.running, "vào giữa bãi")
-	check(await until(func() -> bool: return arena.running, 1.0), "trận bắt đầu")
-	f.get_node("Health").set("immune", true)
-	for w in [3, 5, 6]:
-		check(await until(func() -> bool: return _alive(arena).size() == w, 5.0), "đợt ra đủ %d quái (%d)" % [w, _alive(arena).size()])
-		await secs(1.0)
-		check(_alive(arena).all(func(e) -> bool: return absf(e.global_position.y) < 2.0 and Vector2(e.global_position.x - 143.0, e.global_position.z + 4.0).length() < 18.0), "  đều đứng trong bãi")
-		check(not lift.is_open, "  chưa hạ hết thì trụ cát chưa mọc")
-		for e in _alive(arena):
-			e.call("_die", Vector3.ZERO)
-	check(await until(func() -> bool: return arena.done and lift.is_on, 6.0), "hạ hết ba đợt: trụ cát tự mọc")
-	f.get_node("Health").set("immune", false)
-	await walk(141.0, -11.6, 5.0, 0.8)
-	await walk(139.0, -15.4, 3.0, 0.4)
-	check(await until(func() -> bool: return f.global_position.y > 3.4 and f.is_on_floor() and f.global_position.z < -20.0 and not f.cinematic_lock, 6.0), "bước vào trụ cát, lên tới thềm (%s)" % f.global_position)
-	check(await until(func() -> bool: return is_equal_approx(f.get_camera_zoom(), 1.45), 2.0), "trên thềm camera lùi ra")
-	check(await walk(150.0, -28.0, 5.0, 0.9) and lv.respawn_position.distance_to(lv.get_node("Gameplay/Checkpoints/Checkpoint_7b").global_position) < 4.0, "qua trụ hồi sinh trên thềm thì tự lưu")
-	check(await walk(153.4, -31.2, 4.0, 0.9), "tới chỗ bình máu")
+	await walk(148.4, 8.6, 3.0, 0.6)
+	check(_gems() - g0 == 2 and not a1.running, "nhặt 2 Ngọc dẫn đường, bãi đầu chưa có quái")
+	await walk(146.4, 3.6, 3.0, 0.8)
+	check(await until(func() -> bool: return a1.running, 1.0), "vào bãi đầu")
+	await _clear7(a1, [3])
+	check(not a2.running and not a3.running, "bãi sau chưa chạy")
+	await _open7("Ruong_Dau", 4)
 	g0 = _gems()
-	await walk(151.0, -26.6, 4.0, 0.8)
-	await walk(143.0, -27.0, 5.0, 0.9)
-	await walk(135.2, -27.4, 5.0, 0.7)
-	f.switch_weapon(&"Sword")
-	f.face_direction(k.get_node("Ruong").global_position - f.global_position, true)
-	for i in 4:
-		await tap("attack")
-		await secs(0.5)
-	check(await until(func() -> bool: return _gems() - g0 >= 10, 4.0), "mở rương được Ngọc (+%d)" % (_gems() - g0))
+	await walk(145.0, -1.4, 4.0, 0.9)
+	await walk(141.8, -5.6, 4.0, 0.8)
+	await walk(137.4, -13.0, 4.0, 0.8)
+	check(await walk(133.6, -19.0, 4.0, 0.8) and _gems() - g0 == 2, "đường sang bãi giữa, nhặt 2 Ngọc (+%d)" % (_gems() - g0))
+	await walk(130.0, -25.0, 4.0, 0.9)
+	check(await until(func() -> bool: return a2.running, 1.0), "vào bãi giữa")
+	await _clear7(a2, [3, 4])
+	await walk(128.0, -25.0, 4.0, 0.9)
+	await _open7("Ruong_Giua", 8)
+	f.get_node("Health").set("hp", 50)
+	await walk(128.0, -25.0, 4.0, 0.9)
+	check(await walk(138.6, -23.4, 4.0, 0.4) and hp() > 50, "nhặt bình máu ở mép bãi giữa (%d máu)" % hp())
+	await walk(131.8, -29.0, 4.0, 0.9)
+	await walk(132.8, -36.4, 4.0, 0.8)
+	check(await walk(138.0, -46.0, 5.0, 1.0) and lv.respawn_position.distance_to(lv.get_node("Gameplay/Checkpoints/Checkpoint_7b").global_position) < 4.0 and hp() == 100, "chỗ nghỉ: tự lưu, hồi đầy máu")
+	check(not a3.running and get_nodes_in_group("enemy").filter(func(e) -> bool: return e is ForestEnemy and e.active and e.global_position.distance_to(f.global_position) < 22.0).is_empty(), "  quanh chỗ nghỉ không có quái")
+	check(not lift.is_open, "trụ cát chưa mọc")
+	await walk(141.4, -56.0, 4.0, 0.8)
+	await walk(144.0, -63.6, 4.0, 0.9)
+	check(await until(func() -> bool: return a3.running, 1.0), "vào sân lớn")
+	await _clear7(a3, [5, 6])
+	check(await until(func() -> bool: return lift.is_on, 4.0), "hạ hết: trụ cát tự mọc")
+	await walk(145.0, -73.0, 5.0, 0.9)
+	await walk(141.0, -77.0, 5.0, 0.8)
+	await walk(139.0, -79.4, 3.0, 0.4)
+	check(await until(func() -> bool: return f.global_position.y > 3.4 and f.is_on_floor() and f.global_position.z < -84.0 and not f.cinematic_lock, 6.0), "bước vào trụ cát, lên tới thềm (%s)" % f.global_position)
+	check(await until(func() -> bool: return is_equal_approx(f.get_camera_zoom(), 1.45), 2.0), "trên thềm camera lùi ra")
+	check(await walk(150.0, -92.0, 5.0, 0.9) and lv.respawn_position.distance_to(lv.get_node("Gameplay/Checkpoints/Checkpoint_7c").global_position) < 4.0, "qua trụ hồi sinh trên thềm thì tự lưu")
+	await walk(151.0, -90.6, 4.0, 0.8)
+	await walk(143.0, -91.0, 5.0, 0.9)
+	await _open7("Ruong", 14)
 	var hit := [0]
 	goal.reached.connect(func() -> void: hit[0] += 1)
-	await walk(139.0, -27.0, 4.0, 0.8)
-	await walk(143.0, -30.0, 5.0, 0.6)
-	await walk(143.0, -39.0, 4.0, 0.5)
+	await walk(139.0, -91.0, 4.0, 0.8)
+	await walk(143.0, -94.0, 5.0, 0.6)
+	await walk(143.0, -103.0, 4.0, 0.5)
 	check(hit[0] == 1, "đi vào lòng cửa là sang màn boss (%s)" % f.global_position)
 	check(ResourceLoader.exists(goal.target_scene_path) and goal.one_way and goal.target_portal == "SpawnPoint", "cửa trỏ đúng màn Pharaoh, một chiều")
 
@@ -2141,10 +2182,10 @@ func t_khu7b() -> void:
 	var k := _k7()
 	var arena := k.get_node("Arena_K7")
 	k.get_node("CuaBoss").auto_change_scene = false
-	put(149.6, 12.0)
+	put(140.6, -48.0)
 	await secs(0.6)
-	put(144.6, 0.6)
-	check(await until(func() -> bool: return _alive(arena).size() == 3, 5.0), "đợt 1 ra")
+	put(144.6, -63.4)
+	check(await until(func() -> bool: return _alive(arena).size() == 5, 5.0), "đợt 1 ra")
 	f.get_node("Health").set("immune", true)
 	var e = _alive(arena)[0]
 	var pit := k.get_node("Pit_K7_Tay") as Node3D
@@ -2156,26 +2197,28 @@ func t_khu7b() -> void:
 		f.apply_enemy_displacement(e, Vector3(-16, 0, 0), 0.0, "fan_push")
 		await secs(0.35)
 	check(await until(func() -> bool: return not is_instance_valid(e) or e.is_dead(), 3.0), "quạt Bọ hung xuống hố là hạ")
-	check(arena.running and _alive(arena).size() == 2, "  tính vào số quái của đợt")
+	check(arena.running and _alive(arena).size() == 4, "  tính vào số quái của đợt")
 	# Foxy rơi hố
 	var h0 := hp()
 	put(pit.global_position.x + 0.3, pit.global_position.z)
-	check(await until(func() -> bool: return f.global_position.distance_to(Vector3(153.2, 0, 15.0)) < 5.0 and not f.cinematic_lock, 8.0) and hp() == h0, "rơi hố: về trụ hồi sinh, không mất máu")
+	check(await until(func() -> bool: return f.global_position.distance_to(Vector3(142.0, 0, -45.4)) < 5.0 and not f.cinematic_lock, 8.0) and hp() == h0, "rơi hố: về trụ hồi sinh, không mất máu")
 	check(await until(func() -> bool: return arena.suspended, 2.0) and _alive(arena).is_empty(), "  trận tạm dừng")
-	put(144.6, 0.6)
-	check(await until(func() -> bool: return _alive(arena).size() == 2, 5.0), "  vào lại thì đánh tiếp đợt dở")
+	put(144.6, -63.4)
+	check(await until(func() -> bool: return _alive(arena).size() == 4, 5.0), "  vào lại thì đánh tiếp đợt dở")
 	for q in _alive(arena):
 		q.set_physics_process(false)
 		q.global_position.y -= 60.0
-	# mép vùng chơi: chạy ra mọi hướng đều bị chặn
+	# mép vùng chơi: chạy nhảy ra mọi hướng đều bị chặn
+	k.get_node("Arena_K7_Dau").set("done", true)
+	k.get_node("Arena_K7_Giua").set("done", true)
 	var out := 0
-	for a in 16:
-		var d := Vector2.from_angle(TAU * a / 16.0)
-		for at: Vector2 in [Vector2(143.6, -2.0), Vector2(143.0, -28.0)]:
+	for a in 12:
+		var d := Vector2.from_angle(TAU * a / 12.0)
+		for at: Vector2 in [Vector2(146.4, 1.0), Vector2(129.4, -27.0), Vector2(137.0, -46.6), Vector2(143.6, -66.0), Vector2(143.0, -92.0)]:
 			put(at.x, at.y)
 			await secs(0.15)
 			steer(d)
-			for t in 130:
+			for t in 100:
 				await physics_frame
 				if t % 30 == 20:
 					Input.action_press("jump")
@@ -2184,11 +2227,12 @@ func t_khu7b() -> void:
 			steer(Vector2.ZERO)
 			Input.action_release("jump")
 			var p: Vector3 = f.global_position
-			if p.x < 124.0 or p.x > 162.0 or p.z < -43.0 or p.z > 22.0 or p.y < -6.0 or p.y > 9.0:
+			var e7: float = load("res://tools/desert_remake_builder.gd").edge7(Vector2(p.x, p.z))
+			if e7 > 3.4 or p.y > 9.0 or p.y < -6.0:
 				out += 1
-				print("    lọt ra: ", at, " hướng ", d, " tới ", p)
-	check(out == 0, "chạy nhảy ra 16 hướng từ bãi và từ thềm: không lọt ra ngoài")
-	put(139.4, -14.6)
+				print("    lọt ra: ", at, " hướng ", d, " tới ", p, " cách mép ", e7)
+	check(out == 0, "chạy nhảy ra 12 hướng từ năm chỗ: không lọt ra ngoài")
+	put(139.4, -78.6)
 	steer(Vector2(0, -1))
 	Input.action_press("jump")
 	await secs(1.2)
@@ -2201,10 +2245,11 @@ func t_khu7b() -> void:
 func t_khu7d() -> void:
 	var arena := _k7().get_node("Arena_K7")
 	var pit := _k7().get_node("Pit_K7_Dong") as Node3D
-	put(149.6, 12.0)
+	put(140.6, -48.0)
 	await secs(0.6)
-	for wait: float in [0.0, 1.2]:
-		await walk(145.0, 1.0, 5.0, 0.8)
+	for wait: float in [0.6]:
+		await walk(141.6, -57.0, 5.0, 0.8)
+		await walk(144.0, -63.4, 5.0, 0.8)
 		check(await until(func() -> bool: return not _alive(arena).is_empty(), 5.0), "có quái ra (đợt %d)" % (arena.wave + 1))
 		f.get_node("Health").set("immune", true)
 		var w0: int = arena.wave
@@ -2212,16 +2257,17 @@ func t_khu7d() -> void:
 			e.call("_die", Vector3.ZERO)
 		await secs(wait)
 		put(pit.global_position.x + 0.3, pit.global_position.z)
-		check(await until(func() -> bool: return f.global_position.distance_to(Vector3(153.2, 0, 15.0)) < 5.0 and not f.cinematic_lock, 8.0), "  rơi hố, về trụ hồi sinh")
+		check(await until(func() -> bool: return f.global_position.distance_to(Vector3(142.0, 0, -45.4)) < 5.0 and not f.cinematic_lock, 8.0), "  rơi hố, về trụ hồi sinh")
 		await secs(0.5)
-		await walk(149.0, 8.0, 5.0, 0.8)
-		await walk(145.0, 1.0, 5.0, 0.8)
+		await walk(140.0, -50.0, 5.0, 0.8)
+		await walk(141.6, -57.0, 5.0, 0.8)
+		await walk(144.0, -63.4, 5.0, 0.8)
 		check(await until(func() -> bool: return arena.wave == w0 + 1 and not _alive(arena).is_empty(), 6.0), "  đi bộ quay lại: đợt kế ra (đợt %d, tạm dừng %s)" % [arena.wave + 1, arena.suspended])
 
 
 ## Khu 7: bước vào cửa thì sang màn Pharaoh thật, giữ máu
 func t_khu7c() -> void:
-	put(143.0, -33.0)
+	put(143.0, -97.0)
 	await secs(0.5)
 	f.get_node("Health").set("hp", 63)
 	steer(Vector2(0, -1))
