@@ -254,15 +254,32 @@ Thay cho Thung lũng bão + cổng khóa (cần dòng cát và hầm C, cả hai
   Hình chạy theo nhịp màn hình (`_process` trộn giữa hai bước vật lý): để clip tự chạy thì màn 144 Hz nhìn giật.
 - **Model:** `build_remake_kit.py` (`court_*`, `statue_plinth`) → `tools/build_desert_court_props.gd`.
 - **Hướng dẫn (Destina, mỗi câu một lần):** sóng chào tới gần → "Bấm Space nhảy qua sóng cát!".
-- **Hạ xong:** bão tan hẳn, lộ đường ra phía tây; rương bạc mở được (10 Ngọc). Đã bỏ trụ cát tạm đưa về khu 5. Khu 7 chưa dựng nên cuối khe núi có tấm bia báo tạm (`BiaTam_HetDuong`).
+- **Hạ xong:** bão tan hẳn, lộ đường ra phía tây; rương bạc mở được (10 Ngọc). Đã bỏ trụ cát tạm đưa về khu 5. Đi tiếp là khu 7.
 - **Đã bàn và bỏ (31/12):** ba bài né (sóng, bổ nhào, Quang Pháo sau trụ đá), ném khối cát để quạt phản, thanh máu boss – người dùng muốn đơn giản;
   cột nứt đổ đè, đụn cát lóa mắt, hố cát trước bệ, rũ từng cánh, vải quấn cánh, cánh làm khiên, bay rồi quạt rơi.
 
 ### C. Hầm trú bão – đã bỏ (30/12)
 B là khu hầm cuối.
 
-### Khu 7. Đoạn đường lên Kim Tự Tháp (chưa dựng)
-Từ khu 6 đi thêm một đoạn rồi tới cửa vào phòng boss Pharaoh. Bản vẽ đã gửi 31/12, chưa làm.
+### Khu 7. Sân Kim Tự Tháp – trận tổng hợp, khu cuối trước boss
+Người dùng (02/01/2027): "khu này sẽ là nơi đánh quái tổng hợp và cũng là nơi cuối trước khi vào scene boss". Thay bản vẽ 31/12 (5 quái rải rác, hai bậc thềm).
+
+![Sơ đồ khu 7](2026-12-25-desert-remake/khu-7-so-do.png)
+
+- **Dạy:** không có gì mới. Người chơi dùng lại mọi thứ đã tập: quạt quái xuống hố, quạt vào vật cản, né Rắn cát.
+- **Đường vào:** từ cuối khe núi sau sân Nhân Sư, ~15 m không quái, có trụ hồi sinh (`Checkpoint_7`) và 2 viên Ngọc dẫn đường.
+- **Bãi đánh** ~31 × 25 m, lòng bãi trống, chỉ có hai hố cát và hai cây xương rồng. Bước vào giữa bãi thì quái ra, **ba đợt đông dần** (12 con):
+  | Đợt | Quái | Ý |
+  |---|---|---|
+  | 1 | 3 Bọ hung | khởi động, sẵn hố để quạt xuống |
+  | 2 | 2 Bọ hung + 2 Rắn cát | rắn chặn hai bên, bọ lao thẳng |
+  | 3 | 2 Bọ hung + 3 Rắn cát | đông nhất, từ bốn phía |
+- **Luật:** như khu 1 và khu 2. Quái bị quạt xuống hố là hạ; quạt vào xương rồng hoặc vào nhau thì choáng; Foxy rơi hố thì về trụ hồi sinh, không mất máu.
+- **Hạ hết quái:** trụ cát ở mép bắc tự mọc, bước vào là lên thềm (+4 m). Không cổng khóa, không công tắc, không lia camera.
+- **Thềm Kim Tự Tháp – chỗ nghỉ:** rương bạc (10 Ngọc), trụ hồi sinh (`Checkpoint_7b`), bình máu, không quái. Camera lùi nhẹ (1,45 lần) để thấy cả mặt tiền.
+- **Cửa boss:** đi vào lòng cửa là sang thẳng `pyramid_boss_room.tscn` (một chiều, giữ máu và vũ khí).
+- **Cảnh đáng nhìn:** mặt tiền Kim Tự Tháp bậc thang, cổng hai tháp treo cờ ngọc lam, đĩa mặt trời có cánh, hai tượng Nhân Sư nằm canh.
+- **Chưa dạy ở khu nào:** đòn Quang Pháo giết ngay của Pharaoh.
 
 # Đường chính và lối phụ
 **Đường chính:** 1 → A → 2 → 3 → 4 → 5 → B → 6 → 7. Nhận ra bằng **đường lát đá** và giếng có vành đá nằm ngay cuối đường.
@@ -285,7 +302,7 @@ Phần thưởng chính là **làm được điều vừa nãy còn không làm 
 | 5 | Dám nhảy xuống, gặp cả khu phố |
 | B | Cả thành phố đổi chiều vì một cú vung Quạt |
 | 6 | Hai dòng cát rút đi, giếng cổ hiện ra giữa cơn bão |
-| 7 | Bão tan, trời quang |
+| 7 | Lên thềm, cả mặt tiền Kim Tự Tháp hiện ra |
 
 Ngọc sa thạch vẫn rơi từ quái, bình gốm và 3 rương phụ như mọi map, **không gắn mốc học kỹ năng**. Tổng cả map không vượt mức 176 hiện tại.
 
