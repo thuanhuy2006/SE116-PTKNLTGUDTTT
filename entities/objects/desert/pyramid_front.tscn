@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/desert/remake_kit/pyramid_front_mesh.res" id="1_ffykb"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2vmlt"]
+size = Vector3(16, 6.4, 5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6lxi7"]
+size = Vector3(16, 6.4, 5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qupah"]
+size = Vector3(3.3, 8.4, 4.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_onohl"]
+size = Vector3(3.3, 8.4, 4.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wnlbo"]
+size = Vector3(4.4, 6, 1)
+
+[node name="PyramidFront" type="StaticBody3D" unique_id=1005818206]
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=312652622]
+mesh = ExtResource("1_ffykb")
+
+[node name="Shape_1" type="CollisionShape3D" parent="." unique_id=229931008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 3.2, -2.5)
+shape = SubResource("BoxShape3D_2vmlt")
+
+[node name="Shape_2" type="CollisionShape3D" parent="." unique_id=1279637027]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 3.2, -2.5)
+shape = SubResource("BoxShape3D_6lxi7")
+
+[node name="Shape_3" type="CollisionShape3D" parent="." unique_id=242676580]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 4.2, -0.7)
+shape = SubResource("BoxShape3D_qupah")
+
+[node name="Shape_4" type="CollisionShape3D" parent="." unique_id=1955783623]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 4.2, -0.7)
+shape = SubResource("BoxShape3D_onohl")
+
+[node name="Shape_5" type="CollisionShape3D" parent="." unique_id=750043843]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -3.3)
+shape = SubResource("BoxShape3D_wnlbo")

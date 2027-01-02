@@ -686,7 +686,7 @@ func t_debug() -> void:
 	var warp: GDScript = load("res://components/debug/debug_warp.gd")
 	var ds := lv.get_node("DebugStart")
 	var pts: Array = warp.call("targets", lv)
-	check(pts.size() == 21 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
+	check(pts.size() == 23 and int(ds.start_at) == 0, "có %d khu để chọn, mặc định là chơi bình thường" % pts.size())
 	# từng lựa chọn trong Inspector: mở lại màn từ đầu như bấm F6
 	for i in range(1, pts.size() + 1):
 		var q: Array = pts[i - 1]
@@ -2082,6 +2082,160 @@ func _k6_down(e) -> void:
 	e._wall_land()
 
 
+func _k7() -> Node:
+	return lv.get_node("Gameplay/Khu7")
+
+
+## Khu 7: đi bộ từ khe núi vào bãi, ba đợt quái, trụ cát mọc, lên thềm, rương, cửa boss
+func t_khu7() -> void:
+	var k := _k7()
+	var arena := k.get_node("Arena_K7")
+	var lift := k.get_node("Loc")
+	var goal := k.get_node("CuaBoss")
+	goal.auto_change_scene = false
+	put(150.4, 21.0)
+	await secs(0.5)
+	var g0 := _gems()
+	check(await walk(149.6, 12.0, 4.0, 0.8) and lv.respawn_position.distance_to(lv.get_node("Gameplay/Checkpoints/Checkpoint_7").global_position) < 4.0, "đi bộ từ khe núi vào, qua trụ hồi sinh thì tự lưu")
+	check(await walk(148.0, 7.0, 3.0, 0.8) and not arena.running and _gems() - g0 == 2, "vào tới mép bãi chưa có quái, nhặt được 2 Ngọc")
+	check(not lift.is_open, "trụ cát chưa mọc")
+	check(await walk(144.6, 0.6, 3.0, 0.9) or arena.running, "vào giữa bãi")
+	check(await until(func() -> bool: return arena.running, 1.0), "trận bắt đầu")
+	f.get_node("Health").set("immune", true)
+	for w in [3, 5, 6]:
+		check(await until(func() -> bool: return _alive(arena).size() == w, 5.0), "đợt ra đủ %d quái (%d)" % [w, _alive(arena).size()])
+		await secs(1.0)
+		check(_alive(arena).all(func(e) -> bool: return absf(e.global_position.y) < 2.0 and Vector2(e.global_position.x - 143.0, e.global_position.z + 4.0).length() < 18.0), "  đều đứng trong bãi")
+		check(not lift.is_open, "  chưa hạ hết thì trụ cát chưa mọc")
+		for e in _alive(arena):
+			e.call("_die", Vector3.ZERO)
+	check(await until(func() -> bool: return arena.done and lift.is_on, 6.0), "hạ hết ba đợt: trụ cát tự mọc")
+	f.get_node("Health").set("immune", false)
+	await walk(141.0, -11.6, 5.0, 0.8)
+	await walk(139.0, -15.4, 3.0, 0.4)
+	check(await until(func() -> bool: return f.global_position.y > 3.4 and f.is_on_floor() and f.global_position.z < -20.0 and not f.cinematic_lock, 6.0), "bước vào trụ cát, lên tới thềm (%s)" % f.global_position)
+	check(await until(func() -> bool: return is_equal_approx(f.get_camera_zoom(), 1.45), 2.0), "trên thềm camera lùi ra")
+	check(await walk(150.0, -28.0, 5.0, 0.9) and lv.respawn_position.distance_to(lv.get_node("Gameplay/Checkpoints/Checkpoint_7b").global_position) < 4.0, "qua trụ hồi sinh trên thềm thì tự lưu")
+	check(await walk(153.4, -31.2, 4.0, 0.9), "tới chỗ bình máu")
+	g0 = _gems()
+	await walk(151.0, -26.6, 4.0, 0.8)
+	await walk(143.0, -27.0, 5.0, 0.9)
+	await walk(135.2, -27.4, 5.0, 0.7)
+	f.switch_weapon(&"Sword")
+	f.face_direction(k.get_node("Ruong").global_position - f.global_position, true)
+	for i in 4:
+		await tap("attack")
+		await secs(0.5)
+	check(await until(func() -> bool: return _gems() - g0 >= 10, 4.0), "mở rương được Ngọc (+%d)" % (_gems() - g0))
+	var hit := [0]
+	goal.reached.connect(func() -> void: hit[0] += 1)
+	await walk(139.0, -27.0, 4.0, 0.8)
+	await walk(143.0, -30.0, 5.0, 0.6)
+	await walk(143.0, -39.0, 4.0, 0.5)
+	check(hit[0] == 1, "đi vào lòng cửa là sang màn boss (%s)" % f.global_position)
+	check(ResourceLoader.exists(goal.target_scene_path) and goal.one_way and goal.target_portal == "SpawnPoint", "cửa trỏ đúng màn Pharaoh, một chiều")
+
+
+## Khu 7: hố nuốt quái, Foxy rơi hố thì về trụ hồi sinh, chết giữa trận thì đánh tiếp đợt đang dở; vòng quanh bãi không lọt ra ngoài
+func t_khu7b() -> void:
+	var k := _k7()
+	var arena := k.get_node("Arena_K7")
+	k.get_node("CuaBoss").auto_change_scene = false
+	put(149.6, 12.0)
+	await secs(0.6)
+	put(144.6, 0.6)
+	check(await until(func() -> bool: return _alive(arena).size() == 3, 5.0), "đợt 1 ra")
+	f.get_node("Health").set("immune", true)
+	var e = _alive(arena)[0]
+	var pit := k.get_node("Pit_K7_Tay") as Node3D
+	e.global_position = pit.global_position + Vector3(3.4, 0.1, 0.0)
+	e.velocity = Vector3.ZERO
+	for i in 6:
+		if not is_instance_valid(e) or e.is_dead():
+			break
+		f.apply_enemy_displacement(e, Vector3(-16, 0, 0), 0.0, "fan_push")
+		await secs(0.35)
+	check(await until(func() -> bool: return not is_instance_valid(e) or e.is_dead(), 3.0), "quạt Bọ hung xuống hố là hạ")
+	check(arena.running and _alive(arena).size() == 2, "  tính vào số quái của đợt")
+	# Foxy rơi hố
+	var h0 := hp()
+	put(pit.global_position.x + 0.3, pit.global_position.z)
+	check(await until(func() -> bool: return f.global_position.distance_to(Vector3(153.2, 0, 15.0)) < 5.0 and not f.cinematic_lock, 8.0) and hp() == h0, "rơi hố: về trụ hồi sinh, không mất máu")
+	check(await until(func() -> bool: return arena.suspended, 2.0) and _alive(arena).is_empty(), "  trận tạm dừng")
+	put(144.6, 0.6)
+	check(await until(func() -> bool: return _alive(arena).size() == 2, 5.0), "  vào lại thì đánh tiếp đợt dở")
+	for q in _alive(arena):
+		q.set_physics_process(false)
+		q.global_position.y -= 60.0
+	# mép vùng chơi: chạy ra mọi hướng đều bị chặn
+	var out := 0
+	for a in 16:
+		var d := Vector2.from_angle(TAU * a / 16.0)
+		for at: Vector2 in [Vector2(143.6, -2.0), Vector2(143.0, -28.0)]:
+			put(at.x, at.y)
+			await secs(0.15)
+			steer(d)
+			for t in 130:
+				await physics_frame
+				if t % 30 == 20:
+					Input.action_press("jump")
+				elif t % 30 == 29:
+					Input.action_release("jump")
+			steer(Vector2.ZERO)
+			Input.action_release("jump")
+			var p: Vector3 = f.global_position
+			if p.x < 124.0 or p.x > 162.0 or p.z < -43.0 or p.z > 22.0 or p.y < -6.0 or p.y > 9.0:
+				out += 1
+				print("    lọt ra: ", at, " hướng ", d, " tới ", p)
+	check(out == 0, "chạy nhảy ra 16 hướng từ bãi và từ thềm: không lọt ra ngoài")
+	put(139.4, -14.6)
+	steer(Vector2(0, -1))
+	Input.action_press("jump")
+	await secs(1.2)
+	Input.action_release("jump")
+	steer(Vector2.ZERO)
+	check(f.global_position.y < 3.0, "chưa có trụ cát thì nhảy không lên được thềm")
+
+
+## Khu 7: rơi hố đúng lúc vừa hạ hết một đợt (đợt sau chưa ra), đi bộ quay lại thì trận vẫn tiếp tục
+func t_khu7d() -> void:
+	var arena := _k7().get_node("Arena_K7")
+	var pit := _k7().get_node("Pit_K7_Dong") as Node3D
+	put(149.6, 12.0)
+	await secs(0.6)
+	for wait: float in [0.0, 1.2]:
+		await walk(145.0, 1.0, 5.0, 0.8)
+		check(await until(func() -> bool: return not _alive(arena).is_empty(), 5.0), "có quái ra (đợt %d)" % (arena.wave + 1))
+		f.get_node("Health").set("immune", true)
+		var w0: int = arena.wave
+		for e in _alive(arena):
+			e.call("_die", Vector3.ZERO)
+		await secs(wait)
+		put(pit.global_position.x + 0.3, pit.global_position.z)
+		check(await until(func() -> bool: return f.global_position.distance_to(Vector3(153.2, 0, 15.0)) < 5.0 and not f.cinematic_lock, 8.0), "  rơi hố, về trụ hồi sinh")
+		await secs(0.5)
+		await walk(149.0, 8.0, 5.0, 0.8)
+		await walk(145.0, 1.0, 5.0, 0.8)
+		check(await until(func() -> bool: return arena.wave == w0 + 1 and not _alive(arena).is_empty(), 6.0), "  đi bộ quay lại: đợt kế ra (đợt %d, tạm dừng %s)" % [arena.wave + 1, arena.suspended])
+
+
+## Khu 7: bước vào cửa thì sang màn Pharaoh thật, giữ máu
+func t_khu7c() -> void:
+	put(143.0, -33.0)
+	await secs(0.5)
+	f.get_node("Health").set("hp", 63)
+	steer(Vector2(0, -1))
+	var moved := await until(func() -> bool: return current_scene != null and current_scene != lv and String(current_scene.scene_file_path).ends_with("pyramid_boss_room.tscn"), 30.0)
+	steer(Vector2.ZERO)
+	check(moved, "bước vào cửa: sang màn boss Pharaoh")
+	if not moved:
+		return
+	var at: Node3D = current_scene.find_child("SpawnPoint", true, false)
+	f = get_first_node_in_group("player")
+	check(f.global_position.distance_to(at.global_position) < 3.0, "  Foxy đứng ở chỗ bắt đầu của màn boss")
+	check(absf(hp() - 63) <= 1, "  giữ nguyên máu (%d)" % hp())
+
+
 ## Hai tinh anh chết kiểu Bướm đêm: gục tại chỗ, sáng lên, tan thành đốm sáng rồi được gỡ hẳn
 func t_chet() -> void:
 	for path in ["desert_skull_beast", "desert_sand_sphinx"]:
@@ -2105,7 +2259,7 @@ func t_chet() -> void:
 func t_props() -> void:
 	var bad := []
 	var seen := 0
-	for g in ["Khu1_DoanBuon", "Khu2_BaiXuong", "Khu3_VachTang", "Khu4", "Khu6"]:
+	for g in ["Khu1_DoanBuon", "Khu2_BaiXuong", "Khu3_VachTang", "Khu4", "Khu6", "Khu7"]:
 		for n: Node3D in lv.get_node("Props/" + g).get_children():
 			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
 				if mi.mesh == null or not mi.is_visible_in_tree() or (mi.global_transform * mi.mesh.get_aabb()).size.y < 0.9:

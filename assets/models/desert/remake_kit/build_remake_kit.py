@@ -1852,6 +1852,63 @@ def statue_plinth(k, rng):
         crag2(k, (rng.choice([-1, 1]) * rng.uniform(1.4, 1.8), rng.uniform(-2.2, 2.0), 0.03), rng.uniform(0.15, 0.30), rng)
 
 
+# ---------------------------------------------------------------- mặt tiền Kim Tự Tháp (khu 7, 02/01/2027)
+def pyramid_front(k, rng):
+    """Mặt nam Kim Tự Tháp bậc thang: gốc = giữa chân mặt trước, ngang mặt đất; lùi về phía bắc (+y). Giữa là cổng hai tháp dẫn vào lăng, lòng cửa tối.
+    Camera luôn nhìn từ phía nam nên chỉ xây mặt trước và mặt trên từng bậc."""
+    tiers = [(21.0, 0.0, 6.4, 8, 0.0), (17.4, 6.4, 4.0, 4, 3.6), (13.8, 10.4, 4.0, 4, 7.2), (10.2, 14.4, 4.0, 4, 10.8), (6.6, 18.4, 4.0, 4, 14.4), (3.0, 22.4, 3.0, 3, 18.0)]
+    for q, (w, z0, H, rows, y0) in enumerate(tiers):
+        h = H / rows
+        for a, e in (((-w + 0.5, -4.6), (4.6, w - 0.5)) if q == 0 else ((-w + 0.5, w - 0.5),)):      # lõi tối lót sau các khe, chừa lòng cửa
+            k.block(Matrix.Translation(((a + e) / 2, y0 + 2.9, z0 + H / 2 - 0.35)), (e - a, 4.4, H - 0.3), old(0.62, 0.01), 0.02, 0.0, rng)
+        for r in range(rows):
+            x, e = -w + 0.05 * r, w - 0.05 * r
+            top = r == rows - 1
+            while x < e - 0.05:
+                L = min(rng.uniform(1.35, 2.5), e - x)
+                if e - x - L < 0.8:
+                    L = e - x
+                c = x + L / 2
+                x += L
+                if q == 0 and abs(c) + L / 2 < 4.9:                    # sau lưng cổng
+                    continue
+                edge = abs(c) > w - 3.5
+                if top and rng.random() < (0.30 if edge else 0.07):       # mép trên mẻ vài viên, nhiều ở hai góc
+                    continue
+                d = 3.9 if top else 1.5
+                k.block(Matrix.Translation((c, y0 + 0.055 * r + d / 2 + rng.uniform(-0.05, 0.05), z0 + (r + 0.5) * h + (rng.uniform(-0.03, 0.02) if top else 0.0))) @ Matrix.Rotation(rng.uniform(-0.012, 0.012), 4, "Z"),
+                        (L - 0.05, d, h - 0.04), old(rng.uniform(0.86, 1.03) * (1.0 + 0.02 * q)), 0.07, 0.035, rng)
+    gold, teal = (0.95, 0.74, 0.33), (0.33, 0.70, 0.67)
+    for sg in (-1, 1):                                             # hai tháp cổng, hẹp dần lên trên
+        for r in range(10):
+            b = 0.045 * r
+            a, e = sorted((sg * 1.95, sg * (5.2 - b)))
+            _course(k, rng, a, e, 4.4 - b, r * 0.78, 0.78, 0.70 + b / 2, 1.02)
+        c = sg * 3.42
+        for z, w, h in ((7.80, 3.1, 0.20), (8.00, 3.5, 0.34), (8.34, 3.8, 0.22)):      # gờ mái loe ra
+            k.block(Matrix.Translation((c, 0.72, z + h / 2)), (w, 4.2 + (w - 3.1), h), old(1.05), 0.05, 0.02, rng)
+        for z in (1.56, 4.70):                                     # dải màu cũ trên mặt tháp
+            k.block(Matrix.Translation((c, -1.50, z)), (2.7, 0.10, 0.16), lambda co, f: mix(teal, OLD_S, 0.25), 0.02, 0.015, rng)
+    for z, w, h, y in ((4.55, 4.5, 0.85, 0.75), (5.40, 4.2, 0.80, 0.80), (6.20, 4.6, 0.36, 0.70)):      # xà cửa
+        k.block(Matrix.Translation((0, y, z + h / 2)), (w, 3.9, h - 0.03), old(1.04), 0.07, 0.03, rng)
+    k.tube([Vector((0, y, 5.38)) for y in (-1.10, -1.34, -1.40)], [0.62, 0.62, 0.52], 20, lambda co, f: gold)      # đĩa mặt trời có cánh
+    for sg in (-1, 1):
+        for q, (L, z) in enumerate(((1.35, 5.62), (1.15, 5.38), (0.85, 5.16))):
+            k.block(Matrix.Translation((sg * (0.60 + L / 2), -1.20, z)) @ Matrix.Rotation(sg * -0.06, 4, "Y"), (L, 0.16, 0.19), lambda co, f, q=q: mix(teal if q != 1 else gold, OLD_S, 0.15), 0.03, 0.01, rng)
+    # lòng cửa: hai vách, trần và vách sau tối dần
+    dark = lambda co, f: tuple(v * max(0.03, 0.62 - 0.30 * (co.y + 1.0)) for v in OLD_S)
+    y0, y1 = -1.0, 2.9
+    quads = [[(-1.94, y0, -0.2), (-1.94, y1, -0.2), (-1.94, y1, 4.6), (-1.94, y0, 4.6)], [(1.94, y1, -0.2), (1.94, y0, -0.2), (1.94, y0, 4.6), (1.94, y1, 4.6)],
+             [(-1.95, y1, -0.2), (1.95, y1, -0.2), (1.95, y1, 4.6), (-1.95, y1, 4.6)], [(-1.95, y0, 4.53), (-1.95, y1, 4.53), (1.95, y1, 4.53), (1.95, y0, 4.53)],
+             [(-1.95, -0.6, 0.10), (1.95, -0.6, 0.10), (1.95, y1, 0.10), (-1.95, y1, 0.10)]]
+    for v in quads:
+        k.paint([k.bm.faces.new([k.bm.verts.new(p) for p in v])], dark)
+    for q in range(3):                                             # ngưỡng cửa
+        k.block(Matrix.Translation((-1.28 + 1.28 * q, -1.15, -0.05)), (1.25, 1.3, 0.32), old(rng.uniform(0.96, 1.05), 0.02), 0.05, 0.02, rng)
+    for q in range(16):                                            # đá rơi dưới chân hai cánh
+        crag2(k, (rng.choice([-1, 1]) * rng.uniform(7.0, 17.0), -rng.uniform(0.2, 0.9), 0.02), rng.uniform(0.20, 0.50), rng)
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bone, rock = material("GiantBone", 0.82), material("WellStone", 0.9)
 import sys
@@ -1881,6 +1938,7 @@ for name, build, mat in (("giant_ribcage", ribcage, bone), ("giant_skull", lambd
                          ("court_column_fallen", lambda k, r: court_column_fallen(k, random.Random(6)), rock),
                          ("court_banner_l", lambda k, r: court_banner(k, random.Random(2), 1.5, 3.7), rock), ("court_banner_s", lambda k, r: court_banner(k, random.Random(7), 1.35, 2.3), rock),
                          ("statue_plinth", lambda k, r: statue_plinth(k, random.Random(4)), rock),
+                         ("pyramid_front", lambda k, r: pyramid_front(k, random.Random(31)), rock),
                          ("edge_tumble_roll", lambda k, r: edge_tumble(k, r, 0.0), rock)):      # gốc ở tâm: cỏ lăn theo gió
     if ONLY and name not in ONLY:
         continue

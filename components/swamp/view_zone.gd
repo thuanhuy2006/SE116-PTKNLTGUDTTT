@@ -8,6 +8,8 @@ extends Area3D
 @export var size := Vector3(30, 20, 36)
 @export var tilt := 16.0
 @export var no_fall := true
+## Camera lùi xa mấy lần (1 = giữ nguyên) – thềm Kim Tự Tháp map Sa mạc dùng để thấy cả mặt tiền
+@export var zoom := 1.0
 
 var _inside := false
 
@@ -31,6 +33,8 @@ func _on_enter(b: Node3D) -> void:
 	_inside = true
 	if b.has_method("set_camera_tilt"):
 		b.call("set_camera_tilt", tilt, 0.9)
+	if zoom != 1.0 and b.has_method("set_camera_zoom"):
+		b.call("set_camera_zoom", zoom, 1.4)
 	if no_fall and "no_fall_damage" in b:
 		b.set("no_fall_damage", int(b.get("no_fall_damage")) + 1)
 
@@ -41,5 +45,7 @@ func _on_exit(b: Node3D) -> void:
 	_inside = false
 	if b.has_method("set_camera_tilt"):
 		b.call("set_camera_tilt", 0.0, 0.9)
+	if zoom != 1.0 and b.has_method("set_camera_zoom"):
+		b.call("set_camera_zoom", 1.0, 1.0)
 	if no_fall and "no_fall_damage" in b:
 		b.set("no_fall_damage", maxi(int(b.get("no_fall_damage")) - 1, 0))

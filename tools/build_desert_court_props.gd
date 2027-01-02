@@ -12,12 +12,17 @@ const PARTS := {
 	"court_column_fallen": [[Vector3(1.75, 0.8, 1.75), Vector3(0, -0.13, 0), 0], [Vector3(5.6, 1.4, 1.2), Vector3(3.8, 0.2, -0.1), 0]],
 	"court_gate": [[Vector3(9.4, 5.94, 2.9), Vector3(0, 2.97, -0.35), 0], [Vector3(4.6, 3.6, 2.1), Vector3(-6.9, 1.8, -0.35), 0], [Vector3(4.6, 3.6, 2.1), Vector3(6.9, 1.8, -0.35), 0],
 		[Vector3(4.0, 1.4, 0.8), Vector3(0, 0.3, 1.1), 0]],
+	"pyramid_front": [[Vector3(16.0, 6.4, 5.0), Vector3(-13.0, 3.2, -2.5), 0], [Vector3(16.0, 6.4, 5.0), Vector3(13.0, 3.2, -2.5), 0],
+		[Vector3(3.3, 8.4, 4.6), Vector3(-3.6, 4.2, -0.70), 0], [Vector3(3.3, 8.4, 4.6), Vector3(3.6, 4.2, -0.70), 0], [Vector3(4.4, 6.0, 1.0), Vector3(0, 3.0, -3.3), 0]],
 	"statue_plinth": [[Vector3(2.7, 1.9, 4.7), Vector3(0, 0.0, 0), 0]],
 }
 
 
 func _initialize() -> void:
+	var only := OS.get_cmdline_user_args()             # -- <tên>: chỉ đóng gói món đó
 	for n: String in PARTS:
+		if not only.is_empty() and not n in only:
+			continue
 		var src: Node = (load(KIT + n + ".glb") as PackedScene).instantiate()
 		var mesh := (src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as ArrayMesh
 		src.free()
@@ -59,6 +64,8 @@ func _initialize() -> void:
 		root.free()
 		print("OK ", n)
 	for n in ["court_banner_l", "court_banner_s"]:            # chỉ cần mesh, builder tự đặt
+		if not only.is_empty() and not n in only:
+			continue
 		var src: Node = (load(KIT + n + ".glb") as PackedScene).instantiate()
 		var m := (src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.duplicate() as ArrayMesh
 		src.free()

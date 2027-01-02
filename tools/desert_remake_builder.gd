@@ -23,7 +23,7 @@ const DECOR_X1 := 216.0          # vùng rải cây đá (đổi số này là c
 ## Khu 2, 3 dời sang đông thành vùng riêng (26/12): khu 1 và khu 2 không nối nhau, mỗi bên một vùng bão. Đông của SEAM là phần đã dời
 const DX := 64.0
 const SEAM := 86.0
-const Z0 := -18.0
+const Z0 := -66.0
 const Z1 := 204.0
 ## [tên, x, z, bán kính x, bán kính z]
 const AREAS := [
@@ -83,6 +83,25 @@ const PATHS := [
 	[167.0, 27.0, 158.6, 23.6, 4.4],
 	[158.6, 23.6, 150.4, 20.6, 4.4],
 ]
+## --- khu 7 (02/01/2027): sân trước Kim Tự Tháp. Bãi đánh tổng hợp ba đợt quái (hai hố cát, hai xương rồng) → trụ cát tự mọc đưa lên thềm → cửa boss.
+## Để riêng khỏi AREAS / PATHS: lúc rải cây đá khu 5, khu 6 phải tính như chưa có khu này (`_old7`), không thì cây đá cả hai khu xếp lại
+const AREAS_7 := [["K7", 143.0, -4.0, 15.5, 12.5]]
+const BOXES_7 := [["K7_Them", 143.0, -32.0, 14.5, 11.0, 4.0]]
+const PATHS_7 := [[150.4, 20.6, 149.0, 6.0, 4.6], [141.0, -14.0, 141.0, -24.0, 8.0]]
+const TIER_7 := -19.2                         # mép vách dưới chân thềm Kim Tự Tháp
+const RECT_7 := Rect2(100.0, -66.0, 78.0, 98.0)      # vùng mặt đất có đổi vì khu 7
+const ROAD_7 := [[Vector2(150.4, 20.6), Vector2(149.6, 12.0), Vector2(147.4, 6.0)], [Vector2(141.0, -22.6), Vector2(143.0, -28.0), Vector2(143.0, -38.0)]]
+const PITS_7 := [["Pit_K7_Tay", 136.2, -5.2, 2.6, 1.4], ["Pit_K7_Dong", 151.2, -7.4, 2.5, 1.35]]
+const CACTI_7 := [["XuongRong_1", 143.6, -11.4, 1.05, 40.0], ["XuongRong_2", 140.6, 3.4, 1.0, 130.0]]
+const LIFT_7 := Vector2(139.0, -15.4)
+const LAND_7 := Vector2(140.6, -23.4)
+const PYRAMID_7 := Vector2(143.0, -38.2)      # giữa chân mặt trước
+const CHEST_7 := Vector2(133.4, -28.4)
+const GEMS_7 := [Vector2(150.0, 15.4), Vector2(148.8, 9.6), Vector2(143.0, -30.6)]
+## ba đợt trên bãi, đông dần: [đợt, quái, x, z]
+const FOES_7 := [[1, "desert_scarab", 143.4, -3.4], [1, "desert_scarab", 139.6, -0.8], [1, "desert_scarab", 147.6, -3.0],
+	[2, "desert_sand_viper", 133.6, -0.2], [2, "desert_sand_viper", 152.8, -1.6], [2, "desert_scarab", 143.0, -7.4], [2, "desert_scarab", 146.4, -11.6], [2, "desert_scarab", 139.8, -9.8],
+	[3, "desert_sand_viper", 141.0, -9.0], [3, "desert_sand_viper", 132.4, -9.4], [3, "desert_sand_viper", 154.4, -3.6], [3, "desert_scarab", 145.6, -5.0], [3, "desert_scarab", 138.0, 1.4], [3, "desert_scarab", 149.8, 0.8]]
 ## Vách tầng khu 3: đất phía bắc đường z = … cao thêm TIER_H m (đường hơi lượn). Nhảy ~3 m nên không tới, phải nhờ lốc cát có sẵn ở chân mỗi bậc
 const TIERS := [128.4, 110.4]
 const TIER_H := 4.0
@@ -304,6 +323,20 @@ const PROPS_6 := [
 	["desert_anubis_statue", 210.4, 17.4, -30, 1.15, 0.5, 0, 6],
 	["sandstone_boulder", 175.4, 41.0, 20, 1.1, 0.3, 0, 0], ["sandstone_boulder", 212.4, 34.6, 80, 1.0, 0.3, 0, 0],
 ]
+## Khu 7: mặt tiền Kim Tự Tháp là điểm nhấn. Trên thềm có hai tượng canh và cờ dẫn vào cửa; quanh bãi chỉ vài món ở rìa, lòng bãi để trống cho đánh
+const PROPS_7 := [
+	["pyramid_front", 143.0, -38.2, 0, 1.0, 0.0, 0, 0],
+	["statue_plinth", 136.6, -33.4, 0, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 136.6, -33.4, 180, 0.26, -0.93, 0, 0],
+	["statue_plinth", 149.4, -33.4, 0, 1.0, 0.0, 0, 0], ["pyramid_sphinx", 149.4, -33.4, 180, 0.26, -0.93, 0, 0],
+	["pyramid_torch", 140.3, -35.6, 0, 1.0, 0.0, 0, 0], ["pyramid_torch", 145.7, -35.6, 0, 1.0, 0.0, 0, 0],
+	["desert_waymarker_banner", 137.6, -22.8, 10, 1.1, 0.0, 0, 4], ["desert_waymarker_banner", 145.6, -23.0, -8, 1.1, 0.0, 0, -4],
+	["court_column_a", 130.6, -24.6, 20, 1.0, 0.0, 0, 2], ["court_column_b", 154.6, -25.0, 70, 1.0, 0.0, 0, 0],
+	# quanh bãi: cột cũ ở rìa bắc, đồ trại khai quật bỏ lại ở hai bên
+	["court_column_a", 131.6, -12.6, 30, 1.0, 0.0, 0, -3], ["court_column_b", 154.0, -12.4, 100, 1.0, 0.0, 0, 0],
+	["desert_waymarker_banner", 145.6, 9.0, -20, 1.1, 0.0, 0, 5], ["desert_waymarker_banner", 153.6, 9.6, 14, 1.1, 0.0, 0, -4],
+	["desert_ruined_crates", 129.6, -5.0, 70, 0.95, 0.1, 0, 0], ["pyramid_skeleton", 133.0, -1.6, 250, 1.05, 0.0, 0, 0],
+	["desert_hieroglyph_stele", 154.6, 2.8, -24, 1.0, 0.0, 0, 3], ["sandstone_boulder", 130.8, 3.0, 40, 1.0, 0.25, 0, 0],
+]
 ## Đồ khu 1–5 đã dời / bỏ (01/01/2027, hết xuyên nhau): chỗ mới → chỗ cũ. Lúc rải cây đá vẫn né chỗ CŨ để cả map không bị xếp lại
 const OLD_SPOTS := {Vector2(-9.0, 166.2): Vector2(-9.0, 164.4), Vector2(11.4, 163.4): Vector2(11.4, 162.6), Vector2(161.9, 169.3): Vector2(163.6, 171.6),
 		Vector2(192.0, 161.0): Vector2(192.6, 161.0), Vector2(180.4, 149.0): Vector2(178.8, 150.0), Vector2(100.1, 80.1): Vector2(99.6, 79.7)}
@@ -400,6 +433,7 @@ const VORTEX_3 := [
 var _root: Node3D
 var _t: ForestTerrainData                       # đủ cả khung chữ nhật, chỉ dùng lúc dựng; bản lưu vào màn đã bỏ phần không lên hình
 var _keep := PackedByteArray()                  # 1 = đỉnh `_t` có thể lên hình (`_find_seen`)
+var _old7 := false                               # true = tính mặt đất như lúc chưa có khu 7
 var _rooms := {}           # tên phòng → ForestTerrainData
 var _noise := FastNoiseLite.new()
 var _fine := FastNoiseLite.new()
@@ -464,8 +498,28 @@ func edge(p: Vector2, rough := true) -> float:
 		d = _smin(d, Vector2(maxf(o.x, 0.0), maxf(o.y, 0.0)).length() + minf(maxf(o.x, o.y), 0.0) - float(b[5]), 2.5)
 	for s in PATHS:
 		d = _smin(d, _sd_seg(p, Vector2(s[0], s[1]), Vector2(s[2], s[3]), s[4]), 2.5)
+	if not _old7 and RECT_7.grow(20.0).has_point(p):
+		d = _smin(d, edge7(p), 2.5)
 	var q := _local(p)
 	return d + (_noise.get_noise_2d(q.x, q.y) * 1.7 if rough else 0.0)
+
+
+## Khoảng cách tới rìa riêng của khu 7
+static func edge7(p: Vector2) -> float:
+	var d := INF
+	for a in AREAS_7:
+		d = _smin(d, _sd_ellipse(p, Vector2(a[1], a[2]), Vector2(a[3], a[4])), 2.5)
+	for b in BOXES_7:
+		var o := (p - Vector2(b[1], b[2])).abs() - Vector2(b[3], b[4]) + Vector2.ONE * float(b[5])
+		d = _smin(d, Vector2(maxf(o.x, 0.0), maxf(o.y, 0.0)).length() + minf(maxf(o.x, o.y), 0.0) - float(b[5]), 2.5)
+	for s in PATHS_7:
+		d = _smin(d, _sd_seg(p, Vector2(s[0], s[1]), Vector2(s[2], s[3]), s[4]), 2.5)
+	return d
+
+
+## Mép vách dưới thềm Kim Tự Tháp tại hoành độ x
+func tier7_line(x: float) -> float:
+	return TIER_7 + _noise.get_noise_2d(x * 1.4, 720.0) * 1.2
 
 
 ## Tọa độ dùng để lấy nhiễu: phần đã dời sang đông vẫn giữ đúng hình dạng lúc chưa dời
@@ -509,6 +563,11 @@ func height(p: Vector2) -> float:
 	# khu đất đặt rương: vách tây và nam thấp lại cho nắng chiếu tới (nắng từ tây nam)
 	if d > 0.0 and p.x < 73.0 and p.x > 44.0 and p.y > 56.0 and p.y < 86.0:
 		y = lerpf(y, minf(y, lerpf(1.3, 2.25, smoothstep(65.0, 69.0, p.y)) + 0.35 * _fine.get_noise_2d(q.x * 2.0, q.y * 2.0)), smoothstep(57.0, 61.0, p.y) * smoothstep(86.0, 76.0, p.y) * smoothstep(44.0, 52.0, p.x))
+	# khu 7: gờ phía tây và tây nam thoải hơn góc nắng (38°), không thì cả sườn là một mảng bóng đen trông như hố
+	if not _old7 and d > 0.0 and p.x > 112.0 and p.x < 148.0 and p.y < 21.0 and p.y > -42.0:
+		var soft := maxf(smoothstep(147.5, 145.0, p.x) * smoothstep(-1.0, 2.0, p.y) * smoothstep(21.0, 17.0, p.y), smoothstep(135.0, 132.0, p.x) * smoothstep(-16.5, -12.5, p.y) * smoothstep(21.0, 17.0, p.y))
+		soft = maxf(soft, smoothstep(133.0, 130.0, p.x) * smoothstep(-20.5, -23.0, p.y) * smoothstep(-41.0, -38.0, p.y))
+		y = lerpf(y, minf(y, 0.35 + minf(0.60 * d, 2.6) + 0.25 * _fine.get_noise_2d(q.x * 2.0, q.y * 2.0)), soft)
 	# khe đất giữa Bãi xương và chân vách khu 3: cũng hạ gờ cho hết mảng bóng đen
 	if d > 0.0:
 		y = lerpf(y, minf(y, 3.3), smoothstep(9.0, 6.0, absf(p.x - 197.0)) * smoothstep(8.0, 5.5, absf(p.y - 150.0)))
@@ -536,7 +595,12 @@ func tier(p: Vector2) -> float:
 	y += TIER_H * smoothstep(tier_w(p.x) + 0.35, tier_w(p.x) - 0.35, p.y) * smoothstep(TIER_W_X + 1.5, TIER_W_X - 1.5, p.x)
 	# khu 6 nằm ở mức 0, khe núi ra phía tây cũng vậy; phần đất cao của khu 3, khu 5 lùi ra xa cho khỏi đổ bóng đen lên đường
 	var x6 := lerpf(134.0, 124.0, smoothstep(46.0, 40.0, p.y))
-	return y * (1.0 - smoothstep(x6, x6 + 5.0, p.x) * smoothstep(85.0, 81.0, p.y))
+	if not _old7:
+		x6 = lerpf(x6, 112.0, smoothstep(26.0, 14.0, p.y))      # cạnh bãi khu 7 cũng lùi ra
+	y *= 1.0 - smoothstep(x6, x6 + 5.0, p.x) * smoothstep(85.0, 81.0, p.y)
+	if not _old7 and p.y < 0.0:                                # thềm Kim Tự Tháp
+		y = maxf(y, TIER_H * smoothstep(tier7_line(p.x) + 0.35, tier7_line(p.x) - 0.35, p.y) * smoothstep(178.0, 172.0, p.x))
+	return y
 
 
 func tier_w(x: float) -> float:
@@ -572,6 +636,52 @@ func n5(p: Vector2) -> float:
 	return _fine.get_noise_2d(p.x * 2.0, p.y * 2.0)
 
 
+## Độ cao mặt đất tại một điểm (cộng đủ tầng, hố, miệng giếng, vực)
+func _surface(p: Vector2, mounds: Array) -> float:
+	var d := edge(p)
+	var y := height(p)
+	# cát dồn quanh chân đồ vật nặng
+	for m in mounds:
+		var q: float = p.distance_to(m[0]) / m[1]
+		if q < 1.0:
+			y += m[2] * (1.0 - q * q) * (1.0 - q * q)
+	if p.x > 160.0 and p.y < 66.0:
+		y = lerpf(0.0, y, maxf(smoothstep(0.0, 3.0, eye6(p, false)), smoothstep(-0.8, 0.4, d)))      # sân Nhân Sư phẳng hẳn
+	# bãi lún khu 1: phẳng tuyệt đối quanh mép tấm cát, bên dưới khoét phễu + lòng giếng
+	var rho := ((p - SINK) / SINK_R).length()
+	if rho < 1.45:
+		y = lerpf(0.0, y, maxf(smoothstep(1.14, 1.45, rho), smoothstep(-0.6, 0.5, d)))      # bờ bãi (vách, gờ) giữ nguyên
+	if rho < SandSinkArena.LID:
+		# bám ngay dưới tấm cát (cùng công thức `bowl`), khít dần lại ở mép để không hở khe
+		var bowl := 1.0 - smoothstep(0.0, 1.0, rho / SandSinkArena.LID)
+		var pit := -SINK_DEPTH * (bowl * 0.55 + bowl * bowl * 0.45) - 0.25 * (1.0 - smoothstep(0.86, 1.04, rho))
+		y = lerpf(pit, y, smoothstep(-0.6, 0.5, d))
+		if p.distance_to(SINK) < SINK_SHAFT + 0.55:
+			y = -14.0
+	for pit in PITS + ([] if _old7 else PITS_7):
+		var r := p.distance_to(Vector2(pit[1], pit[2]))
+		if r < pit[3] * 1.9:
+			y = lerpf(0.0, y, smoothstep(pit[3] * 1.15, pit[3] * 1.9, r)) + pit_y(r, pit[3], pit[4]) - (0.2 if r < pit[3] - 0.3 else 0.0)      # chỗ hạ phải nằm gọn dưới tấm cát, không thì hở khe ở mép
+	# cầu thang đá: nền phẳng quanh miệng, lòng thang khoét sâu (thành đá che mép khoét)
+	for w: Vector2 in [STAIRS_4, STAIRS_6]:
+		var sx := absf(p.x - w.x)
+		var sz := w.y - p.y
+		if sx < 3.6 and sz > -3.2 and sz < 5.8:
+			y = lerpf(0.0, y, maxf(smoothstep(2.4, 3.6, sx), smoothstep(-1.8, -3.2, sz)))
+			if sx < 1.75 and sz > 0.2:
+				y = -3.4
+	var rim_d := INF
+	for w: Vector2 in WELLS:
+		rim_d = minf(rim_d, p.distance_to(w))
+	if rim_d < 5.0:
+		y = lerpf(0.0, y, smoothstep(3.6, 5.0, rim_d))
+		if rim_d < 2.45:
+			y = -14.0 - tier(p)
+	if not _old7 and p.y < PYRAMID_7.y - 0.6:                  # dưới chân Kim Tự Tháp: san phẳng cho đất khỏi đội lên qua bậc đá
+		y = lerpf(0.0, y, smoothstep(20.0, 22.5, absf(p.x - PYRAMID_7.x)))
+	return lerpf(y + tier(p), GORGE_Y + 0.5 * n5(p), gorge(p))
+
+
 func _build_ground() -> void:
 	_t = ForestTerrainData.new()
 	_t.origin = Vector2(X0, Z0)
@@ -581,55 +691,21 @@ func _build_ground() -> void:
 	_t.heights.resize(_t.width * _t.depth)
 	_t.splat.resize(_t.width * _t.depth * 3)
 	var mounds := _mounds()
+	_old_ground(mounds)
 	for j in _t.depth:
 		for i in _t.width:
 			var p := Vector2(X0 + i * FS, Z0 + j * FS)
 			var d := edge(p)
-			var y := height(p)
 			var k := _t.index(i, j)
-			# cát dồn quanh chân đồ vật nặng
-			for m in mounds:
-				var q: float = p.distance_to(m[0]) / m[1]
-				if q < 1.0:
-					y += m[2] * (1.0 - q * q) * (1.0 - q * q)
-			if p.x > 160.0 and p.y < 66.0:
-				y = lerpf(0.0, y, maxf(smoothstep(0.0, 3.0, eye6(p, false)), smoothstep(-0.8, 0.4, d)))      # sân Nhân Sư phẳng hẳn
-			# bãi lún khu 1: phẳng tuyệt đối quanh mép tấm cát, bên dưới khoét phễu + lòng giếng
-			var s := (p - SINK) / SINK_R
-			var rho := s.length()
-			if rho < 1.45:
-				y = lerpf(0.0, y, maxf(smoothstep(1.14, 1.45, rho), smoothstep(-0.6, 0.5, d)))      # bờ bãi (vách, gờ) giữ nguyên
-			if rho < SandSinkArena.LID:
-				# bám ngay dưới tấm cát (cùng công thức `bowl`), khít dần lại ở mép để không hở khe
-				var bowl := 1.0 - smoothstep(0.0, 1.0, rho / SandSinkArena.LID)
-				var pit := -SINK_DEPTH * (bowl * 0.55 + bowl * bowl * 0.45) - 0.25 * (1.0 - smoothstep(0.86, 1.04, rho))
-				y = lerpf(pit, y, smoothstep(-0.6, 0.5, d))
-				if p.distance_to(SINK) < SINK_SHAFT + 0.55:
-					y = -14.0
-			for pit in PITS:
-				var r := p.distance_to(Vector2(pit[1], pit[2]))
-				if r < pit[3] * 1.9:
-					y = lerpf(0.0, y, smoothstep(pit[3] * 1.15, pit[3] * 1.9, r)) + pit_y(r, pit[3], pit[4]) - (0.2 if r < pit[3] - 0.3 else 0.0)      # chỗ hạ phải nằm gọn dưới tấm cát, không thì hở khe ở mép
-			# cầu thang đá: nền phẳng quanh miệng, lòng thang khoét sâu (thành đá che mép khoét)
-			for w: Vector2 in [STAIRS_4, STAIRS_6]:
-				var sx := absf(p.x - w.x)
-				var sz := w.y - p.y
-				if sx < 3.6 and sz > -3.2 and sz < 5.8:
-					y = lerpf(0.0, y, maxf(smoothstep(2.4, 3.6, sx), smoothstep(-1.8, -3.2, sz)))
-					if sx < 1.75 and sz > 0.2:
-						y = -3.4
+			var rho := ((p - SINK) / SINK_R).length()
 			var rim_d := INF
 			for w: Vector2 in WELLS:
 				rim_d = minf(rim_d, p.distance_to(w))
-			if rim_d < 5.0:
-				y = lerpf(0.0, y, smoothstep(3.6, 5.0, rim_d))
-				if rim_d < 2.45:
-					y = -14.0 - tier(p)
-			_t.heights[k] = lerpf(y + tier(p), GORGE_Y + 0.5 * n5(p), gorge(p))
+			_t.heights[k] = _surface(p, mounds)
 			# lớp nền: đất nứt ở lõi khu 2 + dọc đường, gạch lát lộ lác đác quanh miệng giếng và đường chính
 			var n := _noise.get_noise_2d(_local(p).x * 1.3 + 7.0, p.y * 1.3)
 			var dirt := 0.0
-			for a in AREAS:
+			for a in AREAS + AREAS_7:
 				if not (String(a[0]).begins_with("K1") or String(a[0]).begins_with("K5")):
 					dirt = maxf(dirt, smoothstep(-1.0, -7.0, _sd_ellipse(p, Vector2(a[1], a[2]), Vector2(a[3], a[4]))) * (0.42 + 0.75 * n))
 			var pave := 0.0
@@ -653,8 +729,13 @@ func _build_ground() -> void:
 				for road: Array in [ROAD_6, ROAD_6_OUT]:
 					for q in road.size() - 1:
 						pave = maxf(pave, smoothstep(2.5, 1.0, _sd_seg(p, road[q], road[q + 1], 0.0) + 1.6 * n) * 0.85)
+			if p.x > 120.0 and p.x < 168.0 and p.y < 26.0:
+				for road: Array in ROAD_7:
+					for q in road.size() - 1:
+						pave = maxf(pave, smoothstep(2.6, 1.1, _sd_seg(p, road[q], road[q + 1], 0.0) + 1.6 * n) * 0.85)
+				pave = maxf(pave, smoothstep(-31.4, -33.0, p.y + 1.2 * n) * smoothstep(7.6, 6.0, absf(p.x - PYRAMID_7.x) + 1.4 * n) * 0.88)      # sân nhỏ trước cửa
 			pave *= smoothstep(1.12, 1.42, rho + 0.25 * n)      # bãi sập khu 1: toàn cát, đường lát dừng ở mép bãi
-			for pit in PITS:
+			for pit in PITS + PITS_7:
 				var r := p.distance_to(Vector2(pit[1], pit[2]))
 				var clear := smoothstep(pit[3] * 1.2, pit[3] * 2.0, r)
 				pave *= clear
@@ -683,6 +764,7 @@ func _build_ground() -> void:
 # ---------------------------------------------------------------- bỏ địa hình không bao giờ lên hình (28/12)
 ## Foxy vào sâu nhất trong hai cơn bão khu 1, 2 chỉ tới đây rồi bị thổi về (đo ở tests t_storm: 72,2 / 104,1) – sau đó không ai tới được
 const SUN_PITCH := -38.0
+const VIEW_7 := 1.45            # thềm Kim Tự Tháp: camera lùi bấy nhiêu lần
 const SUN_YAW := -35.0
 const STORM_REACH := {"K1": 76.0, "K2": 100.0}
 const VISIBILITY := preload("res://tools/mountain_visibility.gd")
@@ -698,6 +780,7 @@ func _reachable(p: Vector2) -> bool:
 func _find_seen() -> void:
 	var near := {}          # camera thường
 	var mid := {}           # chỗ camera có lùi xa một chút: bãi sập khu 1, bài học hố cát khu 2
+	var door := {}          # thềm Kim Tự Tháp: camera lùi xa cho thấy cả mặt tiền
 	var wide := {}          # vừa vọt khỏi miệng giếng khu 2
 	for j in range(0, _t.depth, 2):
 		for i in range(0, _t.width, 2):
@@ -711,6 +794,8 @@ func _find_seen() -> void:
 				sets.append(wide)
 			if p.distance_to(LAND_K2) < 16.0 or p.distance_to(SINK) < 16.0:
 				sets.append(mid)
+			if p.y < TIER_7 - 1.0 and RECT_7.has_point(p):
+				sets.append(door)
 			for q: Dictionary in sets:
 				var r: Vector2 = q.get(b, Vector2(INF, -INF))
 				q[b] = Vector2(minf(r.x, y), maxf(r.y, y))
@@ -718,6 +803,7 @@ func _find_seen() -> void:
 	vis.add_boxes(near, 1.0, 1.6, 1.0)            # đỉnh cú nhảy cao hơn nữa chỉ thoáng thấy thêm một dải ở mép trên: đã có nền xa lót
 	vis.add_boxes(mid, 1.2, 1.0, 1.0)
 	vis.add_boxes(wide, 1.5, 1.0, 1.0)
+	vis.add_boxes(door, VIEW_7, 1.0, 1.0)
 	_far_vis = VISIBILITY.new()
 	_far_vis.add_boxes(near, 2.05, 2.0, 1.0)
 	var sun := Basis(Vector3.UP, deg_to_rad(SUN_YAW)) * Basis(Vector3.RIGHT, deg_to_rad(SUN_PITCH))
@@ -843,6 +929,29 @@ func _kept(p: Vector2) -> bool:
 	var i := roundi((p.x - X0) / FS)
 	var j := roundi((p.y - Z0) / FS)
 	return i >= 0 and j >= 0 and i < _t.width and j < _t.depth and _keep[_t.index(i, j)] == 1
+
+
+## Mặt đất vùng khu 7 như lúc chưa có khu 7, cùng lưới với `_t`
+var _t_old: ForestTerrainData
+
+
+func _old_ground(mounds: Array) -> void:
+	_old7 = true
+	_t_old = ForestTerrainData.new()
+	_t_old.origin = RECT_7.position
+	_t_old.spacing = FS
+	_t_old.width = int(RECT_7.size.x / FS) + 1
+	_t_old.depth = int(RECT_7.size.y / FS) + 1
+	_t_old.heights.resize(_t_old.width * _t_old.depth)
+	for j in _t_old.depth:
+		for i in _t_old.width:
+			_t_old.heights[_t_old.index(i, j)] = _surface(RECT_7.position + Vector2(i, j) * FS, mounds)
+	_old7 = false
+
+
+## Độ cao dùng lúc rải cây đá (khu 5, 6 vẫn tính theo mặt đất cũ)
+func _rh(x: float, z: float) -> float:
+	return _t_old.height_at(x, z) if _old7 and RECT_7.grow(-1.0).has_point(Vector2(x, z)) else _t.height_at(x, z)
 
 
 func _mounds() -> Array:
@@ -1298,6 +1407,18 @@ func _build_props() -> void:
 		mt.mesh = load(KIT + t[0] + "_mesh.res")
 		mt.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(t[4])).scaled(Vector3.ONE * float(t[5])), Vector3(t[1], t[2], t[3]))
 		_add(g6, mt)
+	var g7 := _group(g, "Khu7")
+	for i in PROPS_7.size():
+		var n7 := _put(g7, PROPS_7[i], i)
+		if PROPS_7[i][0] == "pyramid_sphinx":
+			_root.set_editable_instance(n7, true)
+			(n7.get_node("Visual") as MeshInstance3D).material_override = load(KIT + "court_statue_material.tres")
+	for i in 2:                                                 # hai dải cờ trên tháp cổng
+		var ban := MeshInstance3D.new()
+		ban.name = "CoThap_%d" % (i + 1)
+		ban.mesh = load(KIT + "court_banner_l_mesh.res")
+		ban.position = Vector3(PYRAMID_7.x + (3.42 if i == 1 else -3.42), TIER_H + 7.3, PYRAMID_7.y + 1.50)
+		_add(g7, ban)
 	var ga := _group(g, "PhoNgam_A")
 	for i in PROPS_A.size():
 		_put(ga, PROPS_A[i], i, A0)
@@ -1559,6 +1680,7 @@ func _build_gameplay() -> void:
 	lift4.set("chest", lift4.get_path_to(box4))
 	_build_khu5(g)
 	_build_khu6(g)
+	_build_khu7(g)
 
 	# --- điểm hồi sinh
 	var cps := _group(g, "Checkpoints")
@@ -1566,7 +1688,7 @@ func _build_gameplay() -> void:
 			["Checkpoint_3", 195.8, 141.0], ["Checkpoint_3c", 183.8, 106.2], ["Checkpoint_4b", 349.4, 75.7],
 			["Checkpoint_5", 103.6, 87.2], ["Checkpoint_5b", 105.6, 49.5], ["Checkpoint_B", 288.0, 18.4], ["Checkpoint_B2", 312.4, 25.8],
 			["Checkpoint_B3", 360.2, 21.2], ["Checkpoint_B4", 403.4, 24.0],
-			["Checkpoint_6", 186.0, 50.6]]:
+			["Checkpoint_6", 186.0, 50.6], ["Checkpoint_7", 153.2, 15.0], ["Checkpoint_7b", 152.0, -28.6]]:
 		var n := (load("res://assets/models/checkpoint/checkpoint.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
 		n.name = c[0]
 		n.position = Vector3(c[1], ground(c[1], c[2]), c[2])
@@ -1856,13 +1978,97 @@ func _build_khu6(g: Node) -> void:
 		a.set("magnet_radius", 2.6)
 		a.position = Vector3(GEMS_6[i].x, ground(GEMS_6[i].x, GEMS_6[i].y) + 0.7, GEMS_6[i].y)
 		_add(k, a)
-	# khu 7 chưa dựng: bia ở cuối khe núi báo cho người chơi thử biết. Dựng khu 7 thì bỏ
-	var sign := (load(OBJ + "desert_hint_stone.tscn") as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
-	sign.name = "BiaTam_HetDuong"
-	sign.position = Vector3(148.4, ground(148.4, 18.4), 18.4)
-	sign.rotation_degrees.y = 20.0
-	sign.set("text", "Đường lên Kim Tự Tháp còn đang dựng, hẹn bạn lần sau!")
-	_add(k, sign)
+
+
+## Khu 7: bãi đánh tổng hợp trước Kim Tự Tháp. Ba đợt quái đông dần, dùng Quạt hất xuống hố hoặc vào xương rồng; hạ hết thì trụ cát tự mọc, lên thềm
+## có rương, chỗ nghỉ rồi tới cửa vào màn boss
+func _build_khu7(g: Node) -> void:
+	var k := _group(g, "Khu7")
+	for p in PITS_7:
+		_pit(k, p[0], Vector2(p[1], p[2]), p[3], p[4], SandPit.Kind.PIT)
+	for c in CACTI_7:
+		var sp := SandCactus.new()
+		sp.name = c[0]
+		sp.position = Vector3(c[1], 0, c[2])
+		sp.size = c[3]
+		sp.rotation_degrees.y = c[4]
+		sp.mound = false
+		_add(k, sp)
+	var at := Vector2(AREAS_7[0][1], AREAS_7[0][2])
+	var arena := Area3D.new()
+	arena.name = "Arena_K7"
+	arena.set_script(load("res://components/arena_encounter.gd"))
+	arena.position = Vector3(at.x, 0.0, at.y)
+	arena.set("title", "Sân Kim Tự Tháp")
+	arena.set("close_delay", 0.0)
+	arena.set("wave_delay", 2.4)
+	_add(k, arena)
+	var acs := CollisionShape3D.new()
+	acs.name = "Vung"
+	var abox := BoxShape3D.new()
+	abox.size = Vector3(26.0, 6.0, 18.0)
+	acs.shape = abox
+	acs.position.y = 2.0
+	_add(arena, acs)
+	for w in [1, 2, 3]:
+		var wn := _group(arena, "Wave%d" % w)
+		for i in FOES_7.size():
+			var f: Array = FOES_7[i]
+			if f[0] == w:
+				_foe(wn, f[1], "%s_%d" % [String(f[1]).trim_prefix("desert_").to_pascal_case(), i + 1], f[2] - at.x, f[3] - at.y, false, 0.0)
+	var land := _mark(k, "ChoDap", LAND_7, 0.05)
+	var lift := Node3D.new()
+	lift.name = "Loc"
+	lift.set_script(load("res://components/desert/sand_vortex.gd"))
+	lift.position = Vector3(LIFT_7.x, ground(LIFT_7.x, LIFT_7.y), LIFT_7.y)
+	lift.set("tint", Color(1.0, 0.95, 0.88))
+	_add(k, lift)
+	lift.set("target_land", lift.get_path_to(land))
+	var src: Array[NodePath] = [lift.get_path_to(arena)]
+	lift.set("sources", src)
+	_chest(k, "Ruong", "silver", CHEST_7, 10, 20.0)
+	var potion := Area3D.new()
+	potion.set_script(load("res://components/pickups/health_pickup.gd"))
+	potion.name = "BinhMau"
+	potion.set("lifetime", 0.0)
+	potion.position = Vector3(153.8, ground(153.8, -31.6) + 0.1, -31.6)
+	_add(k, potion)
+	for i in GEMS_7.size():
+		var a := Area3D.new()
+		a.set_script(load("res://components/pickups/amber_pickup.gd"))
+		a.name = "Ngoc_%d" % (i + 1)
+		a.set("magnet", true)
+		a.set("magnet_radius", 2.6)
+		a.position = Vector3(GEMS_7[i].x, ground(GEMS_7[i].x, GEMS_7[i].y) + 0.7, GEMS_7[i].y)
+		_add(k, a)
+	# lên thềm thì camera lùi ra, thấy cả mặt tiền
+	var view := Area3D.new()
+	view.name = "TamNhin"
+	view.set_script(load("res://components/swamp/view_zone.gd"))
+	view.set("size", Vector3(40.0, 8.0, 20.0))
+	view.set("tilt", 0.0)
+	view.set("zoom", VIEW_7)
+	view.set("no_fall", false)
+	view.position = Vector3(143.0, TIER_H + 4.0, TIER_7 - 11.4)
+	_add(k, view)
+	var goal := Area3D.new()
+	goal.name = "CuaBoss"
+	goal.position = Vector3(PYRAMID_7.x, TIER_H, PYRAMID_7.y)
+	goal.collision_layer = 0
+	goal.collision_mask = 3
+	goal.set_script(load("res://components/pyramid_boss_portal.gd"))
+	goal.set("target_scene_path", "res://levels/desert/pyramid_boss_room.tscn")
+	goal.set("target_portal", "SpawnPoint")
+	goal.set("one_way", true)
+	goal.set("transition_message", "Bước vào Lăng Mộ Pharaoh...")
+	_add(k, goal)
+	var gcs := CollisionShape3D.new()
+	gcs.name = "Vung"
+	var gbox := BoxShape3D.new()
+	gbox.size = Vector3(3.6, 4.0, 2.0)
+	gcs.shape = gbox
+	gcs.position = Vector3(0.0, 2.0, -1.2)
+	_add(goal, gcs)
 
 
 ## Chỉ để test trong editor: bắt đầu ở khu bất kỳ (Inspector `start_at` của node DebugStart) + danh sách khu của bảng F1
@@ -1892,6 +2098,8 @@ func _build_debug_start() -> void:
 		["B Hang nghỉ trước mái đền", "Checkpoint_B4"],
 		["6 Đường lên sân Nhân Sư (vừa lên khỏi hầm)", at.call(215.6, 62.8)],
 		["6 Sân Nhân Sư (tinh anh thứ hai)", "Checkpoint_6"],
+		["7 Sân Kim Tự Tháp (trận tổng hợp)", "Checkpoint_7"],
+		["7 Thềm Kim Tự Tháp (cửa boss)", "Checkpoint_7b"],
 	]
 	_add(_root, d)
 
@@ -1970,8 +2178,19 @@ func _build_decor() -> void:
 		["cactus_cluster", 34, 0.0, 9.0, 0.7, 1.1],
 	]
 	busy.append_array([CHEST_6, Vector2(215.6, 62.8), Vector2(186.0, 50.6), Vector2(148.4, 18.4)])
-	for zone in 3:
+	for zone in 4:
 		_scatter_zone = zone
+		_old7 = zone < 3
+		if zone == 3:
+			_drop_changed(xfs)
+			_rng.seed = 707
+			for p in PROPS_7:
+				busy.append(Vector2(p[1], p[2]))
+			for v in CACTI_7:
+				busy.append(Vector2(v[1], v[2]))
+			for v: Vector2 in [Vector2(135.1, -33.4), Vector2(136.6, -31.4), Vector2(149.4, -31.4), Vector2(150.9, -33.4)]:
+				busy.append(v)
+			busy.append_array([LIFT_7, LIFT_7 + Vector2(1.5, 1.0), LAND_7, CHEST_7, Vector2(153.2, 15.0), Vector2(152.0, -28.6), Vector2(153.8, -31.6)])
 		if zone == 2:
 			_rng.seed = 606
 		if zone == 1:
@@ -2049,6 +2268,7 @@ func _clean_decor(xfs: Dictionary, parts: Dictionary) -> void:
 		for xf: Transform3D in xfs[key]:
 			all.append([RANK.find(kind), key, xf, pts, kind])
 	all.sort_custom(func(a, b): return a[0] < b[0])
+	_old7 = false
 	for key: String in xfs:
 		xfs[key] = []
 	var grid := {}
@@ -2164,7 +2384,22 @@ var _scatter_zone := 0
 
 
 ## Một chỗ ngẫu nhiên trong phần đang rải (0 = cả map trừ khu 5, 1 = khu 5)
+## Cây đá của khu 5, 6 đứng đúng chỗ khu 7 vừa khoét / nâng thì bỏ
+func _drop_changed(xfs: Dictionary) -> void:
+	for key: String in xfs:
+		xfs[key] = (xfs[key] as Array).filter(func(x: Transform3D) -> bool:
+			var p := Vector2(x.origin.x, x.origin.z)
+			if not RECT_7.grow(-1.0).has_point(p):
+				return true
+			_old7 = true
+			var was := edge(p)
+			_old7 = false
+			return absf(_t_old.height_at(p.x, p.y) - _t.height_at(p.x, p.y)) < 0.05 and absf(edge(p) - was) < 0.05)
+
+
 func _any_spot() -> Vector2:
+	if _scatter_zone == 3:
+		return Vector2(_rng.randf_range(114.0, 172.0), _rng.randf_range(-62.0, 22.0))
 	if _scatter_zone == 1:
 		return Vector2(_rng.randf_range(55.0, 144.0), _rng.randf_range(DECOR_5.position.y, 100.0))
 	if _scatter_zone == 2:
@@ -2173,7 +2408,7 @@ func _any_spot() -> Vector2:
 
 
 func _scatter_count(n: int) -> int:
-	return ceili(n * [1.0, 0.22, 0.27][_scatter_zone])
+	return ceili(n * [1.0, 0.22, 0.27, 0.26][_scatter_zone])
 
 
 func _scatter(kinds: Array, xfs: Dictionary, parts: Dictionary, busy: Array[Vector2]) -> void:
@@ -2190,13 +2425,15 @@ func _scatter(kinds: Array, xfs: Dictionary, parts: Dictionary, busy: Array[Vect
 			if _scatter_zone == 0 and (DECOR_5.has_point(p) or DECOR_6.has_point(p)):
 				continue
 			var d := edge(p)
+			if _scatter_zone == 3 and (d < -1.3 or _off7(p)):
+				continue
 			if d < kd[2] or d > kd[3] or d < 0.0 and (_scatter_zone == 2 and p.y < 43.0 and d < -1.5 or _in_storm(p, STORM_1) or _in_storm(p, STORM_K2) or gorge(p) > 0.0):
 				continue
 			if p.x < SEAM and p.y > 124.0 and _rng.randf() < (0.7 if d < 0.6 else 0.4):      # khu 1 thoáng: bớt cỏ, đá, bụi
 				continue
 			if not _spot_ok(p, busy):
 				continue
-			var y := _t.height_at(p.x, p.y)
+			var y := _rh(p.x, p.y)
 			# phía nam giữ thấp cho khỏi che Foxy
 			if String(kd[0]) in ["edge_saguaro_a", "cactus_prickly"] and edge(p + Vector2(0, -4)) < 0.0:
 				continue
@@ -2209,12 +2446,18 @@ func _scatter(kinds: Array, xfs: Dictionary, parts: Dictionary, busy: Array[Vect
 			xfs[key].append(xf)
 
 
+## Chỗ không rải đồ của khu 7: trong thân Kim Tự Tháp, mép vách thềm, miệng hố
+func _off7(p: Vector2) -> bool:
+	return p.y < PYRAMID_7.y + 1.2 and absf(p.x - PYRAMID_7.x) < 23.0 or absf(p.y - tier7_line(p.x)) < 1.4 \
+			or PITS_7.any(func(q: Array) -> bool: return p.distance_to(Vector2(q[1], q[2])) < float(q[3]) + 1.4)
+
+
 ## Chỗ này đặt cây / đá được không (tránh đồ có sẵn, hố, giếng, mép vách, dốc đứng)
 func _spot_ok(p: Vector2, busy: Array[Vector2]) -> bool:
 	if minf(absf(p.y - tier_line(0, p.x)), absf(p.y - tier_line(1, p.x))) < 1.4 or p.x < TIER_W_X + 2.0 and absf(p.y - tier_w(p.x)) < 1.4:
 		return false
-	var y := _t.height_at(p.x, p.y)
-	if maxf(absf(_t.height_at(p.x + 0.6, p.y) - y), absf(_t.height_at(p.x, p.y + 0.6) - y)) > 0.55 or y < -0.6 or ((p - SINK) / SINK_R).length() < 1.05:
+	var y := _rh(p.x, p.y)
+	if maxf(absf(_rh(p.x + 0.6, p.y) - y), absf(_rh(p.x, p.y + 0.6) - y)) > 0.55 or y < -0.6 or ((p - SINK) / SINK_R).length() < 1.05:
 		return false
 	for b in busy:
 		if b.distance_to(p) < 2.0:
@@ -2242,6 +2485,8 @@ func _edge_clusters(xfs: Dictionary, parts: Dictionary, busy: Array[Vector2]) ->
 			if _scatter_zone == 0 and (DECOR_5.has_point(p) or DECOR_6.has_point(p)):
 				continue
 			var d := edge(p)
+			if _scatter_zone == 3 and _off7(p):
+				continue
 			if d < c[1] or d > c[2] or made.any(func(q: Vector2) -> bool: return q.distance_to(p) < c[3]) or not _spot_ok(p, busy):
 				continue
 			if p.x < SEAM and p.y > 124.0 and d < 1.0 and _rng.randf() < 0.45:
@@ -2270,8 +2515,8 @@ func _drop(xfs: Dictionary, n: String, p: Vector2, s: float, c: Array, busy: Arr
 	var d := edge(p)
 	if d < (-0.45 if n.contains("rock") else float(c[1]) - 0.7) or d > float(c[2]) + 1.0 or not _spot_ok(p, busy):
 		return
-	var y := _t.height_at(p.x, p.y)
-	var up := Vector3(_t.height_at(p.x - 0.4, p.y) - _t.height_at(p.x + 0.4, p.y), 0.8, _t.height_at(p.x, p.y - 0.4) - _t.height_at(p.x, p.y + 0.4)).normalized()
+	var y := _rh(p.x, p.y)
+	var up := Vector3(_rh(p.x - 0.4, p.y) - _rh(p.x + 0.4, p.y), 0.8, _rh(p.x, p.y - 0.4) - _rh(p.x, p.y + 0.4)).normalized()
 	up = Vector3.UP.lerp(up, 1.0 if n == "edge_rubble" else 0.5).normalized()
 	var x := up.cross(Vector3.BACK).normalized()
 	var b := Basis(x, up, x.cross(up)) * Basis(Vector3.UP, _rng.randf() * TAU)

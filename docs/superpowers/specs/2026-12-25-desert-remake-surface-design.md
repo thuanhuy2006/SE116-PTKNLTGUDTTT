@@ -268,17 +268,18 @@ Người dùng (02/01/2027): "khu này sẽ là nơi đánh quái tổng hợp v
 
 - **Dạy:** không có gì mới. Người chơi dùng lại mọi thứ đã tập: quạt quái xuống hố, quạt vào vật cản, né Rắn cát.
 - **Đường vào:** từ cuối khe núi sau sân Nhân Sư, ~15 m không quái, có trụ hồi sinh (`Checkpoint_7`) và 2 viên Ngọc dẫn đường.
-- **Bãi đánh** ~31 × 25 m, lòng bãi trống, chỉ có hai hố cát và hai cây xương rồng. Bước vào giữa bãi thì quái ra, **ba đợt đông dần** (12 con):
+- **Bãi đánh** ~31 × 25 m, lòng bãi trống, chỉ có hai hố cát và hai cây xương rồng. Bước vào giữa bãi thì quái ra, **ba đợt đông dần** (14 con):
   | Đợt | Quái | Ý |
   |---|---|---|
   | 1 | 3 Bọ hung | khởi động, sẵn hố để quạt xuống |
-  | 2 | 2 Bọ hung + 2 Rắn cát | rắn chặn hai bên, bọ lao thẳng |
-  | 3 | 2 Bọ hung + 3 Rắn cát | đông nhất, từ bốn phía |
+  | 2 | 3 Bọ hung + 2 Rắn cát | rắn chặn hai bên, bọ lao thẳng |
+  | 3 | 3 Bọ hung + 3 Rắn cát | đông nhất, từ bốn phía |
 - **Luật:** như khu 1 và khu 2. Quái bị quạt xuống hố là hạ; quạt vào xương rồng hoặc vào nhau thì choáng; Foxy rơi hố thì về trụ hồi sinh, không mất máu.
 - **Hạ hết quái:** trụ cát ở mép bắc tự mọc, bước vào là lên thềm (+4 m). Không cổng khóa, không công tắc, không lia camera.
 - **Thềm Kim Tự Tháp – chỗ nghỉ:** rương bạc (10 Ngọc), trụ hồi sinh (`Checkpoint_7b`), bình máu, không quái. Camera lùi nhẹ (1,45 lần) để thấy cả mặt tiền.
 - **Cửa boss:** đi vào lòng cửa là sang thẳng `pyramid_boss_room.tscn` (một chiều, giữ máu và vũ khí).
 - **Cảnh đáng nhìn:** mặt tiền Kim Tự Tháp bậc thang, cổng hai tháp treo cờ ngọc lam, đĩa mặt trời có cánh, hai tượng Nhân Sư nằm canh.
+- **Đã dựng 02/01/2027.** Bot chơi thử hạ cả ba đợt trong ~50–70 giây, còn 75–90 máu. Chưa thử trên điện thoại.
 - **Chưa dạy ở khu nào:** đòn Quang Pháo giết ngay của Pharaoh.
 
 # Đường chính và lối phụ
